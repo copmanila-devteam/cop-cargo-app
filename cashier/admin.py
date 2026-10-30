@@ -115,7 +115,7 @@ class AttendeesAdmin(admin.ModelAdmin):
 @admin.register(LeadersAttendees)
 class LeaderAttendeesAdmin(admin.ModelAdmin):
     list_display = ['attendee', 'leader']
-    search_fields = ['attendee', 'leader']
+    search_fields = ['attendee__first_name','attendee__last_name', 'leader__first_name', 'leader__last_name']
 
 @admin.register(CargoDetails)
 class CargoDetailsAdmin(admin.ModelAdmin):

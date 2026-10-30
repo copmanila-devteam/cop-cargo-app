@@ -1,3 +1,4 @@
+import re
 from django.utils import timezone
 
 from django import forms
@@ -18,7 +19,7 @@ from django.core.exceptions import ValidationError
 
 from django.db.models import Q, F
 
-from .models import Cashier, Attendees, SubsidyType,Campus, Vehicle, ServiceSchedule, City
+from .models import Cashier, Attendees, SubsidyType,Campus, Vehicle, ServiceSchedule, City, LeadersAttendees, InviteClaim
 
 from .utils import schedules_for_campus
 
@@ -121,7 +122,8 @@ class CashierEntryForm(forms.ModelForm):
     capacity=forms.IntegerField(
 	required=True,
 	label="Capacity",
-	initial=0,
+	initial=1,
+    min_value=0,
 	widget=forms.NumberInput(attrs={'class':'form-control'})
     )
 
@@ -383,3 +385,80 @@ class ReportDateRangeFilterForm(forms.Form):
         return cleaned_data
 
 
+
+# Emmanuel Callado 2026-10-30: Public form on the Go Group invite link (no login). It saves a pending InviteClaim,
+# not an Attendees row. Errors never say whether a COP ID belongs to another leader, so the public can't probe IDs.
+class InviteClaimForm(forms.ModelForm):
+
+    cop_id = forms.IntegerField(
+        required=False,
+        label='COP ID',
+        min_value=10000,
+        max_value=999999,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': '6-digit COP ID. If None leave it blank',
+            'oninput': 'javascript: if (this.value.length > 6) this.value = this.value.slice(0, 6);',
+            'inputmode': 'numeric',
+        }),
+        error_messages={
+            'min_value': 'COP ID must be at least 6 digits.',
+            'max_value': 'COP ID cannot exceed 6 digits.',
+        },
+    )
+
+    class Meta:
+        model = InviteClaim
+        fields = ['cop_id', 'first_name', 'middle_name', 'last_name', 'mobile', 'email']
+        labels = {
+            'first_name': 'First name',
+            'middle_name': 'Middle name',
+            'last_name': 'Last name',
+            'mobile': 'Mobile number',
+            'email': 'Email',
+        }
+        widgets = {
+            # Emmanuel Callado 2026-10-30: autocomplete hints let phones/browsers fill the form in one tap
+            'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First Name', 'autocomplete': 'given-name'}),
+            'middle_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Middle Name', 'autocomplete': 'additional-name'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last Name', 'autocomplete': 'family-name'}),
+            'mobile': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '09171234567', 'inputmode': 'tel', 'autocomplete': 'tel'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'name@example.com', 'autocomplete': 'email'}),
+        }
+
+    def __init__(self, *args, invite=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.invite = invite
+
+    def clean_mobile(self):
+        mobile = re.sub(r'[\s\-()]', '', self.cleaned_data['mobile'])
+        # PH mobile: 09XXXXXXXXX or +639XXXXXXXXX
+        if not re.fullmatch(r'(\+63|0)9\d{9}', mobile):
+            raise forms.ValidationError('Enter a valid mobile number, e.g. 09171234567.')
+        return mobile
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.invite is None:
+            return cleaned
+
+        cop_id = cleaned.get('cop_id')
+        mobile = cleaned.get('mobile')
+        first_name = cleaned.get('first_name')
+        last_name = cleaned.get('last_name')
+        pending = self.invite.claims.filter(status=InviteClaim.Status.PENDING)
+
+        # Emmanuel Callado 2026-10-30: a family can share one mobile/email, so a shared mobile alone is fine.
+        # It's a duplicate only when the same COP ID, or the same name with the same mobile, is already waiting.
+        same_cop_id = cop_id is not None and pending.filter(cop_id=cop_id).exists()
+        same_person = bool(mobile and first_name and last_name) and pending.filter(
+            first_name__iexact=first_name, middle_name__iexact=cleaned.get('middle_name') or '',
+            last_name__iexact=last_name, mobile=mobile).exists()
+        if same_cop_id or same_person:
+            raise forms.ValidationError('This person has already been submitted. Please wait for your leader to confirm.')
+
+        if cop_id is not None and LeadersAttendees.objects.filter(
+                leader=self.invite.leader, attendee__cop_id=cop_id).exists():
+            raise forms.ValidationError('You are already a member of this group.')
+
+        return cleaned

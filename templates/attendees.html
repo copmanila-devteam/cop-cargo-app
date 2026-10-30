@@ -1,189 +1,119 @@
 {% extends 'base.html' %}
-
 {% load static %}
-
 {% block title %}Cargo Attendees{% endblock%}
-
 {% block styles %}
-
 <link rel="stylesheet" href="{% static 'css/cargo_form.css' %}">
-
 <link rel="stylesheet" href="{% static 'css/mobile_data_views.css' %}">
-
 {% endblock %}
-
-
-
 {% block main %}
-
      <!-- Hero Section -->
-
-    <div data-controller="attendees" data-attendees-entries-url-value="{% url 'manage-attendees' %}">
-
+    <div data-controller="attendees" data-attendees-entries-url-value="{% url 'manage-attendees' %}"
+         data-attendees-invite-url-value="{% url 'my-invite-link' %}"
+         data-attendees-regenerate-url-value="{% url 'regenerate-invite' %}"
+         data-attendees-claims-url-value="{% url 'pending-claims' %}"
+         data-attendees-approve-all-url-value="{% url 'approve-all-claims' %}">
         <section class="hero-section py-5">
-
             <div class="container-xxl">
-
                 <div class="mb-5">
+                    <!-- For the invitation link -->
 
-                
-
-                
-
-                    <!-- Form -->
-
-                        <div class="card mx-auto mb-4" style="max-width: 56rem;">
-
-                        <div class="card-body p-4">
-
-                            <form id="searchForm" method="POST" data-action="submit->attendees#addAttendee" data-attendees-target="attendeeForm">
-
-                                {% csrf_token %}
-
-                                <div class="row g-3">
-
-                                    <div class="col-md-6">
-
-                                        {{ form.cop_id.label}}
-
-                                        {{ form.cop_id }}
-
-                                        <ul data-attendees-target="copiderrors"></ul>
-
-                                    </div>
-
-                                    <div class="col-md-6">
-
-                                        {{ form.first_name.label }}
-
-                                        {{ form.first_name }}
-
-                                        <ul data-attendees-target="firstnameerrors"></ul>
-
-                                    </div>
-
-                                    <div class="col-md-6">
-
-                                        {{ form.middle_name.label }}
-
-                                        {{ form.middle_name }}
-
-                                        <ul data-attendees-target="middlenameerrors"></ul>
-
-                                    </div>
-
-                                    <div class="col-md-6">
-
-                                        {{ form.last_name.label }}
-
-                                        {{ form.last_name }}
-
-                                        <ul data-attendees-target="lastnameerrors"></ul>
-
-                                    </div>
-
-                                
-
-                                </div>
-
-                            <div data-attendees-target="formMessages" class="mt-3"></div>
-
-                            <div class="row g-3">
-
-                                <div class="col-12 py-4">
-
-                                    <div class="d-flex gap-2 justify-content-end">
-
-                                        <button type="submit"  class="btn btn-success">Add Attendee</button>
-
-                                        <button type="reset" class="btn btn-outline-secondary" data-action="click->attendees#resetForm">Reset</button>
-
-                                    </div>
-
-                                </div>
-
-                                
-
+                    <div class="card mx-auto mb-4" style="max-width: 56rem;">
+                        <div class="card-body p-4 bg-success text-white">
+                            <div >
+                                <p>
+                                Invite your Go Group Members in the CarGO by sharing this link:
+                            </p> 
+                            <input id="input-link" type="text" class="form-control text-center" readonly
+                                   style="cursor: pointer;" placeholder="Loading your link..."
+                                   aria-label="Copy invite link" title="Click to copy"
+                                   data-attendees-target="inviteLink" data-action="click->attendees#copyInviteLink">
+                            <!-- Emmanuel Callado 2026-10-30: click the box to copy; "Copied!" confirms it -->
+                            <div class="d-flex justify-content-between mt-2 small">
+                                <span data-attendees-target="inviteMessage" aria-live="polite"></span>
+                                <a href="#" class="link-light" data-action="click->attendees#regenerateInviteLink">Generate a new link</a>
                             </div>
-
-                                
-
-                            </form>
-
+                            </div>
+                            </div>
                         </div>
 
+
+                    <!-- Emmanuel Callado 2026-10-30: People who used the invite link wait here until the leader approves them -->
+                    <div class="card mx-auto mb-4 d-none" style="max-width: 56rem;" data-attendees-target="claimsCard">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <h2 class="h6 fw-bold mb-0">Pending invitees</h2>
+                                <!-- Emmanuel Callado 2026-10-30: shown only when 2+ people are waiting -->
+                                <button type="button" class="btn btn-sm btn-success d-none" data-attendees-target="approveAllButton" data-action="click->attendees#approveAll">Approve all</button>
+                            </div>
+                            <p class="text-muted small">These people used your invite link. Approve to add them to your members.</p>
+                            <ul class="list-group list-group-flush" data-attendees-target="claimsList"></ul>
+                        </div>
                     </div>
 
-
-
+                    <!-- Form 
+                        <div class="card mx-auto mb-4" style="max-width: 56rem;">
+                        <div class="card-body p-4">
+                            <form id="searchForm" method="POST" data-action="submit->attendees#addAttendee" data-attendees-target="attendeeForm">
+                                {% csrf_token %}
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        {{ form.cop_id.label}}
+                                        {{ form.cop_id }}
+                                        <ul data-attendees-target="copiderrors"></ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        {{ form.first_name.label }}
+                                        {{ form.first_name }}
+                                        <ul data-attendees-target="firstnameerrors"></ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        {{ form.middle_name.label }}
+                                        {{ form.middle_name }}
+                                        <ul data-attendees-target="middlenameerrors"></ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        {{ form.last_name.label }}
+                                        {{ form.last_name }}
+                                        <ul data-attendees-target="lastnameerrors"></ul>
+                                    </div>
+                                </div>
+                            <div data-attendees-target="formMessages" class="mt-3"></div>
+                            <div class="row g-3">
+                                <div class="col-12 py-4">
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <button type="submit"  class="btn btn-success">Add Attendee</button>
+                                        <button type="reset" class="btn btn-outline-secondary" data-action="click->attendees#resetForm">Reset</button>
+                                    </div>
+                                </div>
+                            </div>
+                            </form>
+                        </div>
+                    </div> -->
+                    
                     <div class="card p-4 mx-auto d-none d-md-block" style="max-width: 56rem;" data-attendees-target="tableContainer">
-
                         <table class="table" data-attendees-target="table"  >
-
                             <thead>
-
                                 <tr>
-
                                     <th>COP ID</th>
-
                                     <th>First Name</th>
-
                                     <th>Middle Name</th>
-
                                     <th>Last Name</th>
-
                                     <th>Action</th>
-
                                 </tr>
-
                             </thead>
-
                             <tbody></tbody>
-
                         </table>
-
                     </div>
-
-
-
                     <div class="d-block d-md-none mt-4" data-attendees-target="mobileContainer">
-
-
-
-
-
                     </div>
-
-
-
-                
-
-
-
                 </div>
-
             </div>
-
         </section>
-
-                
-
     </div>
-
-
-
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-
     <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
     <script src="{% static 'js/attendees.js' %}" type="module"></script>
-
-
-
 {% endblock %}

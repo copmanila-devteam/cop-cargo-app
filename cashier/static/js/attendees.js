@@ -20,6 +20,8 @@ class Attendees extends Controller{
 
         "tableContainer",
 
+        'inviteLink', 'inviteMessage', 'claimsCard', 'claimsList', 'approveAllButton',
+
     ]
 
     static values = {
@@ -27,6 +29,14 @@ class Attendees extends Controller{
 
 
         entriesUrl: String,
+
+        inviteUrl: String,
+
+        regenerateUrl: String,
+
+        claimsUrl: String,
+
+        approveAllUrl: String,
 
     }
 
@@ -39,6 +49,10 @@ class Attendees extends Controller{
 
 
         this.getAttendees()
+
+        this.loadInviteLink()
+
+        this.loadClaims()
 
     }
 
@@ -359,6 +373,297 @@ class Attendees extends Controller{
 
 
     }
+
+
+
+    // Emmanuel Callado 2026-10-30: ---- Invite link + pending invitees ----
+
+    _escape(value){
+
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+    }
+
+
+
+    async _request(url, method = 'GET'){
+
+        const response = await fetch(url, {
+
+            method: method,
+
+            headers: {
+
+                'X-Requested-With': 'XMLHttpRequest',
+
+                'X-CSRFToken': this._getCSRFToken(),
+
+            }
+
+        });
+
+        return response.json();
+
+    }
+
+
+
+    _showMessage(text, kind, duration = 3000){
+
+        // text comes from the server but is escaped anyway; fades out after 3 seconds
+        const alert = $(`<div class="col-12"><div class="alert alert-${kind}" role="alert">${this._escape(text)}</div></div>`);
+
+        $(this.formMessagesTarget).append(alert);
+
+        setTimeout(() => alert.fadeOut(() => alert.remove()), duration);
+
+    }
+
+
+
+    async loadInviteLink(){
+
+        try{
+
+            const data = await this._request(this.inviteUrlValue);
+
+            if (data['Status'] == 'Success'){
+
+                this.inviteLinkTarget.value = data['url'];
+
+            }
+
+            else{
+
+                this.inviteLinkTarget.placeholder = data['message'] || 'Invite link unavailable';
+
+            }
+
+        }catch(error){
+
+            console.log(error)
+
+            // Emmanuel Callado 2026-10-30: was silent; a server error (non-JSON response) left the box blank with no hint
+            this.inviteLinkTarget.placeholder = 'Could not load your link. Please refresh the page.';
+
+        }
+
+    }
+
+
+
+    async copyInviteLink(){
+
+        const input = this.inviteLinkTarget;
+
+        input.select();
+
+        input.setSelectionRange(0, 99999); // iOS needs the explicit range
+
+        try{
+
+            await navigator.clipboard.writeText(input.value);
+
+            this._flashInviteMessage('Copied!');
+
+        }catch(error){
+
+            // Clipboard API refused: the text is already selected, so Ctrl+C / the phone's Copy menu still works
+            this._flashInviteMessage('Press Ctrl+C to copy');
+
+        }
+
+    }
+
+
+
+    _flashInviteMessage(text){
+
+        this.inviteMessageTarget.textContent = text;
+
+        clearTimeout(this._inviteMessageTimer);
+
+        this._inviteMessageTimer = setTimeout(() => this.inviteMessageTarget.textContent = '', 2000);
+
+    }
+
+
+
+    async regenerateInviteLink(e){
+
+        e.preventDefault();
+
+        if (!confirm('Generate a new link? The current link will stop working.')) return;
+
+        try{
+
+            const data = await this._request(this.regenerateUrlValue, 'POST');
+
+            if (data['Status'] == 'Success'){
+
+                this.inviteLinkTarget.value = data['url'];
+
+                this._flashInviteMessage('New link ready');
+
+            }
+
+        }catch(error){
+
+            console.log(error)
+
+        }
+
+    }
+
+
+
+    async loadClaims(){
+
+        try{
+
+            const data = await this._request(this.claimsUrlValue);
+
+            if (data['Status'] != 'Success') return;
+
+            const claims = data['data_entries'];
+
+            this.claimsCardTarget.classList.toggle('d-none', claims.length === 0);
+
+            // Emmanuel Callado 2026-10-30: the button is optional. A missing target used to throw here and leave the list empty.
+
+            if (this.hasApproveAllButtonTarget){
+
+                this.approveAllButtonTarget.classList.toggle('d-none', claims.length < 2);
+
+            }
+
+            this.claimsListTarget.innerHTML = claims.map(claim => `
+
+                <li class="list-group-item px-0">
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+
+                        <div>
+
+                            <div class="fw-bold">${this._escape(claim.full_name)}</div>
+
+                            <div class="small text-muted">
+
+                                <span class="badge bg-light text-dark border">ID: ${this._escape(claim.cop_id)}</span>
+
+                                <a href="tel:${this._escape(claim.mobile)}">${this._escape(claim.mobile)}</a> &middot;
+
+                                <a href="mailto:${this._escape(claim.email)}">${this._escape(claim.email)}</a>
+
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex gap-2">
+
+                            <button class="btn btn-sm btn-success" data-id="${claim.id}" data-decision="approve" data-action="click->attendees#reviewClaim">Approve</button>
+
+                            <button class="btn btn-sm btn-outline-secondary" data-id="${claim.id}" data-decision="decline" data-action="click->attendees#reviewClaim">Decline</button>
+
+                        </div>
+
+                    </div>
+
+                </li>`).join('');
+
+        }catch(error){
+
+            console.log(error)
+
+        }
+
+    }
+
+
+
+    async approveAll(e){
+
+        e.preventDefault();
+
+        const count = this.claimsListTarget.children.length;
+
+        if (!confirm(`Approve all ${count} pending invitees?`)) return;
+
+        const button = e.currentTarget;
+
+        button.disabled = true; // no double clicks
+
+        try{
+
+            const data = await this._request(this.approveAllUrlValue, 'POST');
+
+            // Skipped people are listed in the message, so keep it up longer than a normal toast
+            this._showMessage(data['message'] || 'Something went wrong.', data['Status'] == 'Success' ? 'success' : 'danger', data['skipped'] ? 10000 : 3000);
+
+            this.loadClaims();
+
+            if (data['approved']){
+
+                this.getAttendees();
+
+            }
+
+        }catch(error){
+
+            console.log(error)
+
+        }finally{
+
+            button.disabled = false;
+
+        }
+
+    }
+
+
+
+
+
+    async reviewClaim(e){
+
+        e.preventDefault();
+
+        const button = e.currentTarget;
+
+        const {id, decision} = button.dataset;
+
+        button.disabled = true; // no double clicks
+
+        try{
+
+            const data = await this._request(`/attendees/claims/${id}/${decision}/`, 'POST');
+
+            this._showMessage(data['message'] || 'Something went wrong.', data['Status'] == 'Success' ? 'success' : 'danger');
+
+            this.loadClaims();
+
+            if (data['Status'] == 'Success' && decision == 'approve'){
+
+                this.getAttendees();
+
+            }
+
+        }catch(error){
+
+            console.log(error)
+
+            button.disabled = false;
+
+        }
+
+    }
+
+
 
 
 

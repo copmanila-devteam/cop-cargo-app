@@ -1,4 +1,5 @@
 import json
+import uuid
 from bson import ObjectId
 from datetime import datetime
 from django.http import JsonResponse
@@ -14,13 +15,14 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_http_methods
 from datetime import datetime, timedelta, date
-from .forms import CashierEntryForm, PassengerForm, ReportFilterForm, ReportDateRangeFilterForm, area_priority, campus_is
-from .models import Cashier, Attendees, Matrix, ServiceSchedule, CashierImage, Voucher, CargoDetails, LeadersAttendees, Campus, Event
+from .forms import InviteClaimForm, CashierEntryForm, PassengerForm, ReportFilterForm, ReportDateRangeFilterForm, area_priority, campus_is
+from .models import LeaderInvite, InviteClaim, Cashier, Attendees, Matrix, ServiceSchedule, CashierImage, Voucher, CargoDetails, LeadersAttendees, Campus, Event
 from Account.auth import Usertype
 from Account.models import UserType
 from django.contrib.auth.decorators import login_required
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction # Required to fix your error
+from django.core.cache import cache
 from django.views.decorators.http import require_POST, require_GET
 from django.utils import timezone
 from decimal import Decimal
@@ -207,16 +209,11 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
 
         user = self.request.user
 
-
-
         if user.is_authenticated:
-
             if user.type != 'LE':
-
                 return redirect(Usertype[user.type])
 
         else:
-
             return render(request, 'error_pages/404_page.html')
 
 
@@ -248,8 +245,16 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             try:
                 id = int(self.kwargs.get('id'))
-                attendee = Attendees.objects.get(pk=id)
-                attendee.delete()
+                # Emmanuel Callado 2026-10-30: only remove the member from THIS leader's list. It used to delete the
+                # Attendees row for any id, so one leader could delete another leader's member.
+                links = LeadersAttendees.objects.filter(attendee_id=id, leader=request.user)
+                if not links.exists():
+                    return JsonResponse({'Status': 'Error', 'message': 'Member not found.'})
+                attendee = links.first().attendee
+                links.delete()
+                # Nobody else lists them, so free the unique COP ID like the old delete did
+                if not attendee.leaders_attendees.exists():
+                    attendee.delete()
                 return JsonResponse({'Status': 'Success', 'message':"Deleted successful"})
 
             except Exception as e:
@@ -300,6 +305,171 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
 
             
 
+
+
+# Emmanuel Callado 2026-10-30: ---- Go Group invite link ----
+# Flow: leader shares /invite/<uuid>/ -> invitee fills the public form -> saved as a PENDING InviteClaim ->
+# leader approves it on the Attendees page -> Attendees + LeadersAttendees are created. CargoView is untouched
+# because it already books from the leader's LeadersAttendees roster.
+MAX_PENDING_CLAIMS_PER_INVITE = 100
+MAX_SUBMITS_PER_INVITE_PER_HOUR = 30
+
+
+def _is_active_leader(user):
+    return user.is_authenticated and user.type == 'LE' and user.is_active_leader
+
+
+def invite_view(request, token):
+    """Public page behind a leader's invite link. No login: it only stores a pending claim for the leader to review."""
+    # An unknown token (e.g. the leader regenerated the link) gets the same friendly page as an expired one
+    invite = LeaderInvite.objects.select_related('leader').filter(token=token).first()
+    if invite is None or not invite.is_valid():
+        return render(request, 'invite/invite_expired.html', status=410)
+
+    context = {'leader': invite.leader}
+
+    # Emmanuel Callado 2026-10-30: "Add another person" reopens the form with the same mobile/email, so a member
+    # registering their family doesn't retype shared contact details. Kept in the visitor's own session, never in the URL.
+    contact_key = f'invite-contact:{invite.pk}'
+    initial = request.session.get(contact_key, {}) if request.GET.get('another') else {}
+    form = InviteClaimForm(request.POST or None, invite=invite, initial=initial)
+
+    if request.method == 'POST':
+        # Honeypot: people never see this field, bots fill it. Answer as if it worked and store nothing.
+        if request.POST.get('website'):
+            return render(request, 'invite/invite_done.html', context)
+
+        # Throttled per invite link, not per IP: behind the proxy every visitor can share one IP
+        throttle_key = f'invite-submits:{invite.pk}'
+        submits = cache.get(throttle_key, 0)
+        pending_count = invite.claims.filter(status=InviteClaim.Status.PENDING).count()
+        if submits >= MAX_SUBMITS_PER_INVITE_PER_HOUR or pending_count >= MAX_PENDING_CLAIMS_PER_INVITE:
+            context.update({'form': form, 'throttled': True})
+            return render(request, 'invite/invite_form.html', context, status=429)
+
+        if form.is_valid():
+            claim = form.save(commit=False)
+            claim.invite = invite
+            claim.save()
+            cache.set(throttle_key, submits + 1, 3600)
+            request.session[contact_key] = {'mobile': claim.mobile, 'email': claim.email}
+            context['submitted_name'] = claim.full_name
+            return render(request, 'invite/invite_done.html', context)
+
+    context['form'] = form
+    return render(request, 'invite/invite_form.html', context)
+
+
+@login_required
+@require_GET
+def my_invite_link(request):
+    if not _is_active_leader(request.user):
+        return JsonResponse({'Status': 'Error', 'message': 'Only approved leaders have an invite link.'}, status=403)
+    invite, _ = LeaderInvite.objects.get_or_create(leader=request.user)
+    return JsonResponse({'Status': 'Success', 'url': request.build_absolute_uri(reverse('invite', args=[invite.token]))})
+
+
+@login_required
+@require_POST
+def regenerate_invite(request):
+    if not _is_active_leader(request.user):
+        return JsonResponse({'Status': 'Error', 'message': 'Only approved leaders have an invite link.'}, status=403)
+    invite, _ = LeaderInvite.objects.get_or_create(leader=request.user)
+    invite.token = uuid.uuid4()
+    invite.save(update_fields=['token'])
+    return JsonResponse({'Status': 'Success', 'url': request.build_absolute_uri(reverse('invite', args=[invite.token]))})
+
+
+@login_required
+@require_GET
+def pending_claims(request):
+    if not _is_active_leader(request.user):
+        return JsonResponse({'Status': 'Error', 'message': 'Not allowed.'}, status=403)
+    claims = InviteClaim.objects.filter(invite__leader=request.user, status=InviteClaim.Status.PENDING)
+    return JsonResponse({'Status': 'Success', 'data_entries': [
+        {
+            'id': claim.id,
+            'cop_id': claim.cop_id if claim.cop_id is not None else 'N/A',
+            'full_name': claim.full_name,
+            'mobile': claim.mobile,
+            'email': claim.email,
+        } for claim in claims
+    ]})
+
+
+def _approve_claim(leader, claim):
+    """Turn one pending claim into Attendees + LeadersAttendees. Returns (ok, message); nothing is saved when ok is False."""
+    # CargoView finds passengers by name, so a same-name member on the roster would break booking
+    if LeadersAttendees.objects.filter(
+            leader=leader,
+            attendee__first_name=claim.first_name,
+            attendee__middle_name=claim.middle_name,
+            attendee__last_name=claim.last_name).exists():
+        return False, f'{claim.full_name} is already one of your members.'
+
+    # Same rule as PassengerForm: one COP ID belongs to one Attendees row, and that row to one leader
+    attendee = Attendees.objects.filter(cop_id=claim.cop_id).first() if claim.cop_id is not None else None
+    if attendee is not None and attendee.leaders_attendees.exclude(leader=leader).exists():
+        return False, f'{claim.full_name}: COP ID {claim.cop_id} is already registered under another leader.'
+
+    with transaction.atomic():
+        if attendee is None:
+            attendee = Attendees.objects.create(
+                cop_id=claim.cop_id,
+                first_name=claim.first_name,
+                middle_name=claim.middle_name,
+                last_name=claim.last_name,
+            )
+        if not LeadersAttendees.objects.filter(leader=leader, attendee=attendee).exists():
+            LeadersAttendees.objects.create(leader=leader, attendee=attendee)
+        claim.attendee = attendee
+        claim.status = InviteClaim.Status.SELECTED
+        claim.save(update_fields=['attendee', 'status'])
+
+    return True, f'{claim.full_name} was added to your members.'
+
+
+@login_required
+@require_POST
+def approve_claim(request, claim_id):
+    if not _is_active_leader(request.user):
+        return JsonResponse({'Status': 'Error', 'message': 'Not allowed.'}, status=403)
+    # Scoped to this leader's own pending claims, so one leader can't act on another's
+    claim = get_object_or_404(InviteClaim, pk=claim_id, invite__leader=request.user, status=InviteClaim.Status.PENDING)
+    ok, message = _approve_claim(request.user, claim)
+    return JsonResponse({'Status': 'Success' if ok else 'Error', 'message': message})
+
+
+@login_required
+@require_POST
+def approve_all_claims(request):
+    """Emmanuel Callado 2026-10-30: one click for a whole group. Claims that fail a check are skipped and reported."""
+    if not _is_active_leader(request.user):
+        return JsonResponse({'Status': 'Error', 'message': 'Not allowed.'}, status=403)
+    approved, skipped = 0, []
+    for claim in InviteClaim.objects.filter(invite__leader=request.user, status=InviteClaim.Status.PENDING):
+        ok, message = _approve_claim(request.user, claim)
+        if ok:
+            approved += 1
+        else:
+            skipped.append(message)
+
+    message = f'{approved} added to your members.'
+    if skipped:
+        message += f' {len(skipped)} skipped: ' + ' '.join(skipped)
+    return JsonResponse({'Status': 'Error' if skipped and not approved else 'Success',
+                         'message': message, 'approved': approved, 'skipped': len(skipped)})
+
+
+@login_required
+@require_POST
+def decline_claim(request, claim_id):
+    if not _is_active_leader(request.user):
+        return JsonResponse({'Status': 'Error', 'message': 'Not allowed.'}, status=403)
+    claim = get_object_or_404(InviteClaim, pk=claim_id, invite__leader=request.user, status=InviteClaim.Status.PENDING)
+    claim.status = InviteClaim.Status.DECLINED
+    claim.save(update_fields=['status'])
+    return JsonResponse({'Status': 'Success', 'message': f'{claim.full_name} was declined.'})
 
 
 class CargoView(LoginRequiredMixin, TemplateView):
@@ -422,7 +592,7 @@ class CargoView(LoginRequiredMixin, TemplateView):
                             cashier.subsidy_amount = Decimal('0.00')
                             cashier.amount_released = Decimal('0.00')
                             status_note = f"(LATE - {minutes_late} mins)"
-                        elif total_members != len(passengers_data):
+                        elif total_members < len(passengers_data):
                             cashier.subsidy_amount = vehicle_price
                             cashier.amount_released = vehicle_price * Decimal('0.30')
                             status_note = ""

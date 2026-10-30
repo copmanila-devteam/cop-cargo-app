@@ -236,6 +236,80 @@ class LeadersAttendees(models.Model):
 
 
 
+# Emmanuel Callado 2026-10-30: Go Group invite link. Each leader gets one reusable link. The UUID is made
+# on the server (so it can't be guessed or forged) and the leader can regenerate it to kill an old link.
+class LeaderInvite(models.Model):
+
+    leader = models.OneToOneField(UserType, on_delete=models.CASCADE, related_name='invite')
+
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+
+    is_active = models.BooleanField(default=True)
+
+    expires_at = models.DateTimeField(null=True, blank=True)  # blank = never expires
+
+    class Meta:
+        db_table = 'leader_invite'
+
+    def is_valid(self):
+        # Only approved, active leaders can collect sign-ups
+        return (
+            self.is_active
+            and self.leader.is_active
+            and self.leader.is_active_leader
+            and (self.expires_at is None or self.expires_at > timezone.now())
+        )
+
+    def __str__(self):
+        return f'Invite for {self.leader}'
+
+
+# Emmanuel Callado 2026-10-30: What someone submits through the invite link. It waits here as PENDING and only
+# becomes Attendees + LeadersAttendees when the leader approves it, so unvetted sign-ups never count toward
+# the leader's members (total_members drives the 50% / 30% release in CargoView).
+class InviteClaim(models.Model):
+
+    class Status(models.TextChoices):
+        PENDING = 'pending'
+        SELECTED = 'selected'
+        DECLINED = 'declined'
+
+    invite = models.ForeignKey(LeaderInvite, on_delete=models.CASCADE, related_name='claims')
+
+    cop_id = models.IntegerField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(999999)])
+
+    first_name = models.CharField(max_length=250)
+
+    # '' (not NULL) on purpose: CargoView finds passengers with attendee__middle_name='' and that never matches NULL
+    middle_name = models.CharField(max_length=200, blank=True)
+
+    last_name = models.CharField(max_length=250)
+
+    # Attendees has no mobile/email fields, so the contact details stay here for the leader to see
+    mobile = models.CharField(max_length=20)
+
+    email = models.EmailField()
+
+    attendee = models.ForeignKey(Attendees, null=True, blank=True, on_delete=models.SET_NULL, related_name='invite_claims')
+
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'invite_claim'
+        ordering = ['created_at']
+
+    @property
+    def full_name(self):
+        return ' '.join(part for part in (self.first_name, self.middle_name, self.last_name) if part)
+
+    def __str__(self):
+        return f'{self.full_name} ({self.status})'
+
+
+
+
 class Cashier(models.Model):
 
     leader = models.ForeignKey(UserType, on_delete=models.CASCADE, related_name='led_cashier_entries')

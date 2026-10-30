@@ -37,6 +37,21 @@ urlpatterns = [
 
     path('attendees/<int:id>/delete/', AttendeeView.as_view(), name='delete-attendees'),
 
+    # Emmanuel Callado 2026-10-30: Go Group invite link (invite/<uuid>/ is public; the rest are leader-only)
+    path('invite/<uuid:token>/', views.invite_view, name='invite'),
+
+    path('attendees/invite-link/', views.my_invite_link, name='my-invite-link'),
+
+    path('attendees/invite-link/regenerate/', views.regenerate_invite, name='regenerate-invite'),
+
+    path('attendees/claims/', views.pending_claims, name='pending-claims'),
+
+    path('attendees/claims/approve-all/', views.approve_all_claims, name='approve-all-claims'),
+
+    path('attendees/claims/<int:claim_id>/approve/', views.approve_claim, name='approve-claim'),
+
+    path('attendees/claims/<int:claim_id>/decline/', views.decline_claim, name='decline-claim'),
+
     path('vouchers/', VoucherView.as_view(), name='vouchers-list'),
     path('history/', BookingHistoryView.as_view(), name='booking-history'),
 

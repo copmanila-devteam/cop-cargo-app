@@ -1,0 +1,117 @@
+import { useReports } from '../state/ReportsContext';
+import type { Agg, RecordFilter, Trip, View } from '../lib/types';
+import { approvalCounts, gapRate, gapTone, payRate, sumMembers, tone, trend } from '../lib/metrics';
+import { num, pct, peso, peso2 } from '../lib/format';
+import { pLabel, prevPeriod } from '../lib/dataset';
+import { Both, PeriodDelta } from './Deltas';
+
+/* ---------- KPI row ---------- */
+interface TileProps { l: string; n: React.ReactNode; d: React.ReactNode; s: string; view: View; f?: RecordFilter; st: string }
+function Tile(props: TileProps) {
+  const { go } = useReports();
+  return (
+    <button className={`card kpi ${props.st}`} onClick={() => go(props.view, props.f)}>
+      <div className="l">{props.l}<i>View</i></div>
+      <div className="n">{props.n}</div>
+      {props.d}
+      <div className="s">{props.s}</div>
+    </button>
+  );
+}
+
+export function Kpis() {
+  const { a, p, C, ds, ui, settings, scope } = useReports();
+  const short = settings.unpaid === 'short';
+  const ap = approvalCounts(ds, ui.period, scope);
+  const pp = prevPeriod(ds, ui.period);
+  const apPrev = pp ? approvalCounts(ds, pp, scope) : null;
+  const campusCount = ds.campuses.filter(c => ui.campus === 'All' || c === ui.campus).length;
+  return (
+    <div className="grid g6">
+      <Tile l="CarGo groups / trips" n={num(a.trips)} d={<Both C={C} k="trips" />}
+        s={(p ? num(p.trips) + ' previous · ' : '') + campusCount + ' campuses'} view="records" st={trend(C.w[0].trips, C.w[1].trips)} />
+      <Tile l="Total attendees" n={num(a.att)} d={<Both C={C} k="att" />}
+        s={p ? num(p.att) + ' previous · ' + (a.att >= p.att ? '+' : '') + num(a.att - p.att) + ' people' : 'members transported'}
+        view="campuses" st={trend(C.w[0].att, C.w[1].att)} />
+      <Tile l="Subsidy paid" n={peso(a.released)} d={<Both C={C} k="released" />}
+        s={a.paidN + ' payouts · of ' + a.trips + ' requested'} view="payouts" st={tone(a.trips ? payRate(a) : 100)} />
+      <Tile l="Unpaid subsidy" n={<span className="w">{peso(a.unpaidAmt)}</span>} d={<Both C={C} k="unpaidAmt" o={{ bad: true }} />}
+        s={a.unpaidN + (short ? ' payouts released below the subsidy amount' : ' payouts with nothing released')}
+        view="records" f={{ flag: short ? 'short' : 'zero' }} st={gapTone(gapRate(a))} />
+      <Tile l="Leaders attending" n={num(a.leaders)} d={<Both C={C} k="leaders" />}
+        s={(p ? p.leaders + ' previous · ' : '') + ds.services.length + ' services'} view="leaders" st={trend(C.w[0].leaders, C.w[1].leaders)} />
+      <Tile l="Booking approvals" n={num(ap.approved)} d={apPrev ? <PeriodDelta c={ap.approved} p={apPrev.approved} tag={ui.period[0] === 'w' ? 'WoW' : 'MoM'} /> : null}
+        s={ap.known ? `${num(ap.pending)} pending · ${num(ap.rejected)} rejected · ${ap.rate.toFixed(0)}% approved` : 'Pending and rejected are not in this export'}
+        view="records" st={ap.known && ap.submitted ? tone(ap.rate) : 'flat'} />
+    </div>
+  );
+}
+
+/* ---------- Ratio strip ---------- */
+export function Strip() {
+  const { a, C } = useReports();
+  const pa = (x: Agg) => (x.att ? x.released / x.att : 0);
+  const qa = (x: Agg) => (x.att ? x.requested / x.att : 0);
+  const mt = (x: Agg) => (x.trips ? x.att / x.trips : 0);
+  return (
+    <div className="card strip">
+      <div><span>Attendees / trip</span><b>{mt(a).toFixed(1)}</b><Both C={C} k={mt} o={{ abs: v => v.toFixed(1) }} /></div>
+      <div><span>Payment rate</span><b className={`t-${tone(payRate(a))}`}>{pct(a.paidN, a.trips)}</b><Both C={C} k={payRate} o={{ pp: true }} /></div>
+      <div><span>Released / attendee</span><b>{peso2(pa(a))}</b><Both C={C} k={pa} o={{ abs: peso2 }} /></div>
+      <div><span>Requested / attendee</span><b>{peso2(qa(a))}</b><Both C={C} k={qa} o={{ abs: peso2 }} /></div>
+      <div><span>Unreleased gap</span><b className={`t-${gapTone(gapRate(a))}`}>{peso(a.unpaidAmt)}</b>
+        <em className="w">{pct(a.unpaidAmt, a.requested)} of requested</em><Both C={C} k="unpaidAmt" o={{ bad: true, abs: peso }} /></div>
+    </div>
+  );
+}
+
+/* ---------- Vehicles ---------- */
+const OP = [1, 0.62, 0.4, 0.25, 0.16, 0.1];
+export function VehicleCard() {
+  const { cur, ds, go } = useReports();
+  const tot = cur.length || 1;
+  const att = sumMembers(cur);
+  const rows = ds.vehicles.map(v => [v, cur.filter(t => t.vehicle === v).length] as const).filter(x => x[1]).sort((x, y) => y[1] - x[1]);
+  return (
+    <div className="card">
+      <div className="hd"><div><h2>How campuses get there</h2><p className="sub">{cur.length} vehicle bookings / rentals · one booking per trip</p></div>
+        <button className="go up" onClick={() => go('vehicles')}>By campus</button></div>
+      <div className="stack">{rows.map(([v, n], i) => <i key={v} style={{ flex: n, opacity: OP[i] ?? 0.1 }} />)}</div>
+      <div className="vl">{rows.map(([v, n], i) => (
+        <button key={v} onClick={() => go('records', { vehicle: v })}>
+          <span><i style={{ opacity: OP[i] ?? 0.1 }} />{v} {i ? null : <span className="pill">Most used</span>}</span>
+          <span>{n} bookings</span><span className="m">{Math.round((n / tot) * 100)}%</span>
+        </button>
+      ))}</div>
+      <div className="note"><span>{num(att)} attendees across {cur.length} bookings</span><b>{cur.length ? (att / cur.length).toFixed(1) : '0'} per booking</b></div>
+    </div>
+  );
+}
+
+/* ---------- Leaders per service ---------- */
+export function ServiceCard() {
+  const { cur, prev, ds, ui, a, go } = useReports();
+  const L = (l: Trip[]) => new Set(l.map(t => t.name)).size;
+  const rows = ds.services
+    .map(s => [s, L(cur.filter(t => t.svc === s)), prev ? L(prev.filter(t => t.svc === s)) : null] as const)
+    .filter(x => x[1] || x[2]).sort((x, y) => y[1] - x[1]);
+  const mx = Math.max(1, ...rows.map(r => Math.max(r[1], r[2] ?? 0)));
+  const top = rows[0];
+  const pp = prevPeriod(ds, ui.period);
+  return (
+    <div className="card">
+      <div className="hd"><div><h2>Leaders showing up</h2><p className="sub">{a.leaders} leaders attending · counted once per service</p></div>
+        <button className="go up" onClick={() => go('leaders')}>By leader</button></div>
+      <div className="lg"><span><i />{pLabel(ds, ui.period)}</span>{prev && pp ? <span><i className="p" />{pLabel(ds, pp)}</span> : null}</div>
+      <div className="sv">{rows.map(([s, c, p]) => (
+        <button key={s} onClick={() => go('records', { service: s })}>
+          <span>{s}</span>
+          <span className="bars"><i style={{ width: (c / mx) * 100 + '%' }} />{p != null ? <i className="p" style={{ width: (p / mx) * 100 + '%' }} /> : null}</span>
+          <span className="v"><b>{c}{p != null ? ' / ' + p : ''}</b>
+            {p ? <em className={c > p ? 'up' : c < p ? 'down' : ''}>{c >= p ? '+' : ''}{(((c - p) / p) * 100).toFixed(1)}%</em> : null}</span>
+        </button>
+      ))}</div>
+      {top ? <div className="note ok"><span>↗ {top[0]} leads with {top[1]} leaders{top[2] != null ? ` · ${top[1] >= top[2] ? '+' : ''}${top[1] - top[2]} vs. previous` : ''}</span></div> : null}
+    </div>
+  );
+}

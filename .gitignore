@@ -228,3 +228,6 @@ migrations/
 /db_archive
 cashier/cargo_list.xlsx
 remarks_list_tracker.xlsx
+/Screenshots
+db.*.sqlite3
+*.tsbuildinfo

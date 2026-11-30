@@ -10,6 +10,10 @@ Usertype = {
 
     'ACNT':'/accounting/',
 
+    'ADMIN':'/ops-reports/',
+
+    'MGMT':'/ops-reports/',
+
 }
 
 

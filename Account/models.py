@@ -26,7 +26,9 @@ class UserType(AbstractUser):
           ('PTR','Pastor'),
           ('FI','Finance'),
           ('LE','Leader'),
-          ('ACNT','Accountant')]
+          ('ACNT','Accountant'),
+          ('ADMIN','Admin'),
+          ('MGMT','Management')]
 
     type = models.CharField(choices=usertype_choices, max_length=100,default='FI')
     is_active_leader = models.BooleanField(default=False)

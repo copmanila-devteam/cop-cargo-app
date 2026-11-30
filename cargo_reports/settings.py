@@ -50,6 +50,8 @@ INSTALLED_APPS = [
 
     'Account',
 
+    'ops_reports',  # CarGo Operations Reports (/ops-reports/)
+
 ]
 
 AUTH_USER_MODEL ='Account.UserType'

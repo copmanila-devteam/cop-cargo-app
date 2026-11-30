@@ -23,6 +23,7 @@ import cashier
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('ops-reports/', include('ops_reports.urls')),  # CarGo Operations Reports
     path('', include('cashier.urls')),
 ]
 

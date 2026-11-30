@@ -35,6 +35,7 @@
 
 
                         <q-btn unelevated color="green" label="Refresh Data" @click="fetchCashierData"></q-btn>
+                        <q-btn unelevated outline color="green" icon="insights" label="Operations Reports" type="a" href="{% url 'ops-reports' %}" class="q-ml-sm"></q-btn>
 
                         
                         
@@ -70,7 +71,13 @@
 
 
 
-                <q-table :rows="filteredRows" :columns="columns" row-key="row_num" :loading="loading" flat bordered
+                <q-card v-if="loading && !rows.length" flat bordered class="q-pa-md" aria-busy="true">
+                    <q-skeleton type="text" width="30%" class="q-mb-md"></q-skeleton>
+                    <div v-for="n in 8" :key="n" class="row q-col-gutter-md q-mb-sm">
+                        <div v-for="c in 6" :key="c" class="col"><q-skeleton type="text"></q-skeleton></div>
+                    </div>
+                </q-card>
+                <q-table v-else :rows="filteredRows" :columns="columns" row-key="row_num" :loading="loading" flat bordered
                     v-model:pagination="pagination" :filter="filter" :rows-per-page-options="[10, 25, 50, 100]"
                     rows-per-page-label="Show entries:" :pagination-label="paginationLabel"
                     no-data-label="No CarGo Bookings found" no-results-label="No matching records found">

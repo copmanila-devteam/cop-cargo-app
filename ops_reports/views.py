@@ -9,7 +9,7 @@ The records come from the SAME queryset as the Accountant dashboard's Export but
 (cashier.views.AccountingView.post): approved trips only, and users outside Campus Main
 see only their own campus. Keep the two in step so the report and the .xlsx never disagree.
 """
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
@@ -24,8 +24,11 @@ from Account.auth import Usertype
 from Account.models import UserType
 from cashier.models import CargoDetails, Cashier, RemarksList
 
+from .insights import build_insights
+
 # Roles allowed to open the reports. ACNT = Accountant, FI = Finance, PTR = Pastor,
 # ADMIN = Admin, MGMT = Management. Leaders (LE) are sent back to their own landing page.
+INSIGHT_WEEKS = 26  # history the recommendation models learn from
 ALLOWED_TYPES = {"ACNT", "FI", "PTR", "ADMIN", "MGMT"}
 
 # Roles that always see every campus (others see all campuses only when assigned to Campus Main).
@@ -158,6 +161,32 @@ def to_record(cashier, attendees, request, role_remarks=None):
     }
 
 
+def collect_records(request, start, end):
+    """Approved bookings in the range, as record dicts, scoped to what this user may see."""
+    cashiers = [c for c in cashier_queryset(request.user, start, end) if c.time_arrived]
+    attendees_by_cashier = {}
+    details = (
+        CargoDetails.objects.filter(cashier_id__in=[c.id for c in cashiers])
+        .select_related("cargo__attendee")
+        .order_by("id")
+    )
+    for d in details:
+        attendees_by_cashier.setdefault(d.cashier_id, []).append(d.cargo.attendee if d.cargo_id else None)
+    remarks_by_cashier = role_remarks_for([c.id for c in cashiers])
+    return [to_record(c, attendees_by_cashier.get(c.id, []), request, remarks_by_cashier.get(c.id)) for c in cashiers]
+
+
+@login_required(login_url="login-cargo")
+@require_GET
+def insights_api(request):
+    """Model-based recommendations over the last INSIGHT_WEEKS weeks, for the viewer's own scope."""
+    if not _allowed(request.user):
+        return JsonResponse({"error": "Not allowed"}, status=403)
+    today = timezone.localdate()
+    records = collect_records(request, today - timedelta(weeks=INSIGHT_WEEKS), today)
+    return JsonResponse(build_insights(records, today))
+
+
 @login_required(login_url="login-cargo")
 @require_GET
 def records_api(request):
@@ -172,17 +201,7 @@ def records_api(request):
     if start > end:
         return HttpResponseBadRequest("start_date is after end_date")
 
-    cashiers = [c for c in cashier_queryset(request.user, start, end) if c.time_arrived]
-    attendees_by_cashier = {}
-    details = (
-        CargoDetails.objects.filter(cashier_id__in=[c.id for c in cashiers])
-        .select_related("cargo__attendee")
-        .order_by("id")
-    )
-    for d in details:
-        attendees_by_cashier.setdefault(d.cashier_id, []).append(d.cargo.attendee if d.cargo_id else None)
-    remarks_by_cashier = role_remarks_for([c.id for c in cashiers])
-    records = [to_record(c, attendees_by_cashier.get(c.id, []), request, remarks_by_cashier.get(c.id)) for c in cashiers]
+    records = collect_records(request, start, end)
     return JsonResponse({"exported_at": today.isoformat(), "records": records, "approvals": approvals_queue(request.user, start, end), "viewer": {**_viewer(request.user), "csrf": get_token(request), "logout_url": reverse("logout-cargo")}})
 
 

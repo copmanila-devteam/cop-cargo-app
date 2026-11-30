@@ -1,10 +1,13 @@
 """Contract tests: the API returns exactly the fields the React app reads, and only to allowed roles."""
 from django.contrib.auth import get_user_model
-from datetime import datetime
+from datetime import date, datetime
+from unittest import skipUnless
 from types import SimpleNamespace
 
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
+
+from .insights import build_insights
 
 FIELDS = {
     "leader_name", "origin", "campus", "service_day", "service_time", "arrived_at",
@@ -163,3 +166,66 @@ class ApprovalsQueueTests(TestCase):
         self.client.force_login(cashier)
         body = self.client.get(URL + "?start_date=2026-11-01&end_date=2026-11-30").json()
         self.assertEqual([a["campus"] for a in body["approvals"]], ["South"])
+
+
+try:
+    import sklearn  # noqa: F401
+    HAS_SKLEARN = True
+except ImportError:
+    HAS_SKLEARN = False
+
+
+def _rec(day, campus="Main", members=12, subsidy=500, released=500, remarks="", svc=("Sunday", "9:00 AM")):
+    return {"arrived_at": f"{day.isoformat()}T09:00", "campus": campus, "members": members,
+            "subsidy_amount": subsidy, "amount_released": released, "remarks": remarks,
+            "service_day": svc[0], "service_time": svc[1]}
+
+
+class InsightsTests(SimpleTestCase):
+    """Model-based recommendations: pure functions over record dicts."""
+
+    def history(self, weeks=12, spike=False):
+        from datetime import timedelta
+        monday = date(2026, 11, 30)  # a Monday; the running week is left out by build_insights
+        recs = []
+        for i in range(weeks, 0, -1):
+            day = monday - timedelta(weeks=i) + timedelta(days=6)
+            for campus in ("Main", "South", "North"):
+                n = 8 + (i % 3)
+                for k in range(n):
+                    bad = spike and i == 1 and campus == "South"
+                    recs.append(_rec(day, campus, released=0 if bad else 500, remarks="LATE - 12 mins" if bad else ""))
+        return recs, monday
+
+    def test_no_history_is_not_an_error(self):
+        out = build_insights([], date(2026, 11, 30))
+        self.assertEqual(out["insights"], [])
+
+    @skipUnless(HAS_SKLEARN, "scikit-learn not installed")
+    def test_flags_unusual_week(self):
+        recs, today = self.history(spike=True)
+        out = build_insights(recs, today)
+        self.assertTrue(out["available"])
+        titles = " ".join(i["title"] for i in out["insights"])
+        self.assertIn("South", titles)
+        self.assertEqual(out["insights"][0]["kind"], "anomaly")
+        for i in out["insights"]:
+            self.assertEqual(set(i), {"id", "kind", "severity", "title", "detail", "action"})
+
+    @skipUnless(HAS_SKLEARN, "scikit-learn not installed")
+    def test_thin_history_makes_no_claims(self):
+        recs, today = self.history(weeks=3)
+        out = build_insights(recs, today)
+        self.assertEqual([i for i in out["insights"] if i["kind"] in ("anomaly", "forecast")], [])
+
+    @skipUnless(HAS_SKLEARN, "scikit-learn not installed")
+    def test_forecast_follows_a_trend(self):
+        from datetime import timedelta
+        monday = date(2026, 11, 30)
+        recs = []
+        for i in range(10, 0, -1):
+            day = monday - timedelta(weeks=i) + timedelta(days=6)
+            recs += [_rec(day) for _ in range(5 + (10 - i))]  # growing every week
+        out = build_insights(recs, monday)
+        f = [x for x in out["insights"] if x["kind"] == "forecast"]
+        self.assertTrue(f and "rising" in f[0]["detail"])

@@ -10,4 +10,5 @@ urlpatterns = [
     path("", views.reports_app, name="ops-reports"),
     path("api/records/", views.records_api, name="ops-reports-api"),
     path("api/users/", views.users_api, name="ops-reports-users-api"),
+    path("api/insights/", views.insights_api, name="ops-reports-insights-api"),
 ]

@@ -7,6 +7,7 @@ import { Kpis, ServiceCard, Strip, VehicleCard } from '../components/Cards';
 import { AttendanceChart } from '../components/AttendanceChart';
 import { CampusTable } from '../components/CampusTable';
 import { PeriodDelta } from '../components/Deltas';
+import { Insights } from '../components/Insights';
 
 export function Overview() {
   const { ds, ui, cur, prev, a, p, settings, go } = useReports();
@@ -76,6 +77,7 @@ export function Overview() {
           <p>{a.small} trips carried fewer than 10 members. Review them before booking larger vehicles.</p><span className="go">Review vehicle allocation</span>
         </button>
       </div>
+      <Insights />
       <div className="card">
         <div className="hd" style={{ marginBottom: 8 }}><h3 style={{ margin: 0, fontSize: 14 }}>ⓘ How to read this dashboard <span className="pill" style={{ marginLeft: 6 }}>From the cashier data</span></h3></div>
         <div className="legend">

@@ -14,6 +14,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.8.0', date: '2026-12-01', title: 'Booking approvals and recommendations',
+    changes: [
+      'Booking approvals tile on the overview and the Cashier dashboard, showing approved, pending and rejected bookings and the approval rate.',
+      'Click-to-sort headings on the campus, pivot and user tables.',
+      'Model-based recommendations on the overview: unusual weeks, next-week attendance, and slots most likely to end unpaid. They are computed on the portal server from the last 26 weeks and show only when there is enough history.',
+    ],
+  },
+  {
     version: '1.7.0', date: '2026-11-30', title: 'Operations Intelligence',
     changes: [
       'New Operations Intelligence reports: overview, campus, payout, leader and vehicle reports and the Cashier dashboard, read live from the portal.',

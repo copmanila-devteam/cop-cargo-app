@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { buildManagementEmail, emailDocument, emailFragment, isoWeek, reportWeeks, weekRange } from '../lib/email';
 import { useReports } from '../state/ReportsContext';
+import { useInsights } from '../lib/useInsights';
 
 /** Admin-only page (see routes.ts). The email itself is built in lib/email.ts. */
 const STORAGE_KEY = 'ops-mail-v1';
@@ -29,13 +30,18 @@ export function EmailDraft() {
   const [week, setWeek] = useState(weeks[0] ?? '');
   const [fields, setFields] = useState<Fields>(loadFields);
   const [status, setStatus] = useState('');
+  const [withModels, setWithModels] = useState(true);
+  const { data: ins, err: insErr, live } = useInsights();
 
   const update = (k: keyof Fields, v: string) => { const next = { ...fields, [k]: v }; setFields(next); saveFields(next); };
   const flash = (m: string) => { setStatus(m); setTimeout(() => setStatus(''), 2600); };
 
+  // The models describe the latest complete week, so they only belong in that week's email.
+  const modelsApply = !!ins?.available && ins.last_week === week && ins.insights.length > 0;
+  const insights = withModels && modelsApply ? ins!.insights : undefined;
   const mail = useMemo(
-    () => (week ? buildManagementEmail(ds, week, settings.unpaid, { from: fields.from, decisions: fields.decisions }) : null),
-    [ds, week, settings.unpaid, fields.from, fields.decisions],
+    () => (week ? buildManagementEmail(ds, week, settings.unpaid, { from: fields.from, decisions: fields.decisions, insights }) : null),
+    [ds, week, settings.unpaid, fields.from, fields.decisions, insights],
   );
   if (!mail) return <div className="card empty">No records to report on yet.</div>;
 
@@ -67,6 +73,17 @@ export function EmailDraft() {
         <b>From</b><input style={input} value={fields.from} onChange={e => update('from', e.target.value)} />
         <b>To</b><input style={input} value={fields.to} onChange={e => update('to', e.target.value)} />
         <b>Cc</b><input style={input} value={fields.cc} onChange={e => update('cc', e.target.value)} />
+        <b>Outlook</b>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={withModels && modelsApply} disabled={!modelsApply} onChange={e => setWithModels(e.target.checked)} />
+          <span>Include model-based outlook <span className="sub">({
+            !live ? 'not available for uploaded data'
+            : insErr ? 'could not load'
+            : !ins ? 'loading…'
+            : !ins.available ? 'scikit-learn is not installed on the server'
+            : ins.last_week !== week ? `only for the latest complete week (${weekRange(ins.last_week ?? '')})`
+            : ins.insights.length ? `${ins.insights.length} item${ins.insights.length > 1 ? 's' : ''}` : 'nothing flagged this week'})</span></span>
+        </label>
         <b style={{ alignSelf: 'start' }}>Decisions</b>
         <textarea style={{ ...input, minHeight: 80 }} value={fields.decisions} onChange={e => update('decisions', e.target.value)} />
       </div>

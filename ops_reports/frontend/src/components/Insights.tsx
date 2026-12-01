@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useReports } from '../state/ReportsContext';
-import { fetchInsights, VIEWER } from '../lib/api';
-import type { InsightsResponse } from '../lib/types';
+import { useInsights } from '../lib/useInsights';
 import { Bar } from './Skeleton';
 
 const PILL = { high: 'Needs attention', medium: 'Worth checking', info: 'For planning' } as const;
@@ -14,17 +12,8 @@ const KIND = { anomaly: 'Unusual week', forecast: 'Forecast', rightsize: 'Right-
  */
 export function Insights() {
   const { go } = useReports();
-  const [data, setData] = useState<InsightsResponse | null>(null);
-  const [err, setErr] = useState('');
-
-  useEffect(() => {
-    if (!VIEWER) return;
-    const c = new AbortController();
-    fetchInsights(c.signal).then(setData).catch(e => { if (!c.signal.aborted) setErr(String(e.message ?? e)); });
-    return () => c.abort();
-  }, []);
-
-  if (!VIEWER) return null;
+  const { data, err, live } = useInsights();
+  if (!live) return null;
   return (
     <>
       <div><h2>Model-based recommendations <span className="pill" style={{ marginLeft: 6 }}>Last 26 weeks</span></h2>

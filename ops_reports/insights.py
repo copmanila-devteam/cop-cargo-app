@@ -203,7 +203,8 @@ def build_insights(records, today=None):
     last_full = current - timedelta(weeks=1)
     dated = [w for weeks in table.values() for w in weeks if w <= last_full]
     if not dated:
-        return {"available": True, "insights": [], "notes": ["Not enough history yet."], "weeks": 0, "records": len(records)}
+        return {"available": True, "insights": [], "notes": ["Not enough history yet."], "weeks": 0, "records": len(records),
+                "last_week": last_full.isoformat()}
     first = min(dated)
     ordered = [first + timedelta(weeks=i) for i in range((last_full - first).days // 7 + 1)]
     table = {c: {w: v for w, v in weeks.items() if w <= last_full} for c, weeks in table.items()}
@@ -258,4 +259,5 @@ def build_insights(records, today=None):
     insights.sort(key=lambda i: order[i["severity"]])
     if not insights:
         notes.append("No unusual weeks, and no segment stands out. Nothing needs a model-based flag right now.")
-    return {"available": True, "insights": insights, "notes": notes, "weeks": len(ordered), "records": len(train)}
+    return {"available": True, "insights": insights, "notes": notes, "weeks": len(ordered), "records": len(train),
+            "last_week": last_full.isoformat()}

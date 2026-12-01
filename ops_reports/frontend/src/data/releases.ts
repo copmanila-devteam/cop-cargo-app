@@ -19,6 +19,7 @@ export const RELEASES: Release[] = [
       'Booking approvals tile on the overview and the Cashier dashboard, showing approved, pending and rejected bookings and the approval rate.',
       'Click-to-sort headings on the campus, pivot and user tables.',
       'Model-based recommendations on the overview: unusual weeks, next-week attendance, and slots most likely to end unpaid. They are computed on the portal server from the last 26 weeks and show only when there is enough history.',
+      'The management email can include the same model-based outlook for the latest complete week, with a switch to leave it out.',
     ],
   },
   {

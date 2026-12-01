@@ -206,6 +206,7 @@ class InsightsTests(SimpleTestCase):
         recs, today = self.history(spike=True)
         out = build_insights(recs, today)
         self.assertTrue(out["available"])
+        self.assertEqual(out["last_week"], "2026-11-23")  # the Monday of the last complete week
         titles = " ".join(i["title"] for i in out["insights"])
         self.assertIn("South", titles)
         self.assertEqual(out["insights"][0]["kind"], "anomaly")

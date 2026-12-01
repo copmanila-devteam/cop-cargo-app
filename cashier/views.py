@@ -59,6 +59,69 @@ def page_500_view(request):
 
 
 
+def release_notes(request):
+    """Display release notes / changelog for the application."""
+    from django.utils import timezone
+    from datetime import date
+    
+    # Hardcoded release notes for now - could be moved to a model or markdown file later
+    releases = [
+        {
+            'version': '2.1.0',
+            'date': date(2026, 11, 15),
+            'title': 'Enhanced Operations Reports',
+            'changes': [
+                'Added week-over-week comparison charts for all campuses',
+                'New anomaly detection using Isolation Forest algorithm',
+                'Forecast attendance trends with linear regression',
+                'Unpaid risk scoring for campus/service combinations',
+                'Right-sizing recommendations for small groups',
+            ]
+        },
+        {
+            'version': '2.0.0',
+            'date': date(2026, 10, 30),
+            'title': 'Go Group Invite System',
+            'changes': [
+                'Leaders can now share invite links for group sign-ups',
+                'Pending claims workflow with approve/decline actions',
+                'Bulk approve all pending claims',
+                'Auto-merge attendees with existing COP IDs',
+                'Rate limiting and honeypot protection on public forms',
+            ]
+        },
+        {
+            'version': '1.5.0',
+            'date': date(2026, 10, 15),
+            'title': 'Special Events & Service Schedules',
+            'changes': [
+                'Event-based scheduling with priority levels',
+                'Campus-specific and global events',
+                'Service schedules now include special event days',
+                'Updated UI for schedule selection',
+            ]
+        },
+        {
+            'version': '1.0.0',
+            'date': date(2026, 9, 1),
+            'title': 'Initial Release',
+            'changes': [
+                'Cashier booking and approval workflow',
+                'Attendee management with COP ID validation',
+                'Voucher generation and verification',
+                'Accountant dashboard with export to Excel',
+                'Role-based access control (Leader, Finance, Pastor, Admin)',
+            ]
+        },
+    ]
+    
+    context = {
+        'releases': releases,
+        'current_date': timezone.now().date(),
+    }
+    return render(request, 'release_notes.html', context)
+
+
 @login_required
 def get_schedules(request):
     try:

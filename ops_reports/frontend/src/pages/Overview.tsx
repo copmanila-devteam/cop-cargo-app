@@ -34,6 +34,13 @@ export function Overview() {
       </div></div>
       <Kpis />
       <Strip />
+      <div className="card strip" aria-label="Disbursed breakdown">
+        <div><span>Total disbursed · {pLabel(ds, ui.period)}</span><b>{peso(a.released)}</b></div>
+        <div><span>Reimbursed to leaders</span><b className="t-good">{peso(a.reimbursed)}</b><em>{pct(a.reimbursed, a.released)} of disbursed</em></div>
+        <div><span>Not claimed (late or absent)</span><b className="t-warn">{peso(a.notClaimed)}</b><em className="w">{pct(a.notClaimed, a.released)} of disbursed</em></div>
+        <div><span>of which late trips</span><b>{peso(a.notClaimedLate)}</b></div>
+        <div><span>of which absences / partial</span><b>{peso(a.notClaimedShort)}</b></div>
+      </div>
       <div className="grid g21">
         <div className="card">
           <div className="hd"><div><h2>{up ? 'Attendance is building momentum' : 'Attendance over the period'}</h2>

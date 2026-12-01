@@ -28,7 +28,7 @@ from .insights import build_insights
 
 # Roles allowed to open the reports. ACNT = Accountant, FI = Finance, PTR = Pastor,
 # ADMIN = Admin, MGMT = Management. Leaders (LE) are sent back to their own landing page.
-INSIGHT_WEEKS = 26  # history the recommendation models learn from
+INSIGHT_WEEKS = 3  # history the recommendation models learn from (WoW: 3 weeks)
 ALLOWED_TYPES = {"ACNT", "FI", "PTR", "ADMIN", "MGMT"}
 
 # Roles that always see every campus (others see all campuses only when assigned to Campus Main).
@@ -254,3 +254,227 @@ def users_api(request):
             "admin_url": f"/admin/Account/usertype/{u.id}/change/" if me.is_staff else None,
         })
     return JsonResponse({"can_list": True, "me": me.email, "access": access, "users": users})
+
+
+# ──────────────────────────────────────────────────────────────
+# Management Email API
+# ──────────────────────────────────────────────────────────────
+
+@login_required(login_url="login-cargo")
+@require_GET
+def management_email_api(request):
+    """
+    Build the weekly management email body as JSON for the Email Draft page.
+    Requires Management (MGMT) or Admin role.
+    Query params: week=YYYY-MM-DD (Monday of the week), decisions=... (optional)
+    """
+    # Only Management and Admin can generate the management email
+    user_type = getattr(request.user, "type", None)
+    if not request.user.is_superuser and user_type not in {"MGMT", "ADMIN"}:
+        return JsonResponse({"error": "Not allowed"}, status=403)
+
+    today = timezone.localdate()
+    week_str = request.GET.get("week")
+    if not week_str:
+        return JsonResponse({"error": "Missing 'week' parameter (YYYY-MM-DD)"}, status=400)
+
+    try:
+        week_start = date.fromisoformat(week_str)
+    except ValueError:
+        return JsonResponse({"error": "Invalid week format, use YYYY-MM-DD"}, status=400)
+
+    # Week must be a Monday
+    if week_start.weekday() != 0:
+        return JsonResponse({"error": "Week must be a Monday"}, status=400)
+
+    decisions = request.GET.get("decisions", "")
+
+    # Collect records for the 3-week window ending with the requested week
+    start = week_start - timedelta(weeks=2)
+    end = week_start + timedelta(days=6)
+    records = collect_records(request, start, end)
+    approvals = approvals_queue(request.user, start, end)
+
+    # Build unpaid rule from settings
+    from cashier.models import UnpaidRule
+    unpaid_rule = getattr(settings, "UNPAID_RULE", "short")
+
+    # Get insights for the requested week
+    insights_data = None
+    if week_start <= today - timedelta(weeks=1):
+        # Only generate insights for complete weeks (not current running week)
+        insights_data = build_insights(
+            [r for r in records if r["arrived_at"] and r["arrived_at"] < week_start.isoformat()],
+            week_start
+        )
+
+    # Generate the email using the same logic as the frontend
+    # We'll build the email data structure here
+    email_data = _build_management_email_data(records, week_start, unpaid_rule, decisions, insights_data)
+
+    return JsonResponse({
+        "week": week_str,
+        "subject": email_data["subject"],
+        "body": email_data["body"],
+        "approvals": approvals,
+    })
+
+
+def _build_management_email_data(records, week_start, unpaid_rule, decisions, insights_data=None):
+    """Build management email data (subject + body) from records."""
+    from datetime import timedelta
+
+    def _week_start_monday(d):
+        return d - timedelta(days=d.weekday())
+
+    # Get the 3 weeks: current week, previous week, week before that
+    weeks = [week_start - timedelta(weeks=2), week_start - timedelta(weeks=1), week_start]
+
+    def _agg_for_week(w_start):
+        w_end = w_start + timedelta(days=6)
+        week_records = [r for r in records if r.get("arrived_at") and w_start <= date.fromisoformat(r["arrived_at"][:10]) <= w_end]
+        trips = len(week_records)
+        if trips == 0:
+            return {
+                "trips": 0, "att": 0, "leaders": 0, "released": 0,
+                "late": 0, "unpaidN": 0, "unpaidAmt": 0
+            }
+
+        att = sum(r.get("members", 0) for r in week_records)
+        leaders = len({r.get("leader_name") for r in week_records if r.get("leader_name")})
+        released = sum(r.get("amount_released", 0) for r in week_records)
+        late = sum(1 for r in week_records if r.get("remarks") and "LATE" in r["remarks"].upper())
+
+        # Unpaid calculation
+        if unpaid_rule == "short":
+            unpaid = sum(1 for r in week_records if r.get("subsidy_amount", 0) > 0 and r.get("amount_released", 0) < r.get("subsidy_amount", 0))
+            unpaid_amt = sum(r.get("subsidy_amount", 0) - r.get("amount_released", 0) for r in week_records if r.get("subsidy_amount", 0) > 0 and r.get("amount_released", 0) < r.get("subsidy_amount", 0))
+        else:
+            unpaid = sum(1 for r in week_records if r.get("amount_released", 0) == 0)
+            unpaid_amt = sum(r.get("subsidy_amount", 0) for r in week_records if r.get("amount_released", 0) == 0)
+
+        return {
+            "trips": trips,
+            "att": att,
+            "leaders": leaders,
+            "released": released,
+            "late": late,
+            "unpaidN": unpaid,
+            "unpaidAmt": unpaid_amt,
+        }
+
+    A = [_agg_for_week(w) for w in weeks]
+    prev, cur = A[1], A[2]
+
+    # YTD
+    ytd_records = [r for r in records if r.get("arrived_at") and date.fromisoformat(r["arrived_at"][:10]) <= week_start + timedelta(days=6)]
+    ytd_agg = _agg_for_week(date(week_start.year, 1, 1))
+    active_weeks = len(set(r.get("wk") for r in ytd_records if r.get("wk"))) or 1
+
+    # Build email body using the same template logic
+    MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+    def dLong(s):
+        d = date.fromisoformat(s)
+        return f"{MONTHS[d.month - 1]} {d.day}"
+
+    def dShortMon(s):
+        d = date.fromisoformat(s)
+        return f"{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.month - 1]} {d.day}"
+
+    def isoWeek(monday):
+        d = date.fromisoformat(monday) + timedelta(days=3)
+        jan4 = date(d.year, 1, 4)
+        return 1 + ((d - jan4).days - 3 + ((jan4.weekday() + 6) % 7)) // 7
+
+    def weekRange(monday):
+        d = date.fromisoformat(monday)
+        end = d + timedelta(days=6)
+        if d.month == end.month:
+            return f"{MONTHS[d.month - 1]} {d.day} – {end.day}, {end.year}"
+        return f"{MONTHS[d.month - 1]} {d.day} – {MONTHS[end.month - 1]} {end.day}, {end.year}"
+
+    def peso(n):
+        return f"₱{int(n):,}"
+
+    def num(n):
+        return f"{int(n):,}"
+
+    def pct(a, b):
+        return f"{(a / b * 100) if b else 0:.0f}%"
+
+    def per(amount, count):
+        return amount / count if count else 0
+
+    def change(a, b):
+        if not b:
+            return "—"
+        pct_change = ((a - b) / b) * 100
+        return f"{'+' if pct_change >= 0 else '−'}{abs(pct_change):.1f}%"
+
+    def withChange(vals, fmt):
+        return [fmt(vals[i]) + (f" ({change(vals[i], vals[i-1])})" if i > 0 else "") for i in range(len(vals))]
+
+    labels = [f"Week {isoWeek(w.isoformat())}" for w in weeks]
+    spend = "down" if cur["released"] < prev["released"] else "up" if cur["released"] > prev["released"] else "flat"
+    attendance = "rose" if cur["att"] > prev["att"] else "fell" if cur["att"] < prev["att"] else "held steady"
+
+    # Build HTML body
+    body_parts = [
+        "<p>Good day,</p>",
+        f"<p>Here is the CarGo Operational Performance Report for Week {isoWeek(week_start.isoformat())} ({weekRange(week_start.isoformat())}). Summary: spending is {spend} on last week ({peso(cur['released'])} vs {peso(prev['released'])}), while attendance {attendance} ({num(cur['att'])} members vs {num(prev['att'])}).</p>",
+        f"<p><b>Year-to-Date (Jan 1 – {dLong((week_start + timedelta(days=6)).isoformat())}):</b></p>",
+        f"<ul><li><b>Total disbursed:</b> {peso(ytd_agg['released'])} across {num(ytd_agg['trips'])} trips ({num(ytd_agg['att'])} members), average {peso(per(ytd_agg['released'], ytd_agg['att']))} per member.</li>",
+        f"<li><b>Weekly average:</b> ~{peso(ytd_agg['released'] / active_weeks)} over {active_weeks} weeks with trips.</li>",
+        f"<li><b>Unpaid:</b> {num(ytd_agg['unpaidN'])} trips, {peso(ytd_agg['unpaidAmt'])} {'below the subsidy amount' if unpaid_rule == 'short' else 'with nothing released'}.</li></ul>",
+        f"<p><b>Last 3 Weeks ({' → '.join(labels)}):</b></p>",
+        _html_table(['Metric'] + labels, [
+            ['Disbursed'] + withChange([a['released'] for a in A], peso),
+            ['Trips'] + [num(a['trips']) for a in A],
+            ['Members'] + withChange([a['att'] for a in A], num),
+            ['Leaders'] + [num(a['leaders']) for a in A],
+            ['Late check-ins'] + [f"{a['late']} of {a['trips']}{a['trips'] and f' ({round(a['late'] / a['trips'] * 100)}%)' or ''}" for a in A],
+            ['Unpaid trips'] + [f"{a['unpaidN']} of {a['trips']}" for a in A],
+        ]),
+        f"<p><b>Week on week ({labels[1]} → {labels[2]}):</b></p>",
+        _html_table(['Metric', f"{labels[1]} ({dShortMon(weeks[1].isoformat())})", f"{labels[2]} ({dShortMon(week_start.isoformat())})", 'Change'], [
+            ['Trips', num(prev['trips']), num(cur['trips']), f"{'+' if cur['trips'] - prev['trips'] >= 0 else ''}{cur['trips'] - prev['trips']}"],
+            ['Members', num(prev['att']), num(cur['att']), change(cur['att'], prev['att'])],
+            ['Disbursed', peso(prev['released']), peso(cur['released']), change(cur['released'], prev['released'])],
+            ['Avg released per trip', peso(per(prev['released'], prev['trips'])), peso(per(cur['released'], cur['trips'])), change(per(cur['released'], cur['trips']), per(prev['released'], prev['trips']))],
+            ['Avg released per member', peso(per(prev['released'], prev['att'])), peso(per(cur['released'], cur['att'])), change(per(cur['released'], cur['att']), per(prev['released'], prev['att']))],
+        ]),
+    ]
+
+    # Add insights if available
+    if insights_data and insights_data.get("available") and insights_data.get("insights"):
+        body_parts.append(
+            "<p><b>Model-based outlook:</b> <i>(statistical models on the last 3 weeks of bookings; indicative, to be verified)</i></p>"
+        )
+        body_parts.append("<ul>")
+        for i in insights_data["insights"]:
+            body_parts.append(f"<li><b>{i['title']}.</b> {i['detail']}</li>")
+        body_parts.append("</ul>")
+
+    body_parts.append(f"<p><b>Decisions needed:</b></p>")
+    body_parts.append(f"<p>{decisions.replace(chr(10), '<br>')}</p>")
+    body_parts.append("<p>Figures come from the CarGo portal's approved cashier records and can still change if cashiers add or correct entries.</p>")
+    body_parts.append("<p>Thank you,<br>Frances Emmanuel Callado</p>")
+
+    subject = f"CarGo Operational Performance Report – {weekRange(week_start.isoformat())}"
+    body = "\n".join(body_parts)
+
+    return {"subject": subject, "body": body}
+
+
+def _html_table(head, rows):
+    CELL = 'border:1px solid #c9d2ce;padding:6px 10px;vertical-align:top;'
+    th = ''.join(f'<th style="{CELL}text-align:{ "left" if i == 0 else "right"};background:#e6f3ed;font-weight:bold">{h}</th>' for i, h in enumerate(head))
+    trs = ''.join(
+        '<tr>' + ''.join(
+            f'<td style="{CELL}text-align:{ "left" if i == 0 else "right"}">{ "<b>" + c + "</b>" if i == 0 else c }</td>'
+            for i, c in enumerate(r)
+        ) + '</tr>'
+        for r in rows
+    )
+    return f'<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:10.5pt;margin:0 0 8px"><tr>{th}</tr>{trs}</table>'

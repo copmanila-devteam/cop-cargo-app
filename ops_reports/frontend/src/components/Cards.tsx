@@ -6,7 +6,28 @@ import { pLabel, prevPeriod } from '../lib/dataset';
 import { Both, PeriodDelta } from './Deltas';
 
 /* ---------- KPI row ---------- */
-interface TileProps { l: string; n: React.ReactNode; d: React.ReactNode; s: string; view: View; f?: RecordFilter; st: string }
+/**
+ * Props for a KPI Tile component.
+ * Single-letter prop names preserved for backward compatibility,
+ * but documented for better readability.
+ */
+interface TileProps {
+  /** Display label shown above the KPI value */
+  l: string;
+  /** The main numeric value or React node to display */
+  n: React.ReactNode;
+  /** Additional details shown below the number (often a React component) */
+  d: React.ReactNode;
+  /** Subtitle text shown below the number for additional context */
+  s: string;
+  /** Target view to navigate to when the tile is clicked */
+  view: View;
+  /** Optional filter to apply (e.g., for unpaid flag filtering) */
+  f?: RecordFilter;
+  /** CSS class for status styling (trend direction, good/warn/bad) */
+  st: string;
+}
+/** Tile component that displays a key performance indicator */
 function Tile(props: TileProps) {
   const { go } = useReports();
   return (
@@ -20,12 +41,19 @@ function Tile(props: TileProps) {
 }
 
 export function Kpis() {
+  /** Aggregated trip/attendance data from the cashier system */
   const { a, p, C, ds, ui, settings, scope } = useReports();
-  const short = settings.unpaid === 'short';
-  const ap = approvalCounts(ds, ui.period, scope);
-  const pp = prevPeriod(ds, ui.period);
-  const apPrev = pp ? approvalCounts(ds, pp, scope) : null;
-  const campusCount = ds.campuses.filter(c => ui.campus === 'All' || c === ui.campus).length;
+  /** Whether the unpaid rule is set to 'short' (released below subsidy) */
+  const unpaidRuleIsShort = settings.unpaid === 'short';
+  /** Approval counts for the current period and scope */
+  const approvalSummary = approvalCounts(ds, ui.period, scope);
+  /** Previous period info */
+  const previousPeriodInfo = prevPeriod(ds, ui.period);
+  /** Approval counts for the previous period */
+  const previousApproval = previousPeriodInfo ? approvalCounts(ds, previousPeriodInfo, scope) : null;
+  /** Number of campuses within the current filter */
+  const campusCount = ds.campuses.filter(campus => ui.campus === 'All' || campus === ui.campus).length;
+
   return (
     <div className="grid g6">
       <Tile l="CarGo groups / trips" n={num(a.trips)} d={<Both C={C} k="trips" />}
@@ -36,8 +64,8 @@ export function Kpis() {
       <Tile l="Subsidy paid" n={peso(a.released)} d={<Both C={C} k="released" />}
         s={a.paidN + ' payouts · of ' + a.trips + ' requested'} view="payouts" st={tone(a.trips ? payRate(a) : 100)} />
       <Tile l="Unpaid subsidy" n={<span className="w">{peso(a.unpaidAmt)}</span>} d={<Both C={C} k="unpaidAmt" o={{ bad: true }} />}
-        s={a.unpaidN + (short ? ' payouts released below the subsidy amount' : ' payouts with nothing released')}
-        view="records" f={{ flag: short ? 'short' : 'zero' }} st={gapTone(gapRate(a))} />
+        s={a.unpaidN + (unpaidRuleIsShort ? ' payouts released below the subsidy amount' : ' payouts with nothing released')}
+        view="records" f={{ flag: unpaidRuleIsShort ? 'short' : 'zero' }} st={gapTone(gapRate(a))} />
       <Tile l="Leaders attending" n={num(a.leaders)} d={<Both C={C} k="leaders" />}
         s={(p ? p.leaders + ' previous · ' : '') + ds.services.length + ' services'} view="leaders" st={trend(C.w[0].leaders, C.w[1].leaders)} />
       <Tile l="Booking approvals" n={num(ap.approved)} d={apPrev ? <PeriodDelta c={ap.approved} p={apPrev.approved} tag={ui.period[0] === 'w' ? 'WoW' : 'MoM'} /> : null}

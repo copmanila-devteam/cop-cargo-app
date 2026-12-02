@@ -66,7 +66,7 @@ export function Overview() {
       <CampusTable />
       <div className="grid g2"><VehicleCard /><ServiceCard /></div>
       <div><h2>Turn this period's signals into action</h2><p className="sub">Recommendations based on the cashier data, not live operational alerts</p></div>
-      <div className="grid g3">
+      <!-- <div className="grid g3">
         <button className="card act" onClick={() => go('records', { flag: unpaidFlag })}>
           <span className="pill w">{a.unpaidN} unpaid · {peso(a.unpaidAmt)}</span>
           <h3>{owe.length ? 'Prioritize ' + owe.map(x => x[0]).join(' and ') + ' payouts' : 'No unpaid payouts'}</h3>
@@ -83,7 +83,7 @@ export function Overview() {
           <span className="pill">{a.small} small groups</span><h3>Right-size the next bookings</h3>
           <p>{a.small} trips carried fewer than 10 members. Review them before booking larger vehicles.</p><span className="go">Review vehicle allocation</span>
         </button>
-      </div>
+      </div> -->
       <Insights />
       <div className="card">
         <div className="hd" style={{ marginBottom: 8 }}><h3 style={{ margin: 0, fontSize: 14 }}>ⓘ How to read this dashboard <span className="pill" style={{ marginLeft: 6 }}>From the cashier data</span></h3></div>

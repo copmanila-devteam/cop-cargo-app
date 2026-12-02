@@ -231,3 +231,4 @@ remarks_list_tracker.xlsx
 /Screenshots
 db.*.sqlite3
 *.tsbuildinfo
+/ops_reports/frontend/node_modules

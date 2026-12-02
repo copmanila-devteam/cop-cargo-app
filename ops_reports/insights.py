@@ -18,7 +18,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 
 LATE_RE = re.compile(r"LATE - (\d+) mins")
-MIN_WEEKS = 6          # history a campus needs before it is judged against itself
+MIN_WEEKS = 3          # history a campus needs before it is judged against itself
 FORECAST_WEEKS = 3     # trailing window for the trend (WoW: 3 weeks)
 MIN_RISK_ROWS = 80     # records needed to train the risk model
 MIN_MINORITY = 10      # and at least this many of the rarer outcome

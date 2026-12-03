@@ -39,6 +39,7 @@ urlpatterns = [
 
     # Emmanuel Callado 2026-10-30: Go Group invite link (invite/<uuid>/ is public; the rest are leader-only)
     path('invite/<uuid:token>/', views.invite_view, name='invite'),
+    path('invite/continue/', views.validate_continue_token, name='validate-continue-token'),
 
     path('attendees/invite-link/', views.my_invite_link, name='my-invite-link'),
 

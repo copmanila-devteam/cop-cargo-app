@@ -1,5 +1,6 @@
 import json
 import uuid
+import threading
 from bson import ObjectId
 from datetime import datetime
 from django.http import JsonResponse
@@ -275,6 +276,9 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
         if user.is_authenticated:
             if user.type != 'LE':
                 return redirect(Usertype[user.type])
+            # Emmanuel Callado: Invite link is only available for approved (active) leaders
+            if not user.is_active_leader:
+                return render(request, 'error_pages/404_page.html')
 
         else:
             return render(request, 'error_pages/404_page.html')
@@ -376,10 +380,19 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
 # because it already books from the leader's LeadersAttendees roster.
 MAX_PENDING_CLAIMS_PER_INVITE = 100
 MAX_SUBMITS_PER_INVITE_PER_HOUR = 30
+CONTINUE_TOKEN_TTL_SECONDS = 1800  # 30 minutes
 
 
 def _is_active_leader(user):
     return user.is_authenticated and user.type == 'LE' and user.is_active_leader
+
+
+def _get_client_ip(request):
+    """Extract client IP, handling proxies."""
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        return x_forwarded_for.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '')
 
 
 def invite_view(request, token):
@@ -391,19 +404,29 @@ def invite_view(request, token):
 
     context = {'leader': invite.leader}
 
-    # Emmanuel Callado 2026-10-30: "Add another person" reopens the form with the same mobile/email, so a member
-    # registering their family doesn't retype shared contact details. Kept in the visitor's own session, never in the URL.
-    contact_key = f'invite-contact:{invite.pk}'
-    initial = request.session.get(contact_key, {}) if request.GET.get('another') else {}
+    # "Add another person" uses a one-time continue token (not session keyed by invite.pk)
+    # This prevents PII leakage when multiple people use the same link on a shared device.
+    continue_token = request.GET.get('continue')
+    initial = {}
+    if continue_token:
+        token_key = f'invite-continue:{continue_token}'
+        stored = cache.get(token_key)
+        if stored:
+            initial = stored
+            # One-time use: delete after reading
+            cache.delete(token_key)
     form = InviteClaimForm(request.POST or None, invite=invite, initial=initial)
 
     if request.method == 'POST':
         # Honeypot: people never see this field, bots fill it. Answer as if it worked and store nothing.
-        if request.POST.get('website'):
+        # Check both form data and JSON body for API calls.
+        honeypot = request.POST.get('website') or (request.content_type == 'application/json' and json.loads(request.body or '{}').get('website'))
+        if honeypot:
             return render(request, 'invite/invite_done.html', context)
 
-        # Throttled per invite link, not per IP: behind the proxy every visitor can share one IP
-        throttle_key = f'invite-submits:{invite.pk}'
+        # Throttled per invite link + client IP (behind proxy, visitors share IP)
+        client_ip = _get_client_ip(request)
+        throttle_key = f'invite-submits:{invite.pk}:{client_ip}'
         submits = cache.get(throttle_key, 0)
         pending_count = invite.claims.filter(status=InviteClaim.Status.PENDING).count()
         if submits >= MAX_SUBMITS_PER_INVITE_PER_HOUR or pending_count >= MAX_PENDING_CLAIMS_PER_INVITE:
@@ -415,12 +438,36 @@ def invite_view(request, token):
             claim.invite = invite
             claim.save()
             cache.set(throttle_key, submits + 1, 3600)
-            request.session[contact_key] = {'mobile': claim.mobile, 'email': claim.email}
+
+            # Store contact info in a one-time continue token (cache, not session)
+            continue_token = secrets.token_urlsafe(16)
+            cache.set(
+                f'invite-continue:{continue_token}',
+                {'mobile': claim.mobile, 'email': claim.email},
+                CONTINUE_TOKEN_TTL_SECONDS
+            )
+            # Redirect with continue token instead of ?another=1
             context['submitted_name'] = claim.full_name
+            context['continue_url'] = f"{request.path}?continue={continue_token}"
             return render(request, 'invite/invite_done.html', context)
 
     context['form'] = form
     return render(request, 'invite/invite_form.html', context)
+
+
+@require_GET
+def validate_continue_token(request, token):
+    """Validate a continue token and return contact data (one-time use)."""
+    continue_token = request.GET.get('continue')
+    if not continue_token:
+        return JsonResponse({'status': 'error', 'message': 'Missing continue token'}, status=400)
+    token_key = f'invite-continue:{continue_token}'
+    stored = cache.get(token_key)
+    if not stored:
+        return JsonResponse({'status': 'error', 'message': 'Invalid or expired token'}, status=404)
+    # One-time use
+    cache.delete(token_key)
+    return JsonResponse({'status': 'success', 'data': stored})
 
 
 @login_required
@@ -428,19 +475,78 @@ def invite_view(request, token):
 def my_invite_link(request):
     if not _is_active_leader(request.user):
         return JsonResponse({'Status': 'Error', 'message': 'Only approved leaders have an invite link.'}, status=403)
-    invite, _ = LeaderInvite.objects.get_or_create(leader=request.user)
-    return JsonResponse({'Status': 'Success', 'url': request.build_absolute_uri(reverse('invite', args=[invite.token]))})
+    try:
+        # Get or create the invite with explicit defaults
+        invite, created = LeaderInvite.objects.get_or_create(
+            leader=request.user,
+            defaults={
+                'token': uuid.uuid4(),
+                'is_active': True,
+                'expires_at': None,
+            }
+        )
+        if not created and not invite.is_valid():
+            # Fix an existing but invalid invite
+            invite.is_active = True
+            invite.expires_at = None
+            invite.save(update_fields=['is_active', 'expires_at'])
+        expires_display = None
+        if invite.expires_at:
+            expires_display = invite.expires_at.strftime('%Y-%m-%d %H:%M')
+        return JsonResponse({'Status': 'Success', 'url': request.build_absolute_uri(reverse('invite', args=[invite.token])), 'expires_at': expires_display})
+    except Exception as e:
+        logger.exception('Failed to generate invite link')
+        return JsonResponse({'Status': 'Error', 'message': 'Could not generate invite link. Please try again.'}, status=500)
 
 
 @login_required
 @require_POST
 def regenerate_invite(request):
+    """Regenerate invite link asynchronously — returns immediately, swaps token in background."""
     if not _is_active_leader(request.user):
         return JsonResponse({'Status': 'Error', 'message': 'Only approved leaders have an invite link.'}, status=403)
-    invite, _ = LeaderInvite.objects.get_or_create(leader=request.user)
-    invite.token = uuid.uuid4()
-    invite.save(update_fields=['token'])
-    return JsonResponse({'Status': 'Success', 'url': request.build_absolute_uri(reverse('invite', args=[invite.token]))})
+    try:
+        # Get or create the invite with explicit defaults
+        invite, created = LeaderInvite.objects.get_or_create(
+            leader=request.user,
+            defaults={
+                'token': uuid.uuid4(),
+                'is_active': True,
+                'expires_at': None,
+            }
+        )
+        old_token = invite.token
+        new_token = uuid.uuid4()
+        new_url = request.build_absolute_uri(reverse('invite', args=[new_token]))
+
+        if not created:
+            # Background swap: don't block the response
+            def swap_token():
+                try:
+                    with transaction.atomic():
+                        invite.refresh_from_db()
+                        # Only swap if no concurrent regeneration happened
+                        if invite.token == old_token:
+                            invite.token = new_token
+                            invite.save(update_fields=['token'])
+                            # Invalidate old token in cache (if any cached lookups exist)
+                            cache.delete(f'invite-token:{old_token}')
+                except Exception:
+                    logger.exception('Async token swap failed for invite %s', invite.pk)
+
+            threading.Thread(target=swap_token, daemon=True).start()
+        else:
+            # New invite — token already set, just ensure cache knows
+            cache.set(f'invite-token:{new_token}', invite.pk, 86400)
+
+        return JsonResponse({
+            'Status': 'Success',
+            'url': new_url,
+            'pending': not created,  # True if background swap in progress
+        })
+    except Exception as e:
+        logger.exception('Failed to regenerate invite link')
+        return JsonResponse({'Status': 'Error', 'message': 'Could not regenerate invite link. Please try again.'}, status=500)
 
 
 @login_required

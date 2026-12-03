@@ -19,8 +19,10 @@
                     sent to {{ leader.first_name }} {{ leader.last_name }}.
                     They will be added to the Go Group once the leader confirms.
                 </p>
-                {# Emmanuel Callado 2026-10-30: same link, same mobile/email prefilled (kept in this visitor's session), for registering family #}
-                <a class="btn btn-outline-success" href="?another=1">Add another person</a>
+                {# One-time continue token (not session) prevents PII leakage on shared devices #}
+                {% if continue_url %}
+                <a class="btn btn-outline-success" href="{{ continue_url }}">Add another person</a>
+                {% endif %}
             </div>
         </div>
     </div>

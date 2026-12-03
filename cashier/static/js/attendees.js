@@ -1,22 +1,16 @@
 import {Application, Controller} from'./stimulus.js'
 
 
-
-
-
-const app = Application.start();
-
+const app = Application.start()
 
 
 const $ = window.$;
 
 
-
 class Attendees extends Controller{
 
 
-
-    static targets = ["table", 'attendeeForm', 'formMessages', 'copiderrors', 'firstnameerrors', 'middlenameerrors', 'lastnameerrors', 'mobileContainer',
+    static targets = ["table", 'attendeeForm', 'formMessages', 'copiderrors', 'firstnameerrors', 'middlenameerrors', 'lastnameerrors', 'mobileerrors', 'emaierrors', 'mobileContainer',
 
         "tableContainer",
 
@@ -43,7 +37,6 @@ class Attendees extends Controller{
 
 
 
-
     connect(){
 
 
@@ -64,7 +57,7 @@ class Attendees extends Controller{
 
     }
 
-    
+
 
 
 
@@ -96,11 +89,15 @@ class Attendees extends Controller{
 
             last_name: $('#id_last_name').val(),
 
+            mobile: $('#id_mobile').val(),
+
+            email: $('#id_email').val(),
+
         }
 
-        
 
-       
+
+
 
         try{
 
@@ -121,7 +118,6 @@ class Attendees extends Controller{
                 body: JSON.stringify(formData)
 
 
-
             });
 
 
@@ -130,9 +126,12 @@ class Attendees extends Controller{
 
                 this.getAttendees()
 
-              
+
+
 
             }
+
+
 
 
 
@@ -142,149 +141,108 @@ class Attendees extends Controller{
 
             if (data['Status'] == 'Success'){
 
-                
 
-                
+
+
+
 
                 this.resetForm();
 
                 $(this.formMessagesTarget).append(`<div class="col-12" id="success-message">
-
                                    <div class="alert alert-success" role="alert">
-
                                         ${data['message']}
-
                                     </div>
-
                                 </div>`);
-
                 setTimeout(() => $(this.formMessagesTarget).empty(), 1000)
 
-                
 
-                   
 
-             
+
+
 
 
 
                 this.getAttendees();
 
-               
+
+
 
 
 
             }
-
             else if (data['Status'] == 'Error Fields'){
-
                 console.log(data['message'])
 
 
-
                 const errorFields = data['message']
-
                 if (errorFields && errorFields['cop_id']){
 
                     $(this.copiderrorsTarget).empty();
 
-                    
+
 
                     errorFields['cop_id'].forEach((data, i) => {
-
                         $(this.copiderrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
                     });
-
                     setTimeout(()=>  $(this.copiderrorsTarget).empty() ,1000)
-
                 }
-
 
 
                 if (errorFields && errorFields['first_name']){
-
                     $(this.firstnameerrorsTarget).empty()
 
 
-
                     errorFields['first_name'].forEach((data, i) => {
-
                         $(this.firstnameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
                     });
-
                     setTimeout(()=>  $(this.firstnameerrorsTarget).empty() ,1000)
-
                 }
-
 
 
                 if (errorFields && errorFields['middle_name']){
-
                      $(this.middlenameerrorsTarget).empty()
-
                     errorFields['middle_name'].forEach((data, i) => {
-
                         $(this.middlenameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
                     });
-
                     setTimeout(()=>  $(this.middlenameerrorsTarget).empty() ,1000)
-
                 }
-
 
 
                 if (errorFields && errorFields['last_name']){
-
                     $(this.lastnameerrorsTarget).empty()
-
                     errorFields['last_name'].forEach((data, i) => {
-
                         $(this.lastnameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
                     });
-
                     setTimeout(()=>  $(this.lastnameerrorsTarget).empty() ,1000)
-
                 }
-
             }
-
             else if (data['Status'] == 'Error'){
 
-                
 
 
 
                  $(this.formMessagesTarget).append(`<div class="col-12" id="success-message">
-
                                    <div class="alert alert-danger" role="alert">
-
                                         ${data['message']}
-
                                     </div>
-
                                 </div>`);
-
                 setTimeout(() => $("#success-message").fadeOut(), 1000)
 
 
 
             }
 
-           
+
 
         }
-
         catch(error){
-
             console.log(error)
 
 
 
         }
+
+
 
 
 
@@ -299,7 +257,6 @@ class Attendees extends Controller{
     async deleteAttendee(e){
 
         e.preventDefault()
-
         const id = e.currentTarget.dataset.id;
 
 
@@ -307,63 +264,49 @@ class Attendees extends Controller{
         try{
 
 
-
             const response = await fetch(`/attendees/${id}/delete/`,{
-
                 method:"DELETE",
 
                 headers:{
-
                     'Content-Type': 'application/json',
 
                     'X-Requested-With':'XMLHttpRequest',
 
                     'X-CSRFToken': this._getCSRFToken(),
 
-                    
 
                 }
-
             });
 
 
 
             if (response.ok) {
 
-                    
 
-                }
+
+            }
+
+
 
 
 
             const data = await response.json()
 
 
-
             if (data['Status'] == 'Success'){
 
 
-
                 console.log(data['message'])
-
-                this.getAttendees(); 
-
+                this.getAttendees();
             }
-
             else if (data['Status'] == 'Error'){
 
 
-
                 console.log(data['message'])
-
             }
 
 
-
-
-
         }catch(error){
-
 
 
             console.log(error)
@@ -371,8 +314,9 @@ class Attendees extends Controller{
         }
 
 
-
     }
+
+
 
 
 
@@ -388,6 +332,8 @@ class Attendees extends Controller{
             .replace(/'/g, '&#39;');
 
     }
+
+
 
 
 
@@ -413,6 +359,8 @@ class Attendees extends Controller{
 
 
 
+
+
     _showMessage(text, kind, duration = 3000){
 
         // text comes from the server but is escaped anyway; fades out after 3 seconds
@@ -426,6 +374,8 @@ class Attendees extends Controller{
 
 
 
+
+
     async loadInviteLink(){
 
         try{
@@ -435,6 +385,24 @@ class Attendees extends Controller{
             if (data['Status'] == 'Success'){
 
                 this.inviteLinkTarget.value = data['url'];
+
+                // Display expiration period
+                const expiresAt = data['expires_at'];
+                if (this.hasExpiresAtTarget) {
+
+                    if (expiresAt) {
+
+                        this.expiresAtTarget.textContent = expiresAt;
+
+                        this.inviteExpiryTarget.classList.remove('d-none');
+
+                    } else {
+
+                        this.expiresAtTarget.textContent = 'Never';
+
+                    }
+
+                }
 
             }
 
@@ -454,6 +422,8 @@ class Attendees extends Controller{
         }
 
     }
+
+
 
 
 
@@ -482,6 +452,8 @@ class Attendees extends Controller{
 
 
 
+
+
     _flashInviteMessage(text){
 
         this.inviteMessageTarget.textContent = text;
@@ -491,6 +463,8 @@ class Attendees extends Controller{
         this._inviteMessageTimer = setTimeout(() => this.inviteMessageTarget.textContent = '', 2000);
 
     }
+
+
 
 
 
@@ -522,6 +496,8 @@ class Attendees extends Controller{
 
 
 
+
+
     async loadClaims(){
 
         try{
@@ -529,7 +505,6 @@ class Attendees extends Controller{
             const data = await this._request(this.claimsUrlValue);
 
             if (data['Status'] != 'Success') return;
-
             const claims = data['data_entries'];
 
             this.claimsCardTarget.classList.toggle('d-none', claims.length === 0);
@@ -586,6 +561,8 @@ class Attendees extends Controller{
 
 
 
+
+
     async approveAll(e){
 
         e.preventDefault();
@@ -629,6 +606,8 @@ class Attendees extends Controller{
 
 
 
+
+
     async reviewClaim(e){
 
         e.preventDefault();
@@ -667,8 +646,11 @@ class Attendees extends Controller{
 
 
 
-    async getAttendees(){
 
+
+
+
+    async getAttendees(){
 
 
         try{
@@ -688,19 +670,17 @@ class Attendees extends Controller{
                 }
 
 
-
             });
+
+
 
 
 
             const data = await response.json()
 
 
-
             if (data['Status'] == 'Success'){
-
                 if ($.fn.DataTable.isDataTable(this.tableTarget)){
-
                     $(this.tableTarget).DataTable().clear().destroy();
 
                 }
@@ -710,39 +690,27 @@ class Attendees extends Controller{
 
 
                 if (data['data_entries'] && data['data_entries'].length > 0){
-
                         $(this.tableContainerTarget).find('p').remove()
 
                         $(this.tableTarget).css('display','table');
 
-                
 
-                    
+
+
 
 
 
                         $(this.tableTarget).DataTable({
-
                             data: data['data_entries'],
-
                             paging:true,
-
                             searching: true,
-
                             info: true,
-
                             columns: [
-
                                 {data: 'cop_id'},
-
                                 {data: 'first_name'},
-
                                 {data: 'middle_name'},
-
                                 {data: 'last_name'},
-
                                 {data: 'id',
-
                                 render:(data) => `<a class="btn btn-danger" data-id=${data} data-action="click->attendees#deleteAttendee" href="#">Delete</a>`
 
                                 }
@@ -750,93 +718,54 @@ class Attendees extends Controller{
                             ]
 
 
-
                         })
 
 
-
-                    
 
 
 
                     if (data['data_entries'] && data['data_entries'].length > 0){
 
-                        
 
                         data['data_entries'].forEach(person => {
-
                             const cardHtml = `
 
                                 <div class="card mb-3 shadow-sm border-start border-success border-4">
-
                                     <div class="card-body p-3">
-
                                         <div class="d-flex justify-content-between align-items-center mb-2">
-
                                             <span class="badge bg-light text-dark border">ID: ${person.cop_id}</span>
-
                                             <div class="dropdown">
-
                                                 <i class="bi bi-three-dots-vertical" data-bs-toggle="dropdown"></i>
-
                                                 <ul class="dropdown-menu">
-
                                                     <!--<li><a class="dropdown-item" href="#" data-action="click->attendees#edit" data-id="${person.id}">Edit</a></li>-->
-
                                                     <li><a class="dropdown-item text-danger" href="#" data-action="click->attendees#deleteAttendee" data-id="${person.id}">Delete</a></li>
-
                                                 </ul>
-
                                             </div>
-
                                         </div>
-
-                                        
 
                                         <h6 class="mb-1 fw-bold">${person.first_name} ${person.last_name}</h6>
-
                                         <p class="text-muted small mb-0">Middle: ${person.middle_name || 'N/A'}</p>
 
-                                        
-
                                         <div class="d-flex gap-2 mt-3">
-
-                                            <!--<button class="btn btn-sm btn-outline-primary flex-grow-1" 
-
+                                            <!--<button class="btn btn-sm btn-outline-primary flex-grow-1"
                                                     data-action="click->attendees#edit" data-id="${person.id}">
-
                                                 <i class="bi bi-pencil"></i> Edit
-
                                             </button>-->
-
-                                            <button class="btn btn-sm btn-outline-danger flex-grow-1" 
-
+                                            <button class="btn btn-sm btn-outline-danger flex-grow-1"
                                                     data-action="click->attendees#deleteAttendee" data-id="${person.id}">
-
                                                 <i class="bi bi-trash"></i> Delete
-
                                             </button>
-
                                         </div>
-
                                     </div>
-
                                 </div>
-
                             `;
-
                             $(this.mobileContainerTarget).append(cardHtml);
-
                         });
 
                     }
-
                     }
-
                     else{
-
                         $(this.tableTarget).css('display','none');
-
                         $(this.tableContainerTarget).addClass('text-center')
 
                         $(this.tableContainerTarget).append('<p>No data available</p>')
@@ -847,19 +776,18 @@ class Attendees extends Controller{
 
 
 
-            }
 
+
+            }
             else if (data['Status'] == 'Error') {
 
 
 
 
 
+
+
             }
-
-
-
-
 
 
 
@@ -879,4 +807,111 @@ class Attendees extends Controller{
 
 
 
+
+
+
+
 app.register('attendees', Attendees)
+
+// --- Invite Link Controller (async regeneration with optimistic UI) ---
+Stimulus.register("invite-link", class extends Controller {
+    static targets = ["urlInput", "regenerateBtn", "status", "expiresAt", "inviteExpiry"]
+
+    static values = {
+        inviteUrl: String,
+        regenerateUrl: String,
+    }
+
+    connect() {
+        this._pollTimer = null
+    }
+
+    disconnect() {
+        if (this._pollTimer) clearTimeout(this._pollTimer)
+    }
+
+    _getCSRFToken() {
+        return document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+    }
+
+    async regenerate(e) {
+        e.preventDefault()
+        if (!confirm('Generate a new link? The current link will stop working.')) return
+
+        this.regenerateBtnTarget.disabled = true
+        this.statusTarget.textContent = 'Generating...'
+        this.statusTarget.className = 'text-muted small'
+
+        try {
+            const response = await fetch(this.regenerateUrlValue, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': this._getCSRFToken(),
+                }
+            })
+            const data = await response.json()
+
+            if (data.Status === 'Success' || data.status === 'success') {
+                // Optimistic UI update — instant
+                this.urlInputTarget.value = data.url
+
+                if (data.pending) {
+                    this.statusTarget.textContent = 'Link ready (syncing...)'
+                    this.statusTarget.className = 'text-warning small'
+                    this._pollUntilConfirmed(data.url)
+                } else {
+                    this.statusTarget.textContent = 'Link ready'
+                    this.statusTarget.className = 'text-success small'
+                    this._updateExpiryDisplay(data.expires_at)
+                }
+            } else {
+                this.statusTarget.textContent = data.message || 'Failed to regenerate'
+                this.statusTarget.className = 'text-danger small'
+            }
+        } catch (err) {
+            this.statusTarget.textContent = 'Connection error — try again'
+            this.statusTarget.className = 'text-danger small'
+        } finally {
+            this.regenerateBtnTarget.disabled = false
+        }
+    }
+
+    async _pollUntilConfirmed(expectedUrl, attempts = 0) {
+        if (attempts >= 15) {  // Max 15 seconds
+            this.statusTarget.textContent = 'Sync delayed — refresh to verify'
+            this.statusTarget.className = 'text-warning small'
+            return
+        }
+
+        this._pollTimer = setTimeout(async () => {
+            try {
+                const response = await fetch(this.inviteUrlValue, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                const data = await response.json()
+                if (data.Status === 'Success' && data.url === expectedUrl) {
+                    this.statusTarget.textContent = 'Link confirmed'
+                    this.statusTarget.className = 'text-success small'
+                    this._updateExpiryDisplay(data.expires_at)
+                } else {
+                    this._pollUntilConfirmed(expectedUrl, attempts + 1)
+                }
+            } catch (err) {
+                this._pollUntilConfirmed(expectedUrl, attempts + 1)
+            }
+        }, 1000)
+    }
+
+    _updateExpiryDisplay(expiresAt) {
+        if (this.hasExpiresAtTarget) {
+            if (expiresAt) {
+                this.expiresAtTarget.textContent = expiresAt
+                this.inviteExpiryTarget.classList.remove('d-none')
+            } else {
+                this.expiresAtTarget.textContent = 'Never'
+                this.inviteExpiryTarget.classList.remove('d-none')
+            }
+        }
+    }
+})

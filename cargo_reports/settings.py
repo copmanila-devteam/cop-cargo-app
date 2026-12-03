@@ -25,6 +25,9 @@ SECRET_KEY = 'django-insecure-_go-_4o+1mqa31_*)xxs2*1f=hi8t9om@j_mby8cojq#39jybp
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
+# Maintenance mode - when True, non-staff users see a 503 page
+MAINTENANCE_MODE = False
+
 ALLOWED_HOSTS = ['cop-cargo.com','127.0.0.1','13.228.172.204', 'localhost']
 
 #SECURE_SSL_REDIRECT = True
@@ -64,6 +67,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'cashier.middleware.MaintenanceModeMiddleware',
     'cashier.middleware.HideJsonFromBrowserMiddleware',
 ]
 

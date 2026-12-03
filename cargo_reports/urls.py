@@ -41,3 +41,5 @@ if settings.DEBUG:
 handler404 = 'cashier.views.page_404_view'
 
 handler500 = 'cashier.views.page_500_view'
+
+handler503 = 'cashier.views.page_503_view'

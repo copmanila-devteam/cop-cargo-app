@@ -1,4 +1,40 @@
 from django.shortcuts import render
+from django.conf import settings
+
+
+class MaintenanceModeMiddleware:
+    """Return a 503 page when MAINTENANCE_MODE is True, except for staff users.
+
+    - Staff/superusers bypass maintenance mode
+    - All other users see the 503 maintenance page
+    - Static files and admin are still accessible
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        # Skip maintenance mode for staff users
+        if request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser):
+            return self.get_response(request)
+
+        # Skip for admin URLs
+        if request.path.startswith('/admin/'):
+            return self.get_response(request)
+
+        # Skip for static/media files
+        if request.path.startswith('/static/') or request.path.startswith('/media/'):
+            return self.get_response(request)
+
+        # Skip for health check endpoints
+        if request.path in ('/health/', '/ready/', '/healthz/'):
+            return self.get_response(request)
+
+        # Check maintenance mode setting
+        if getattr(settings, 'MAINTENANCE_MODE', False):
+            return render(request, 'error_pages/503_page.html', status=503)
+
+        return self.get_response(request)
 
 
 class HideJsonFromBrowserMiddleware:

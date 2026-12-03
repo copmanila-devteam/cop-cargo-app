@@ -58,6 +58,11 @@ def page_500_view(request):
     return render(request, 'error_pages/500_page.html', status=500)
 
 
+def page_503_view(request):
+
+    return render(request, 'error_pages/503_page.html', status=503)
+
+
 
 
 def release_notes(request):

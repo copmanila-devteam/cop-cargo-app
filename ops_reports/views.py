@@ -433,7 +433,7 @@ def _build_management_email_data(records, week_start, unpaid_rule, decisions, in
             ['Trips'] + [num(a['trips']) for a in A],
             ['Members'] + withChange([a['att'] for a in A], num),
             ['Leaders'] + [num(a['leaders']) for a in A],
-            ['Late check-ins'] + [f"{a['late']} of {a['trips']}{a['trips'] and f' ({round(a['late'] / a['trips'] * 100)}%)' or ''}" for a in A],
+            ['Late check-ins'] + [f"{a['late']} of {a['trips']}" + (f" ({round(a['late'] / a['trips'] * 100)}%)" if a['trips'] else "") for a in A],
             ['Unpaid trips'] + [f"{a['unpaidN']} of {a['trips']}" for a in A],
         ]),
         f"<p><b>Week on week ({labels[1]} → {labels[2]}):</b></p>",

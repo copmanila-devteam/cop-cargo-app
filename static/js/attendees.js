@@ -68,11 +68,28 @@ class Attendees extends Controller{
 
 
 
+    _clearFieldErrors(){
+
+        [
+            this.copiderrorsTarget,
+            this.firstnameerrorsTarget,
+            this.middlenameerrorsTarget,
+            this.lastnameerrorsTarget,
+        ].forEach(target => target.replaceChildren());
+
+    }
+
     resetForm(){
 
+        this.attendeeFormTarget.reset();
+        this._clearFieldErrors();
 
+    }
 
-        this.attendeeFormTarget.reset()
+    prepareAddMember(){
+
+        this.resetForm()
+        this.formMessagesTarget.replaceChildren()
 
     }
 
@@ -83,18 +100,21 @@ class Attendees extends Controller{
     async addAttendee(e){
 
         e.preventDefault()
-
-
+        this._clearFieldErrors();
+        this.formMessagesTarget.replaceChildren();
+        const form = e.currentTarget;
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
 
         const formData = {
 
-            cop_id: $('#id_cop_id').val() ,
+            cop_id: form.elements.cop_id.value,
 
-            first_name: $('#id_first_name').val(),
+            first_name: form.elements.first_name.value,
 
-            middle_name: $('#id_middle_name').val(),
+            middle_name: form.elements.middle_name.value,
 
-            last_name: $('#id_last_name').val(),
+            last_name: form.elements.last_name.value,
 
         }
 
@@ -138,6 +158,13 @@ class Attendees extends Controller{
 
             const data = await response.json();
 
+            if (!response.ok) {
+
+                this._showMessage(data['message'] || 'Unable to add member.', 'danger');
+                return;
+
+            }
+
 
 
             if (data['Status'] == 'Success'){
@@ -147,18 +174,12 @@ class Attendees extends Controller{
                 
 
                 this.resetForm();
+                this._showMessage(data['message'], 'success');
 
-                $(this.formMessagesTarget).append(`<div class="col-12" id="success-message">
-
-                                   <div class="alert alert-success" role="alert">
-
-                                        ${data['message']}
-
-                                    </div>
-
-                                </div>`);
-
-                setTimeout(() => $(this.formMessagesTarget).empty(), 1000)
+                const modal = window.bootstrap?.Modal.getInstance(
+                    this.element.querySelector('#addMemberModal')
+                );
+                modal?.hide();
 
                 
 
@@ -182,73 +203,21 @@ class Attendees extends Controller{
 
 
 
-                const errorFields = data['message']
+                const errorFields = data['message'];
+                const errorTargets = {
+                    cop_id: this.copiderrorsTarget,
+                    first_name: this.firstnameerrorsTarget,
+                    middle_name: this.middlenameerrorsTarget,
+                    last_name: this.lastnameerrorsTarget,
+                };
 
-                if (errorFields && errorFields['cop_id']){
-
-                    $(this.copiderrorsTarget).empty();
-
-                    
-
-                    errorFields['cop_id'].forEach((data, i) => {
-
-                        $(this.copiderrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
+                Object.entries(errorTargets).forEach(([field, target]) => {
+                    (errorFields?.[field] || []).forEach(error => {
+                        const item = document.createElement('li');
+                        item.textContent = error['message'];
+                        target.appendChild(item);
                     });
-
-                    setTimeout(()=>  $(this.copiderrorsTarget).empty() ,1000)
-
-                }
-
-
-
-                if (errorFields && errorFields['first_name']){
-
-                    $(this.firstnameerrorsTarget).empty()
-
-
-
-                    errorFields['first_name'].forEach((data, i) => {
-
-                        $(this.firstnameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
-                    });
-
-                    setTimeout(()=>  $(this.firstnameerrorsTarget).empty() ,1000)
-
-                }
-
-
-
-                if (errorFields && errorFields['middle_name']){
-
-                     $(this.middlenameerrorsTarget).empty()
-
-                    errorFields['middle_name'].forEach((data, i) => {
-
-                        $(this.middlenameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
-                    });
-
-                    setTimeout(()=>  $(this.middlenameerrorsTarget).empty() ,1000)
-
-                }
-
-
-
-                if (errorFields && errorFields['last_name']){
-
-                    $(this.lastnameerrorsTarget).empty()
-
-                    errorFields['last_name'].forEach((data, i) => {
-
-                        $(this.lastnameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
-                    });
-
-                    setTimeout(()=>  $(this.lastnameerrorsTarget).empty() ,1000)
-
-                }
+                });
 
             }
 
@@ -258,17 +227,7 @@ class Attendees extends Controller{
 
 
 
-                 $(this.formMessagesTarget).append(`<div class="col-12" id="success-message">
-
-                                   <div class="alert alert-danger" role="alert">
-
-                                        ${data['message']}
-
-                                    </div>
-
-                                </div>`);
-
-                setTimeout(() => $("#success-message").fadeOut(), 1000)
+                this._showMessage(data['message'] || 'Unable to add member.', 'danger');
 
 
 
@@ -280,9 +239,12 @@ class Attendees extends Controller{
 
         catch(error){
 
-            console.log(error)
+            console.error('Unable to add member:', error);
+            this._showMessage('Could not add member. Please try again.', 'danger');
 
+        } finally {
 
+            if (submitButton) submitButton.disabled = false;
 
         }
 
@@ -407,7 +369,21 @@ class Attendees extends Controller{
 
         });
 
-        return response.json();
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+
+            const error = new Error(data['message'] || 'Request failed');
+
+            error.status = response.status;
+
+            error.data = data;
+
+            throw error;
+
+        }
+
+        return data;
 
     }
 
@@ -448,8 +424,21 @@ class Attendees extends Controller{
 
             console.log(error)
 
-            // Emmanuel Callado 2026-10-30: was silent; a server error (non-JSON response) left the box blank with no hint
-            this.inviteLinkTarget.placeholder = 'Could not load your link. Please refresh the page.';
+            // Handle specific error cases with helpful messages
+            if (error.status === 403) {
+
+                this.inviteLinkTarget.placeholder = 'Only approved leaders can generate invite links.';
+
+            } else if (error.data && error.data['message']) {
+
+                this.inviteLinkTarget.placeholder = this._escape(error.data['message']);
+
+            } else {
+
+                // Emmanuel Callado 2026-10-30: was silent; a server error (non-JSON response) left the box blank with no hint
+                this.inviteLinkTarget.placeholder = 'Could not load your link. Please refresh the page.';
+
+            }
 
         }
 
@@ -510,11 +499,29 @@ class Attendees extends Controller{
 
                 this._flashInviteMessage('New link ready');
 
+            } else {
+
+                this._showMessage(data['message'] || 'Failed to regenerate link', 'danger');
+
             }
 
         }catch(error){
 
-            console.log(error)
+            console.log(error);
+
+            let errorMsg = 'Could not regenerate link. Please try again.';
+
+            if (error.status === 403) {
+
+                errorMsg = 'Only approved leaders can regenerate invite links.';
+
+            } else if (error.data && error.data['message']) {
+
+                errorMsg = this._escape(error.data['message']);
+
+            }
+
+            this._showMessage(errorMsg, 'danger');
 
         }
 

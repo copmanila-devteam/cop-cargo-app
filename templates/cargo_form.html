@@ -12,13 +12,41 @@
     <div class="container mt-4">
         <form method="post" enctype="multipart/form-data" data-controller="trip-form" data-action="submit->trip-form#handleSubmit" action="{% url 'cashier_entry' %}">
             {% csrf_token %}
-            
+
             <div class="row g-4">
-                <div class="col-lg-7 order-1">
+                <!-- CarGO Members (appears first on mobile) -->
+                <div class="col-12 col-lg-5 order-lg-2" data-controller="passengers" data-passengers-initial-value="{{ passengers_json|default:'[]' }}">
+                    <div class="main-card d-flex flex-column h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="section-header-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                                </div>
+                                <h2 class="h5 mb-0 fw-bold">CarGO Members</h2>
+                            </div>
+                            <button type="button" class="btn btn-emerald py-2 px-3 small d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#passengerModal">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                                <span class="small fw-bold">Add</span>
+                            </button>
+                        </div>
+
+                        <div class="flex-grow-1">
+                            <div id="manifest-list"></div>
+                        </div>
+
+                        <div class="pt-4 mt-4 border-top d-flex align-items-center justify-content-between">
+                            <span class="small text-muted fw-semibold">Members Count</span>
+                            <span class="badge rounded-pill px-3 py-2 fw-bold" style="background-color: var(--emerald-50); color: var(--emerald-700);" data-passengers-target="count">0 Persons</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trip Details (appears second on mobile, first on desktop) -->
+                <div class="col-12 col-lg-7 order-lg-1">
                     <div class="main-card">
                         <div class="d-flex align-items-center gap-2 mb-4">
                             <div class="section-header-icon">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553-2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
                             </div>
                             <h2 class="h5 mb-0 fw-bold">Trip Details</h2>
                         </div>
@@ -29,10 +57,10 @@
                             </div>
                             <div>
                                 <p class="text-muted small fw-bold mb-0 text-uppercase" style="font-size: 9px; letter-spacing: 0.05em;">Go Group ID: {% if request.user.go_group_id %}
-                                                                                                                                                            {{ request.user.go_group_id }}
-                                                                                                                                                    {% else %}
-                                                                                                                                                            N/A
-                                                                                                                                                   {% endif %}</p>
+                                            {{ request.user.go_group_id }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}</p>
                                 <h6 class="fw-black mb-0 text-dark">Group Leader: {{ request.user.first_name }} {{ request.user.last_name }}</h6>
                             </div>
                         </div>
@@ -90,37 +118,11 @@
                     </div>
                 </div>
 
-                <div class="col-lg-5 order-2" data-controller="passengers" data-passengers-initial-value="{{ passengers_json|default:'[]' }}">
-                    <div class="main-card d-flex flex-column h-100">
-                        <div class="d-flex align-items-center justify-content-between mb-4">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="section-header-icon">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                                </div>
-                                <h2 class="h5 mb-0 fw-bold">CarGo Members</h2>
-                            </div>
-                            <button type="button" class="btn btn-emerald py-2 px-3 small d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#passengerModal">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                                <span class="small fw-bold">Add</span>
-                            </button>
-                        </div>
-
-                        <div class="flex-grow-1">
-                            <div id="manifest-list"></div>
-                        </div>
-
-                        <div class="pt-4 mt-4 border-top d-flex align-items-center justify-content-between">
-                            <span class="small text-muted fw-semibold">Members Count</span>
-                            <span class="badge rounded-pill px-3 py-2 fw-bold" style="background-color: var(--emerald-50); color: var(--emerald-700);" data-passengers-target="count">0 Persons</span>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="col-12 order-3">
                     <input type="hidden" name="passengers_data" id="id_passengers_data" data-trip-form-target="manifestInput" value="{{ passengers_json|default:'[]' }}">
                     <script id="matrix-data" type="application/json">{{ matrix_prices_json|safe }}</script>
                     <script id="attendees-data" type="application/json">{{ leader_attendees_json|safe }}</script>
-                    
+
                     <div class="main-card p-3">
                         <button type="submit" class="btn btn-emerald btn-lg w-100 py-3" data-trip-form-target="submitBtn" disabled>
                             Complete Entry
@@ -130,6 +132,8 @@
             </div>
         </form>
     </div>
+
+
 
   
     <div class="modal fade" id="passengerModal" tabindex="-1" data-controller="passenger-form">

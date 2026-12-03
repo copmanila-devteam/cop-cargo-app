@@ -268,6 +268,45 @@ class PassengerForm(forms.Form):
 
     )
 
+
+    mobile = forms.CharField(
+        
+        max_length=20,
+
+        required=False,
+
+        widget=forms.TextInput(attrs={
+            
+            'class': 'form-control',
+
+            'placeholder': '09171234567',
+
+            'id': 'id_mobile',
+
+            'inputmode': 'tel'
+
+        })
+
+    )
+
+    email = forms.EmailField(
+
+        max_length=254,
+
+        required=False,
+
+        widget=forms.EmailInput(attrs={
+
+            'class': 'form-control',
+
+            'placeholder': 'name@example.com',
+
+            'id': 'id_email'
+
+        })
+
+    )
+
     def clean_cop_id(self):
 
         cop_id = self.cleaned_data.get('cop_id')

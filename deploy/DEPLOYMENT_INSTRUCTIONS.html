@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COP CarGO Deployment Scripts - Debian 11</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .cover {
+            background: linear-gradient(135deg, #1a3c6e 0%, #2c5aa0 100%);
+            color: white;
+            padding: 60px 40px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .cover h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+        .cover h2 {
+            font-size: 24px;
+            font-weight: 300;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+        .cover p {
+            font-size: 16px;
+            opacity: 0.85;
+        }
+        h2 {
+            color: #1a3c6e;
+            border-bottom: 2px solid #2c5aa0;
+            padding-bottom: 10px;
+            margin-top: 40px;
+        }
+        h3 {
+            color: #2c5aa0;
+            margin-top: 25px;
+        }
+        .script-card {
+            background: white;
+            border-left: 4px solid #2c5aa0;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 0 5px 5px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .script-card h4 {
+            color: #1a3c6e;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+        .script-card p {
+            margin: 0;
+            color: #555;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #c7254e;
+        }
+        pre {
+            background-color: #f4f4f4;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #1a3c6e;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .highlight {
+            background-color: #fff3cd;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #ffc107;
+            margin: 20px 0;
+        }
+        .success-box {
+            background-color: #d4edda;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #28a745;
+            margin: 20px 0;
+        }
+        .footer {
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+
+<div class="cover">
+    <h1>COP CarGO Deployment Scripts</h1>
+    <h2>for Debian 11 (Bullseye)</h2>
+    <p>Comprehensive deployment package for the COP CarGO Django application</p>
+    <p><strong>Generated:</strong> December 2, 2026</p>
+</div>
+
+<h2>Package Overview</h2>
+<p>This deployment package contains all the scripts needed to deploy the COP CarGO Django application on a fresh Debian 11 server. The scripts handle system dependencies, Python environment, database configuration, application deployment, service configuration, SSL certificates, and post-deployment verification.</p>
+
+<h3>Scripts Included</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Script</th>
+            <th>Purpose</th>
+            <th>Run As</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>01-install-system-dependencies.sh</code></td>
+            <td>Installs all system packages (Python 3.11, PostgreSQL 13, Redis, MongoDB 6.0, Nginx, Certbot, Supervisor, build tools)</td>
+            <td>root</td>
+        </tr>
+        <tr>
+            <td><code>02-setup-python-environment.sh</code></td>
+            <td>Creates virtual environment, installs Python dependencies from requirements-final.txt, verifies critical packages</td>
+            <td>app user</td>
+        </tr>
+        <tr>
+            <td><code>03-configure-database.sh</code></td>
+            <td>Sets up PostgreSQL database with optimized configuration, creates dedicated user, configures authentication</td>
+            <td>root</td>
+        </tr>
+        <tr>
+            <td><code>04-setup-application.sh</code></td>
+            <td>Deploys Django application, runs migrations, collects static files, creates production settings and .env.production</td>
+            <td>app user</td>
+        </tr>
+        <tr>
+            <td><code>05-configure-services.sh</code></td>
+            <td>Configures Nginx reverse proxy, Gunicorn systemd service, Supervisor, logrotate</td>
+            <td>root</td>
+        </tr>
+        <tr>
+            <td><code>06-configure-ssl.sh</code></td>
+            <td>Obtains Let's Encrypt SSL certificates, configures HTTPS with HSTS, security headers, rate limiting</td>
+            <td>root</td>
+        </tr>
+        <tr>
+            <td><code>07-post-deployment-checks.sh</code></td>
+            <td>Comprehensive verification: services, ports, database, HTTP/HTTPS, SSL, Django, performance (50+ checks)</td>
+            <td>root/app user</td>
+        </tr>
+        <tr>
+            <td><code>08-backup-and-maintenance.sh</code></td>
+            <td>Backup/restore, maintenance tasks, health checks, SSL renewal, log rotation, cron integration</td>
+            <td>root</td>
+        </tr>
+        <tr>
+            <td><code>deploy-all.sh</code></td>
+            <td>Master script that runs all 8 phases in sequence with confirmation prompts</td>
+            <td>root</td>
+        </tr>
+        <tr>
+            <td><code>README.md</code></td>
+            <td>Complete documentation with usage instructions, troubleshooting, customization</td>
+            <td>N/A</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Quick Start Guide</h2>
+
+<div class="highlight">
+    <p><strong>On your fresh Debian 11 server as root:</strong></p>
+    <pre>
+# Install git and curl
+apt-get update && apt-get install -y git curl
+
+# Clone the repository
+git clone https://github.com/your-org/cop-cargo-app.git /opt/cop-cargo-app
+cd /opt/cop-cargo-app/deploy
+
+# Set environment variables
+export DOMAIN="cop-cargo.com"
+export EMAIL="admin@cop-cargo.com"
+
+# Make deployment script executable
+chmod +x deploy-all.sh
+
+# Run full deployment
+./deploy-all.sh
+    </pre>
+</div>
+
+<p><strong>For unattended deployment:</strong></p>
+<pre>
+AUTO_YES=true ./deploy-all.sh
+</pre>
+
+<h2>Manual Step-by-Step Deployment</h2>
+<p>If you prefer to run each phase manually:</p>
+<ol>
+    <li><strong>Phase 1:</strong> Install system dependencies (as root)<br><code>./01-install-system-dependencies.sh</code></li>
+    <li><strong>Phase 2:</strong> Create application user<br><code>useradd -r -s /bin/bash -d /opt/cop-cargo-app -m cargo</code></li>
+    <li><strong>Phase 3:</strong> Configure database (as root)<br><code>./03-configure-database.sh</code></li>
+    <li><strong>Phase 4:</strong> Setup Python environment (as app user)<br><code>sudo -u cargo ./02-setup-python-environment.sh</code></li>
+    <li><strong>Phase 5:</strong> Deploy application (as app user)<br><code>sudo -u cargo ./04-setup-application.sh</code></li>
+    <li><strong>Phase 6:</strong> Configure services (as root)<br><code>./05-configure-services.sh</code></li>
+    <li><strong>Phase 7:</strong> Configure SSL (as root)<br><code>./06-configure-ssl.sh</code></li>
+    <li><strong>Phase 8:</strong> Run post-deployment checks (as root)<br><code>./07-post-deployment-checks.sh</code></li>
+</ol>
+
+<h2>Post-Deployment</h2>
+
+<div class="success-box">
+    <p><strong>Access the application:</strong> https://cop-cargo.com</p>
+    <p><strong>Admin panel:</strong> https://cop-cargo.com/admin</p>
+</div>
+
+<h3>Service Management</h3>
+<pre>
+# Check service status
+systemctl status cop-cargo-gunicorn
+systemctl status nginx
+systemctl status postgresql
+systemctl status redis
+systemctl status mongod
+
+# Restart application
+systemctl restart cop-cargo-gunicorn
+
+# View logs
+journalctl -u cop-cargo-gunicorn -f
+tail -f /var/log/cop-cargo/gunicorn-error.log
+tail -f /var/log/nginx/error.log
+</pre>
+
+<h3>Backup and Maintenance</h3>
+<pre>
+# Run full backup
+./08-backup-and-maintenance.sh backup
+
+# Health check
+./08-backup-and-maintenance.sh health
+
+# Run maintenance tasks
+./08-backup-and-maintenance.sh maintenance
+
+# Renew SSL certificates
+./08-backup-and-maintenance.sh renew-ssl
+</pre>
+
+<h2>Architecture</h2>
+<div style="background: white; padding: 20px; border-radius: 5px; border: 1px solid #ddd;">
+<pre>
+Internet → Nginx (80/443) → Gunicorn (unix socket) → Django App
+                    ↓
+              Static/Media Files
+                    ↓
+            PostgreSQL (Primary Database)
+            Redis (Cache & Sessions)
+            MongoDB (Sessions & Logs)
+</pre>
+</div>
+
+<h3>Services Summary</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Service</th>
+            <th>Port</th>
+            <th>Description</th>
+            <th>Managed By</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>PostgreSQL</td>
+            <td>5432</td>
+            <td>Primary Database</td>
+            <td>systemd</td>
+        </tr>
+        <tr>
+            <td>Redis</td>
+            <td>6379</td>
+            <td>Cache & Sessions</td>
+            <td>systemd</td>
+        </tr>
+        <tr>
+            <td>MongoDB</td>
+            <td>27017</td>
+            <td>Sessions & Logs</td>
+            <td>systemd</td>
+        </tr>
+        <tr>
+            <td>Nginx</td>
+            <td>80/443</td>
+            <td>Reverse Proxy & SSL</td>
+            <td>systemd</td>
+        </tr>
+        <tr>
+            <td>Gunicorn</td>
+            <td>Unix Socket</td>
+            <td>App Server</td>
+            <td>systemd</td>
+        </tr>
+        <tr>
+            <td>Supervisor</td>
+            <td>N/A</td>
+            <td>Process Monitoring</td>
+            <td>systemd</td>
+        </tr>
+        <tr>
+            <td>Certbot</td>
+            <td>N/A</td>
+            <td>SSL Certificate Mgmt</td>
+            <td>systemd/timer</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Security Features</h2>
+<ul>
+    <li>SSL/TLS: Let's Encrypt certificates with auto-renewal</li>
+    <li>HSTS: Strict Transport Security headers</li>
+    <li>Security Headers: X-Frame-Options, Content-Type-Options, Referrer-Policy</li>
+    <li>Rate Limiting: Login and API endpoint protection</li>
+    <li>Database: Dedicated user with minimal privileges</li>
+    <li>File Permissions: Proper ownership and permissions</li>
+</ul>
+
+<h2>Prerequisites</h2>
+<ul>
+    <li>Fresh Debian 11 (Bullseye) server</li>
+    <li>Root/sudo administrative access</li>
+    <li>Domain name with DNS A record pointing to server</li>
+    <li>Minimum 2GB RAM (4GB+ recommended)</li>
+    <li>Minimum 20GB disk space</li>
+    <li>Ports 80, 443, 22 open</li>
+    <li>Django project files in /opt/cop-cargo-app</li>
+</ul>
+
+<div class="footer">
+    <p>COP CarGO Deployment Scripts for Debian 11</p>
+    <p>All scripts located in: cop-cargo-app/deploy/</p>
+    <p>Generated: December 2, 2026</p>
+</div>
+
+</body>
+</html>

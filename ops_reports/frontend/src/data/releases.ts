@@ -14,6 +14,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.0', date: '2026-12-03', title: 'Operations Intelligence and security hardening',
+    changes: [
+      'Operations Intelligence reports: live overview, campus, payout, leader, vehicle and Cashier dashboard with WoW/MoM indicators and Excel export.',
+      'Admin and Management roles with full campus visibility, Settings & Permissions, and Management Email builder.',
+      'Model-based recommendations on the Overview: unusual weeks, next-week attendance forecast, and slots most likely to end unpaid (26-week history).',
+      'Management email includes model-based outlook for the latest complete week with an opt-out toggle.',
+      'Skeleton loading on reports and Accountant Dashboard; "Operations Reports" button on Accountant Dashboard.',
+      'Security: fixed PII leak in "Add another person" flow with async token regeneration.',
+      'Reduced scikit-learn forecast window from 8 to 3 weeks for better accuracy.',
+      'Go Group invite links: reusable per-leader links with regeneration, expiry, and leader approval gate.',
+    ],
+  },
+  {
     version: '1.8.0', date: '2026-12-01', title: 'Booking approvals and recommendations',
     changes: [
       'Booking approvals tile on the overview and the Cashier dashboard, showing approved, pending and rejected bookings and the approval rate.',

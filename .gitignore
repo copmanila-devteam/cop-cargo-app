@@ -221,6 +221,8 @@ __marimo__/
 /media/cashier_photos
 
 migrations/
+!**/migrations/
+!**/migrations/*.py
 *.bat
 /backup
 /backups

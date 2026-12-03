@@ -14,6 +14,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.1', date: '2026-12-04', title: 'Maintenance mode',
+    changes: [
+      'New maintenance mode with middleware: enables a 503 page for non-staff users during deployments or incidents.',
+      'Staff and superusers bypass maintenance mode; admin panel, static files, and health checks remain accessible.',
+      'Management command to toggle maintenance mode: `python manage.py maintenance --enable/--disable/--status`.',
+    ],
+  },
+  {
     version: '1.9.0', date: '2026-12-03', title: 'Operations Intelligence and security hardening',
     changes: [
       'Operations Intelligence reports: live overview, campus, payout, leader, vehicle and Cashier dashboard with WoW/MoM indicators and Excel export.',

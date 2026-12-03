@@ -73,6 +73,16 @@ def release_notes(request):
     # Hardcoded release notes for now - could be moved to a model or markdown file later
     releases = [
         {
+            'version': '1.9.1',
+            'date': date(2026, 12, 4),
+            'title': 'Maintenance mode',
+            'changes': [
+                'New maintenance mode with middleware: enables a 503 page for non-staff users during deployments or incidents.',
+                'Staff and superusers bypass maintenance mode; admin panel, static files, and health checks remain accessible.',
+                'Management command to toggle maintenance mode: `python manage.py maintenance --enable/--disable/--status`.',
+            ]
+        },
+        {
             'version': '1.9.0',
             'date': date(2026, 12, 3),
             'title': 'Operations Intelligence and security hardening',

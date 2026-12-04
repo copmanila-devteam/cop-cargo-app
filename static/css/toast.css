@@ -10,8 +10,6 @@
 
 }
 
-
-
 .toast-item.toast-visible {
 
 transform: translateX(0);
@@ -19,8 +17,6 @@ transform: translateX(0);
 opacity: 1;
 
 }
-
-
 
 .toast-container-custom {
 
@@ -38,15 +34,11 @@ pointer-events: none;
 
 }
 
-
-
 .toast-container-custom > div {
 
 pointer-events: auto;
 
 }
-
-
 
 @media (max-width: 576px) {
 

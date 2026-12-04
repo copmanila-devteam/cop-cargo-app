@@ -8,8 +8,6 @@
 
 }
 
-
-
 /* Base Styles */
 
 body {
@@ -22,23 +20,17 @@ body {
 
 }
 
-
-
 .font-monospace {
 
   font-family: var(--bs-font-monospace);
 
 }
 
-
-
 html {
 
   scroll-behavior: smooth;
 
 }
-
-
 
 /* Brand Logo */
 
@@ -60,8 +52,6 @@ html {
 
 }
 
-
-
 /* Hero Section */
 
 .hero-section {
@@ -69,8 +59,6 @@ html {
   background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%);
 
 }
-
-
 
 .live-indicator {
 
@@ -85,8 +73,6 @@ html {
   animation: pulse 2s infinite;
 
 }
-
-
 
 @keyframes pulse {
 
@@ -104,8 +90,6 @@ html {
 
 }
 
-
-
 /* Search Input */
 
 .search-input {
@@ -118,8 +102,6 @@ html {
 
 }
 
-
-
 .search-input:focus {
 
   border-color: #059669;
@@ -127,8 +109,6 @@ html {
   box-shadow: 0 0 0 0.25rem rgba(5, 150, 105, 0.25);
 
 }
-
-
 
 /* Stat Cards */
 
@@ -142,8 +122,6 @@ html {
 
 }
 
-
-
 .stat-card:hover {
 
   transform: translateY(-2px);
@@ -151,8 +129,6 @@ html {
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 
 }
-
-
 
 /* Filter Chips */
 
@@ -178,8 +154,6 @@ html {
 
 }
 
-
-
 .filter-chip:hover {
 
   background-color: #f8f9fa;
@@ -187,8 +161,6 @@ html {
   border-color: #adb5bd;
 
 }
-
-
 
 .filter-chip.active {
 
@@ -200,8 +172,6 @@ html {
 
 }
 
-
-
 .filter-chip.active:hover {
 
   background-color: #047857;
@@ -209,8 +179,6 @@ html {
   border-color: #047857;
 
 }
-
-
 
 /* Action Buttons */
 
@@ -223,8 +191,6 @@ html {
   gap: 0.5rem;
 
 }
-
-
 
 /* Table Styles */
 
@@ -248,8 +214,6 @@ html {
 
 }
 
-
-
 .table tbody td {
 
   padding: 1rem 1.5rem;
@@ -258,23 +222,17 @@ html {
 
 }
 
-
-
 .table tbody tr {
 
   transition: background-color 0.15s ease;
 
 }
 
-
-
 .table tbody tr:hover {
 
   background-color: #f8f9fa;
 
 }
-
-
 
 .sortable {
 
@@ -284,15 +242,11 @@ html {
 
 }
 
-
-
 .sortable:hover {
 
   background-color: #e9ecef !important;
 
 }
-
-
 
 .sortable.sort-asc i::before {
 
@@ -302,8 +256,6 @@ html {
 
 }
 
-
-
 .sortable.sort-desc i::before {
 
   content: "\f149";
@@ -311,8 +263,6 @@ html {
   color: #059669;
 
 }
-
-
 
 /* User Avatar */
 
@@ -340,8 +290,6 @@ html {
 
 }
 
-
-
 /* Status Badges */
 
 .badge {
@@ -356,8 +304,6 @@ html {
 
 }
 
-
-
 .status-active {
 
   background-color: #d1fae5;
@@ -365,8 +311,6 @@ html {
   color: #065f46;
 
 }
-
-
 
 .status-pending {
 
@@ -376,8 +320,6 @@ html {
 
 }
 
-
-
 .status-completed {
 
   background-color: #dbeafe;
@@ -385,8 +327,6 @@ html {
   color: #1e40af;
 
 }
-
-
 
 /* Action Icons */
 
@@ -400,15 +340,11 @@ html {
 
 }
 
-
-
 .action-icon:hover {
 
   background-color: #f8f9fa;
 
 }
-
-
 
 /* Pagination */
 
@@ -426,8 +362,6 @@ html {
 
 }
 
-
-
 .pagination-btn.active {
 
   background-color: #059669;
@@ -438,8 +372,6 @@ html {
 
 }
 
-
-
 .pagination-btn.active:hover {
 
   background-color: #047857;
@@ -447,8 +379,6 @@ html {
   border-color: #047857;
 
 }
-
-
 
 /* Mobile Cards */
 
@@ -462,15 +392,11 @@ html {
 
 }
 
-
-
 .mobile-card:hover {
 
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 
 }
-
-
 
 /* Feature Cards */
 
@@ -484,8 +410,6 @@ html {
 
 }
 
-
-
 .feature-card:hover {
 
   box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
@@ -495,8 +419,6 @@ html {
   transform: translateY(-4px);
 
 }
-
-
 
 .feature-icon {
 
@@ -513,8 +435,6 @@ html {
   justify-content: center;
 
 }
-
-
 
 /* Responsive Icons */
 
@@ -536,8 +456,6 @@ html {
 
 }
 
-
-
 /* Responsive Demo Placeholder */
 
 .responsive-demo-placeholder {
@@ -550,8 +468,6 @@ html {
 
 }
 
-
-
 /* Custom Scrollbar */
 
 ::-webkit-scrollbar {
@@ -562,15 +478,11 @@ html {
 
 }
 
-
-
 ::-webkit-scrollbar-track {
 
   background: #f8f9fa;
 
 }
-
-
 
 ::-webkit-scrollbar-thumb {
 
@@ -580,15 +492,11 @@ html {
 
 }
 
-
-
 ::-webkit-scrollbar-thumb:hover {
 
   background: #6c757d;
 
 }
-
-
 
 /* Focus Styles */
 
@@ -600,8 +508,6 @@ html {
 
 }
 
-
-
 /* Selection */
 
 ::selection {
@@ -611,8 +517,6 @@ html {
   color: #1c1917;
 
 }
-
-
 
 /* Responsive Adjustments */
 
@@ -628,8 +532,6 @@ html {
 
 }
 
-
-
 @media (max-width: 767.98px) {
 
   .mobile-card {
@@ -637,8 +539,6 @@ html {
     padding: 1.25rem;
 
   }
-
-  
 
   .stat-card .card-body {
 
@@ -648,8 +548,6 @@ html {
 
 }
 
-
-
 /* Animation Utilities */
 
 .transition-smooth {
@@ -657,8 +555,6 @@ html {
   transition: all 300ms cubic-bezier(0.16, 1, 0.3, 1);
 
 }
-
-
 
 /* Shimmer Loading Effect */
 
@@ -677,8 +573,6 @@ html {
   }
 
 }
-
-
 
 .shimmer {
 

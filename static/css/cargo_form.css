@@ -6,8 +6,6 @@
 
         }
 
-
-
         .navbar-nav .nav-link:hover {
 
             background-color: #f8fafc;
@@ -18,8 +16,6 @@
 
         }
 
-
-
         .navbar-nav .nav-link.active {
 
             background-color: var(--emerald-50);
@@ -27,8 +23,6 @@
             color: var(--emerald-700);
 
         }
-
-
 
         /* Fix for navbar collapse - prevent content overlap */
 
@@ -41,8 +35,6 @@
                 min-height: 70px;
 
             }
-
-            
 
             .navbar-collapse {
 
@@ -58,8 +50,6 @@
 
             }
 
-            
-
             .navbar-nav {
 
                 margin-top: 0;
@@ -68,8 +58,6 @@
 
             }
 
-            
-
             .navbar-nav .nav-item {
 
                 width: 100%;
@@ -77,8 +65,6 @@
                 margin-bottom: 0.25rem;
 
             }
-
-            
 
             .navbar-nav .nav-link {
 
@@ -94,8 +80,6 @@
 
             }
 
-
-
             /* Logout button on mobile */
 
             #navbarNav > div[style*="max-width"] {
@@ -108,8 +92,6 @@
 
             }
 
-
-
             #navbarNav > div[style*="max-width"] button {
 
                 width: 100%;
@@ -117,8 +99,6 @@
             }
 
         }
-
-
 
         /* Smooth transition for collapse */
 
@@ -128,8 +108,6 @@
 
         }
 
-
-
         .navbar-toggler {
 
             border: none;
@@ -137,8 +115,6 @@
             padding: 0.5rem;
 
         }
-
-
 
         .navbar-toggler:focus {
 
@@ -235,8 +211,6 @@
         .animate-slide-in { animation: slideIn 0.3s ease-out forwards; }
 
         @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-        
 
         /* Attendee selection styles */
 

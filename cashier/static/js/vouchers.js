@@ -1,20 +1,10 @@
 import {Application, Controller} from'./stimulus.js'
 
-
-
-
-
 const app = Application.start();
-
-
 
 const $ = window.$;
 
-
-
 class Vouchers extends Controller{
-
-
 
     static targets = ["table", 'formMessages', 'mobileContainer',
 
@@ -24,29 +14,15 @@ class Vouchers extends Controller{
 
     static values = {
 
-
-
         entriesUrl: String,
 
     }
 
-
-
-
-
     connect(){
-
-
 
         this.getVouchers()
 
     }
-
-
-
-
-
-    
 
     formatDateTime(dateTimeString) {
 
@@ -56,11 +32,11 @@ class Vouchers extends Controller{
 
                     const date = new Date(dateTimeString)
 
-                    return date.toLocaleString('en-US', { 
+                    return date.toLocaleString('en-US', {
 
-                        year: 'numeric', 
+                        year: 'numeric',
 
-                        month: 'short', 
+                        month: 'short',
 
                         day: 'numeric',
 
@@ -78,15 +54,7 @@ class Vouchers extends Controller{
 
             }
 
-    
-
-
-
     serviceScheduleFormat(data){
-
-
-
-
 
         const campusName = data.campus.name;
 
@@ -108,19 +76,13 @@ class Vouchers extends Controller{
 
         }
 
-        
-
         const formatsched =`${campusName} | ${scheduleDay} ${timeStr}`.trim();
 
         return formatsched;
 
     }
 
-
-
     async getVouchers(){
-
-
 
         try{
 
@@ -138,15 +100,9 @@ class Vouchers extends Controller{
 
                 }
 
-
-
             });
 
-
-
             const data = await response.json()
-
-
 
             if (data['status'] == 'success'){
 
@@ -158,15 +114,11 @@ class Vouchers extends Controller{
 
                 $(this.mobileContainerTarget).empty()
 
-
-
                 if (data['data_entries'] && data['data_entries'].length > 0){
 
                         $(this.tableContainerTarget).find('p').remove()
 
                         $(this.tableTarget).css('display','table');
-
-
 
                         $(this.tableTarget).DataTable({
 
@@ -184,10 +136,6 @@ class Vouchers extends Controller{
 
                                     render: (data) =>{
 
-                                        
-
-
-
                                         return this.serviceScheduleFormat(data)
 
                                     }
@@ -204,19 +152,9 @@ class Vouchers extends Controller{
 
                             ]
 
-
-
                         })
 
-
-
-                    
-
-
-
                     if (data['data_entries'] && data['data_entries'].length > 0){
-
-                        
 
                         data['data_entries'].forEach(voucher => {
 
@@ -258,43 +196,21 @@ class Vouchers extends Controller{
 
                     else{
 
-                    
-
                         $(this.tableTarget).css('display','none');
 
                         $(this.tableContainerTarget).addClass('text-center')
 
                         $(this.tableContainerTarget).append('<p>No data available</p>')
 
-                        
-
-                        
-
                     }
-
-
-
-
 
             }
 
             else if (data['Status'] == 'Error') {
 
-
-
-
-
             }
 
-
-
-
-
-
-
         }catch(error){
-
-
 
             console.log(error)
 
@@ -303,9 +219,5 @@ class Vouchers extends Controller{
     }
 
 }
-
-
-
-
 
 app.register('vouchers', Vouchers)

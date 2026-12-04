@@ -1,20 +1,10 @@
 import {Application, Controller} from'./stimulus.js'
 
-
-
-
-
 const app = Application.start();
-
-
 
 const $ = window.$;
 
-
-
 class Attendees extends Controller{
-
-
 
     static targets = ["table", 'attendeeForm', 'formMessages', 'copiderrors', 'firstnameerrors', 'middlenameerrors', 'lastnameerrors', 'mobileContainer',
 
@@ -25,8 +15,6 @@ class Attendees extends Controller{
     ]
 
     static values = {
-
-
 
         entriesUrl: String,
 
@@ -40,13 +28,7 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
     connect(){
-
-
 
         this.getAttendees()
 
@@ -56,17 +38,11 @@ class Attendees extends Controller{
 
     }
 
-
-
     _getCSRFToken() {
 
         return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
 
     }
-
-    
-
-
 
     _clearFieldErrors(){
 
@@ -93,10 +69,6 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
     async addAttendee(e){
 
         e.preventDefault()
@@ -118,10 +90,6 @@ class Attendees extends Controller{
 
         }
 
-        
-
-       
-
         try{
 
             const response = await fetch(this.entriesUrlValue, {
@@ -140,21 +108,13 @@ class Attendees extends Controller{
 
                 body: JSON.stringify(formData)
 
-
-
             });
-
-
 
             if (response.ok){
 
                 this.getAttendees()
 
-              
-
             }
-
-
 
             const data = await response.json();
 
@@ -165,13 +125,7 @@ class Attendees extends Controller{
 
             }
 
-
-
             if (data['Status'] == 'Success'){
-
-                
-
-                
 
                 this.resetForm();
                 this._showMessage(data['message'], 'success');
@@ -181,27 +135,13 @@ class Attendees extends Controller{
                 );
                 modal?.hide();
 
-                
-
-                   
-
-             
-
-
-
                 this.getAttendees();
-
-               
-
-
 
             }
 
             else if (data['Status'] == 'Error Fields'){
 
                 console.log(data['message'])
-
-
 
                 const errorFields = data['message'];
                 const errorTargets = {
@@ -223,17 +163,9 @@ class Attendees extends Controller{
 
             else if (data['Status'] == 'Error'){
 
-                
-
-
-
                 this._showMessage(data['message'] || 'Unable to add member.', 'danger');
 
-
-
             }
-
-           
 
         }
 
@@ -248,15 +180,7 @@ class Attendees extends Controller{
 
         }
 
-
-
     }
-
-
-
-
-
-
 
     async deleteAttendee(e){
 
@@ -264,11 +188,7 @@ class Attendees extends Controller{
 
         const id = e.currentTarget.dataset.id;
 
-
-
         try{
-
-
 
             const response = await fetch(`/attendees/${id}/delete/`,{
 
@@ -282,61 +202,37 @@ class Attendees extends Controller{
 
                     'X-CSRFToken': this._getCSRFToken(),
 
-                    
-
                 }
 
             });
 
-
-
             if (response.ok) {
-
-                    
 
                 }
 
-
-
             const data = await response.json()
-
-
 
             if (data['Status'] == 'Success'){
 
-
-
                 console.log(data['message'])
 
-                this.getAttendees(); 
+                this.getAttendees();
 
             }
 
             else if (data['Status'] == 'Error'){
 
-
-
                 console.log(data['message'])
 
             }
 
-
-
-
-
         }catch(error){
-
-
 
             console.log(error)
 
         }
 
-
-
     }
-
-
 
     // Emmanuel Callado 2026-10-30: ---- Invite link + pending invitees ----
 
@@ -350,8 +246,6 @@ class Attendees extends Controller{
             .replace(/'/g, '&#39;');
 
     }
-
-
 
     async _request(url, method = 'GET'){
 
@@ -387,8 +281,6 @@ class Attendees extends Controller{
 
     }
 
-
-
     _showMessage(text, kind, duration = 3000){
 
         // text comes from the server but is escaped anyway; fades out after 3 seconds
@@ -399,8 +291,6 @@ class Attendees extends Controller{
         setTimeout(() => alert.fadeOut(() => alert.remove()), duration);
 
     }
-
-
 
     async loadInviteLink(){
 
@@ -444,8 +334,6 @@ class Attendees extends Controller{
 
     }
 
-
-
     async copyInviteLink(){
 
         const input = this.inviteLinkTarget;
@@ -469,8 +357,6 @@ class Attendees extends Controller{
 
     }
 
-
-
     _flashInviteMessage(text){
 
         this.inviteMessageTarget.textContent = text;
@@ -480,8 +366,6 @@ class Attendees extends Controller{
         this._inviteMessageTimer = setTimeout(() => this.inviteMessageTarget.textContent = '', 2000);
 
     }
-
-
 
     async regenerateInviteLink(e){
 
@@ -526,8 +410,6 @@ class Attendees extends Controller{
         }
 
     }
-
-
 
     async loadClaims(){
 
@@ -591,8 +473,6 @@ class Attendees extends Controller{
 
     }
 
-
-
     async approveAll(e){
 
         e.preventDefault();
@@ -632,10 +512,6 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
     async reviewClaim(e){
 
         e.preventDefault();
@@ -670,13 +546,7 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
     async getAttendees(){
-
-
 
         try{
 
@@ -694,15 +564,9 @@ class Attendees extends Controller{
 
                 }
 
-
-
             });
 
-
-
             const data = await response.json()
-
-
 
             if (data['Status'] == 'Success'){
 
@@ -714,19 +578,11 @@ class Attendees extends Controller{
 
                 $(this.mobileContainerTarget).empty()
 
-
-
                 if (data['data_entries'] && data['data_entries'].length > 0){
 
                         $(this.tableContainerTarget).find('p').remove()
 
                         $(this.tableTarget).css('display','table');
-
-                
-
-                    
-
-
 
                         $(this.tableTarget).DataTable({
 
@@ -756,19 +612,9 @@ class Attendees extends Controller{
 
                             ]
 
-
-
                         })
 
-
-
-                    
-
-
-
                     if (data['data_entries'] && data['data_entries'].length > 0){
-
-                        
 
                         data['data_entries'].forEach(person => {
 
@@ -850,29 +696,13 @@ class Attendees extends Controller{
 
                     }
 
-
-
-
-
             }
 
             else if (data['Status'] == 'Error') {
 
-
-
-
-
             }
 
-
-
-
-
-
-
         }catch(error){
-
-
 
             console.log(error)
 
@@ -881,9 +711,5 @@ class Attendees extends Controller{
     }
 
 }
-
-
-
-
 
 app.register('attendees', Attendees)

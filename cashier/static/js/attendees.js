@@ -1,14 +1,10 @@
 import {Application, Controller} from'./stimulus.js'
 
-
 const app = Application.start()
-
 
 const $ = window.$;
 
-
 class Attendees extends Controller{
-
 
     static targets = ["table", 'attendeeForm', 'formMessages', 'copiderrors', 'firstnameerrors', 'middlenameerrors', 'lastnameerrors', 'mobileerrors', 'emaierrors', 'mobileContainer',
 
@@ -19,8 +15,6 @@ class Attendees extends Controller{
     ]
 
     static values = {
-
-
 
         entriesUrl: String,
 
@@ -34,12 +28,7 @@ class Attendees extends Controller{
 
     }
 
-
-
-
     connect(){
-
-
 
         this.getAttendees()
 
@@ -49,35 +38,21 @@ class Attendees extends Controller{
 
     }
 
-
-
     _getCSRFToken() {
 
         return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
 
     }
 
-
-
-
-
     resetForm(){
-
-
 
         this.attendeeFormTarget.reset()
 
     }
 
-
-
-
-
     async addAttendee(e){
 
         e.preventDefault()
-
-
 
         const formData = {
 
@@ -94,10 +69,6 @@ class Attendees extends Controller{
             email: $('#id_email').val(),
 
         }
-
-
-
-
 
         try{
 
@@ -117,34 +88,17 @@ class Attendees extends Controller{
 
                 body: JSON.stringify(formData)
 
-
             });
-
-
 
             if (response.ok){
 
                 this.getAttendees()
 
-
-
-
             }
-
-
-
-
 
             const data = await response.json();
 
-
-
             if (data['Status'] == 'Success'){
-
-
-
-
-
 
                 this.resetForm();
 
@@ -155,31 +109,16 @@ class Attendees extends Controller{
                                 </div>`);
                 setTimeout(() => $(this.formMessagesTarget).empty(), 1000)
 
-
-
-
-
-
-
-
                 this.getAttendees();
-
-
-
-
-
 
             }
             else if (data['Status'] == 'Error Fields'){
                 console.log(data['message'])
 
-
                 const errorFields = data['message']
                 if (errorFields && errorFields['cop_id']){
 
                     $(this.copiderrorsTarget).empty();
-
-
 
                     errorFields['cop_id'].forEach((data, i) => {
                         $(this.copiderrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
@@ -187,17 +126,14 @@ class Attendees extends Controller{
                     setTimeout(()=>  $(this.copiderrorsTarget).empty() ,1000)
                 }
 
-
                 if (errorFields && errorFields['first_name']){
                     $(this.firstnameerrorsTarget).empty()
-
 
                     errorFields['first_name'].forEach((data, i) => {
                         $(this.firstnameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
                     });
                     setTimeout(()=>  $(this.firstnameerrorsTarget).empty() ,1000)
                 }
-
 
                 if (errorFields && errorFields['middle_name']){
                      $(this.middlenameerrorsTarget).empty()
@@ -206,7 +142,6 @@ class Attendees extends Controller{
                     });
                     setTimeout(()=>  $(this.middlenameerrorsTarget).empty() ,1000)
                 }
-
 
                 if (errorFields && errorFields['last_name']){
                     $(this.lastnameerrorsTarget).empty()
@@ -218,9 +153,6 @@ class Attendees extends Controller{
             }
             else if (data['Status'] == 'Error'){
 
-
-
-
                  $(this.formMessagesTarget).append(`<div class="col-12" id="success-message">
                                    <div class="alert alert-danger" role="alert">
                                         ${data['message']}
@@ -228,41 +160,22 @@ class Attendees extends Controller{
                                 </div>`);
                 setTimeout(() => $("#success-message").fadeOut(), 1000)
 
-
-
             }
-
-
 
         }
         catch(error){
             console.log(error)
 
-
-
         }
 
-
-
-
-
     }
-
-
-
-
-
-
 
     async deleteAttendee(e){
 
         e.preventDefault()
         const id = e.currentTarget.dataset.id;
 
-
-
         try{
-
 
             const response = await fetch(`/attendees/${id}/delete/`,{
                 method:"DELETE",
@@ -274,51 +187,32 @@ class Attendees extends Controller{
 
                     'X-CSRFToken': this._getCSRFToken(),
 
-
                 }
             });
 
-
-
             if (response.ok) {
-
-
 
             }
 
-
-
-
-
             const data = await response.json()
 
-
             if (data['Status'] == 'Success'){
-
 
                 console.log(data['message'])
                 this.getAttendees();
             }
             else if (data['Status'] == 'Error'){
 
-
                 console.log(data['message'])
             }
 
-
         }catch(error){
-
 
             console.log(error)
 
         }
 
-
     }
-
-
-
-
 
     // Emmanuel Callado 2026-10-30: ---- Invite link + pending invitees ----
 
@@ -332,10 +226,6 @@ class Attendees extends Controller{
             .replace(/'/g, '&#39;');
 
     }
-
-
-
-
 
     async _request(url, method = 'GET'){
 
@@ -357,10 +247,6 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
     _showMessage(text, kind, duration = 3000){
 
         // text comes from the server but is escaped anyway; fades out after 3 seconds
@@ -371,10 +257,6 @@ class Attendees extends Controller{
         setTimeout(() => alert.fadeOut(() => alert.remove()), duration);
 
     }
-
-
-
-
 
     async loadInviteLink(){
 
@@ -423,10 +305,6 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
     async copyInviteLink(){
 
         const input = this.inviteLinkTarget;
@@ -450,10 +328,6 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
     _flashInviteMessage(text){
 
         this.inviteMessageTarget.textContent = text;
@@ -463,10 +337,6 @@ class Attendees extends Controller{
         this._inviteMessageTimer = setTimeout(() => this.inviteMessageTarget.textContent = '', 2000);
 
     }
-
-
-
-
 
     async regenerateInviteLink(e){
 
@@ -493,10 +363,6 @@ class Attendees extends Controller{
         }
 
     }
-
-
-
-
 
     async loadClaims(){
 
@@ -559,10 +425,6 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
     async approveAll(e){
 
         e.preventDefault();
@@ -602,12 +464,6 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
-
-
     async reviewClaim(e){
 
         e.preventDefault();
@@ -642,16 +498,7 @@ class Attendees extends Controller{
 
     }
 
-
-
-
-
-
-
-
-
     async getAttendees(){
-
 
         try{
 
@@ -669,15 +516,9 @@ class Attendees extends Controller{
 
                 }
 
-
             });
 
-
-
-
-
             const data = await response.json()
-
 
             if (data['Status'] == 'Success'){
                 if ($.fn.DataTable.isDataTable(this.tableTarget)){
@@ -687,18 +528,10 @@ class Attendees extends Controller{
 
                 $(this.mobileContainerTarget).empty()
 
-
-
                 if (data['data_entries'] && data['data_entries'].length > 0){
                         $(this.tableContainerTarget).find('p').remove()
 
                         $(this.tableTarget).css('display','table');
-
-
-
-
-
-
 
                         $(this.tableTarget).DataTable({
                             data: data['data_entries'],
@@ -717,15 +550,9 @@ class Attendees extends Controller{
 
                             ]
 
-
                         })
 
-
-
-
-
                     if (data['data_entries'] && data['data_entries'].length > 0){
-
 
                         data['data_entries'].forEach(person => {
                             const cardHtml = `
@@ -772,28 +599,12 @@ class Attendees extends Controller{
 
                     }
 
-
-
-
-
-
-
             }
             else if (data['Status'] == 'Error') {
 
-
-
-
-
-
-
             }
 
-
-
         }catch(error){
-
-
 
             console.log(error)
 
@@ -802,14 +613,6 @@ class Attendees extends Controller{
     }
 
 }
-
-
-
-
-
-
-
-
 
 app.register('attendees', Attendees)
 

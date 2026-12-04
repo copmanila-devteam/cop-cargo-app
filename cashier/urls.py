@@ -9,7 +9,6 @@ from Account.views import LoginCargoView, RegistrationView
 from . import views
 
 
-
 urlpatterns = [
     path('login/',LoginCargoView.as_view(),name='login-cargo'),
 

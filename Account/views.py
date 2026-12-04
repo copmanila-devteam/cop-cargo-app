@@ -18,24 +18,19 @@ import json
 from .auth import Usertype
 
 
-
 class RegistrationView(TemplateView):
 
-   
 
     template_name = 'Registration/register.html'
 
-    
 
     def get(self,request, *args, **kwargs):
 
         form = RegistrationForm()
 
 
-
         return render(request, self.template_name, {'form': form})
 
-    
 
     def post(self, request, *args, **kwargs):
 
@@ -61,7 +56,6 @@ class RegistrationView(TemplateView):
 
             form = RegistrationForm(data_list)
 
-           
 
             if form.is_valid():
 
@@ -89,9 +83,6 @@ class RegistrationView(TemplateView):
 
             return render(request, self.template_name,{'form':form})
 
-        
-
-
 
 class LoginCargoView(LoginView):
 
@@ -100,14 +91,10 @@ class LoginCargoView(LoginView):
     template_name = 'Authentication/login.html'
 
 
-
-    
-
     def dispatch(self, request, *args, **kwargs):
 
         user = self.request.user
 
-      
 
         if user.is_authenticated:
 
@@ -117,26 +104,19 @@ class LoginCargoView(LoginView):
 
             return redirect(Usertype[user.type])
 
-       
 
         return super().dispatch(request, *args, **kwargs)
 
-    
-
-    
 
     def post(self, request, *args, **kwargs):
 
-        
 
         form = self.get_form()
 
         if form.is_valid():
 
-            
 
             return self.form_valid(form)
-
 
 
         else:
@@ -144,21 +124,9 @@ class LoginCargoView(LoginView):
            return render(request, self.template_name, {'form': form})
 
 
-
     def get_success_url(self):
 
         user = self.request.user
 
         return Usertype[user.type]
-
-    
-
-       
-
-    
-
-
-
-
-
-
+

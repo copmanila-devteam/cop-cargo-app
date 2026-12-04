@@ -45,7 +45,7 @@ class UserType(AbstractUser):
             MinValueValidator(1000),
             MaxValueValidator(99999999)
         ],
-        null=True,                   
+        null=True,
         blank=True,
         unique=True,
     )
@@ -62,6 +62,6 @@ class AuthRoute(models.Model):
     code = models.CharField(max_length=6)
     url = models.CharField(max_length=200) # Can be switched to URLField for standardized
     updated_on = models.DateTimeField(auto_now=datetime.datetime.now)
-    
+
     def __str__(self):
         return self.name

@@ -34,7 +34,7 @@ from django.utils import timezone as django_timezone
 from django.http import HttpResponse
 from django.core.exceptions import MultipleObjectsReturned
 from datetime import date
-import calendar 
+import calendar
 from .helpers import get_image_hash
 from openpyxl.worksheet.table import Table, TableStyleInfo
 import openpyxl
@@ -46,11 +46,9 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-
 def page_404_view(request, exception):
 
     return render(request, 'error_pages/404_page.html', status=404)
-
 
 
 def page_500_view(request):
@@ -63,13 +61,11 @@ def page_503_view(request):
     return render(request, 'error_pages/503_page.html', status=503)
 
 
-
-
 def release_notes(request):
     """Display release notes / changelog for the application."""
     from django.utils import timezone
     from datetime import date
-    
+
     # Hardcoded release notes for now - could be moved to a model or markdown file later
     releases = [
         {
@@ -216,7 +212,7 @@ def release_notes(request):
             ]
         },
     ]
-    
+
     context = {
         'releases': releases,
         'current_date': timezone.now().date(),
@@ -290,13 +286,9 @@ class BookingHistoryView(LoginRequiredMixin, TemplateView):
     login_url ='login-cargo'
 
 
-
-
-
     def dispatch(self, request, *args, **kwargs):
 
         user = self.request.user
-
 
 
         if user.is_authenticated:
@@ -310,10 +302,8 @@ class BookingHistoryView(LoginRequiredMixin, TemplateView):
             return render(request, 'error_pages/404_page.html')
 
 
-
         return super().dispatch(request, *args, **kwargs)
 
-    
 
     def get(self, request, *args, **kwargs):
 
@@ -325,11 +315,10 @@ class BookingHistoryView(LoginRequiredMixin, TemplateView):
 
                 bookings = Cashier.objects.filter(leader=user, approved_by__isnull=False).order_by('-time_arrived')
 
-               
 
                 booking_data = [
 
-                    {   
+                    {
 
                     'origin':booking.start_location.name,
 
@@ -345,15 +334,13 @@ class BookingHistoryView(LoginRequiredMixin, TemplateView):
 
                     'subsidy_amount':float(booking.subsidy_amount),
 
-                    'amount_released':float(booking.amount_released), 
+                    'amount_released':float(booking.amount_released),
 
-                        
 
                     } for booking in bookings
 
                 ]
 
-           
 
                 return JsonResponse({'status':'success','data_entries':booking_data})
 
@@ -385,9 +372,8 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
             return render(request, 'error_pages/404_page.html')
 
 
-
         return super().dispatch(request, *args, **kwargs)
-    
+
     def get(self, request, *args, **kwargs):
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             try:
@@ -408,7 +394,7 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
         else:
             form = PassengerForm()
             return render(request, self.template_name, {'form': form})
-    
+
     def delete(self, request, *args, **kwargs):
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             try:
@@ -431,9 +417,9 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
         else:
             form = PassengerForm()
             return render(request, self.template_name, {'form': form})
-    
+
     def post(self, request, *args, **kwargs):
-        
+
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             data = json.loads(request.body)
 
@@ -452,7 +438,7 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
                     first_name = form.cleaned_data.get('first_name')
                     middle_name = form.cleaned_data.get('middle_name')
                     last_name = form.cleaned_data.get('last_name')
-                    
+
                     new_entry = Attendees(cop_id=cop_id, first_name=first_name, middle_name=middle_name, last_name=last_name)
                     new_entry.save()
 
@@ -470,9 +456,6 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
         else:
             form = PassengerForm()
             return render(request, self.template_name, {'form': form})
-
-            
-
 
 
 # Emmanuel Callado 2026-10-30: ---- Go Group invite link ----
@@ -763,12 +746,12 @@ class CargoView(LoginRequiredMixin, TemplateView):
         matrix_data = list(Matrix.objects.select_related('city', 'campus', 'vehicle').values(
             'id', 'city_id', 'campus_id', 'vehicle_id', 'peso_price'
         ))
-        
+
         # Get all attendees associated with this leader from LeadersAttendees
         leader_attendees = Attendees.objects.filter(
             leaders_attendees__leader=request.user
         ).distinct().values('id', 'first_name', 'middle_name', 'last_name', 'cop_id').order_by('first_name', 'last_name')
-        
+
         context = {
             'form': CashierEntryForm(),
             'passenger_form': PassengerForm(),
@@ -776,21 +759,21 @@ class CargoView(LoginRequiredMixin, TemplateView):
             'leader_attendees_json': json.dumps(list(leader_attendees), cls=DjangoJSONEncoder),
         }
         return render(request, self.template_name, context)
-    
-   
+
+
     def post(self, request, *args, **kwargs):
         data_post = request.POST.copy()
         data_post['plate_num'] = ''.join(data_post['plate_num'].strip().split())
-        
+
         form = CashierEntryForm(data_post, request.FILES)
-        files = request.FILES.getlist('photos') 
+        files = request.FILES.getlist('photos')
         passengers_raw = request.POST.get('passengers_data', '[]')
-        
+
         is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
-        
+
         try:
             passengers_data = json.loads(passengers_raw)
-           
+
         except json.JSONDecodeError:
             passengers_data = []
 
@@ -800,7 +783,7 @@ class CargoView(LoginRequiredMixin, TemplateView):
                 error_msg = 'Please add at least one passenger.'
                 if is_ajax: return JsonResponse({'status': 'error', 'message': error_msg}, status=400)
                 messages.error(request, error_msg)
-                
+
             elif not files:
                 error_msg = 'Please upload at least one photo or receipt.'
                 if is_ajax: return JsonResponse({'status': 'error', 'message': error_msg}, status=400)
@@ -817,23 +800,23 @@ class CargoView(LoginRequiredMixin, TemplateView):
             else:
                 try:
                     with transaction.atomic():
-                      
+
                         cashier = form.save(commit=False)
-                       
+
                         cashier.leader = request.user
                         cashier.date = date.today()
                         # The Event running on this campus today, if any; regular services leave this empty
                         cashier.event = event_for_campus(cashier.campus_id, cashier.date)
                         now = timezone.now()
                         cashier.time_arrived = now
-                        
+
                         sched_time = cashier.service_schedule.time
                         scheduled_datetime = timezone.make_aware(
                             datetime.combine(cashier.date, sched_time)
                         )
-                        
+
                         grace_threshold = scheduled_datetime - timedelta(minutes=15)
-                        
+
                         try:
                             matrix_entry = Matrix.objects.get(
                                 city=cashier.start_location,
@@ -843,19 +826,19 @@ class CargoView(LoginRequiredMixin, TemplateView):
                             vehicle_price = Decimal(str(matrix_entry.peso_price))
                         except Matrix.DoesNotExist:
                             vehicle_price = Decimal('0.00')
-                        
+
 
                         try:
                             total_members = LeadersAttendees.objects.filter(leader=self.request.user).count()
 
                         except LeadersAttendees.DoesNotExist:
                             total_members = 0
-		
+
 
                         now = now.replace(second=0, microsecond=0)
 
                         grace_threshold = grace_threshold.replace(second=0, microsecond=0)
-                    
+
                         if now > grace_threshold:
                             diff = now - grace_threshold
                             minutes_late = int(diff.total_seconds() // 60)
@@ -873,14 +856,13 @@ class CargoView(LoginRequiredMixin, TemplateView):
 
                         if status_note:
                             cashier.remarks = f"{status_note} {cashier.remarks}".strip()
-                        
+
 
                         data_cashier_images = []
 
                         for image in files:
 
                             img_hash = get_image_hash(image)
-
 
 
                             image.seek(0)
@@ -894,47 +876,43 @@ class CargoView(LoginRequiredMixin, TemplateView):
                             else:
 
                                 data_cashier_images.append(CashierImage(cashier=cashier, image=image, hash=get_image_hash(image)))
-                        
 
- 
 
                         # Process passengers - Create/Get Attendees and LeadersAttendees
                         cargo_details_to_create = []
-                        
+
                         for p in passengers_data:
                             cop_id_value = None if not p.get('cop_id') or p['cop_id'].strip() == '' else p['cop_id'].strip()
-                            
-                            
+
+
                             try:
-                                
+
                                 leader_attendee = LeadersAttendees.objects.get(attendee__first_name=p['first_name'].strip(), attendee__middle_name=p['middle_name'].strip(), attendee__last_name=p['last_name'].strip(), leader=request.user
                                 )
                             except MultipleObjectsReturned:
                                 error_msg = f"{p['first_name'].strip()} {p['last_name'].strip()} has a duplicate"
                                 return JsonResponse({'status':'error', 'message':error_msg})
-                            
-                            
-                              
+
+
                             cargo_details_to_create.append(
                                 CargoDetails(
                                     cashier=cashier,
                                     cargo=leader_attendee
                                 )
-                            )                       
+                            )
                         cashier.save()
 
                         CashierImage.objects.bulk_create(data_cashier_images)
                         CargoDetails.objects.bulk_create(cargo_details_to_create)
 
-                        
-                    
+
                     success_msg = 'Record stored! ' + ('Late arrival detected - no subsidy applied.' if now > grace_threshold else 'Subsidy applied.')
                     if is_ajax :
                         return JsonResponse({'status': 'success', 'message': success_msg})
-                   
-                    
+
+
                     messages.success(request, success_msg)
-                    return redirect('cashier_entry') 
+                    return redirect('cashier_entry')
 
                 except Exception as e:
                     error_msg = f'Database Error: {str(e)}'
@@ -944,7 +922,7 @@ class CargoView(LoginRequiredMixin, TemplateView):
             # Form Field Validation Errors
             if is_ajax:
                 return JsonResponse({
-                    'status': 'error', 
+                    'status': 'error',
                     'message': 'Please correct the errors in the form.',
                     'errors': form.errors
                 }, status=400)
@@ -954,14 +932,14 @@ class CargoView(LoginRequiredMixin, TemplateView):
         leader_attendees = Attendees.objects.filter(
             leaders_attendees__leader=request.user
         ).distinct().values('id', 'first_name', 'middle_name', 'last_name', 'cop_id').order_by('first_name', 'last_name')
-        
+
         matrix_data = list(Matrix.objects.select_related('city', 'campus', 'vehicle').values(
             'id', 'city_id', 'campus_id', 'vehicle_id', 'peso_price'
         ))
-        
+
         context = {
             'form': form,
-            'passenger_form': PassengerForm(), 
+            'passenger_form': PassengerForm(),
             'passengers_json': passengers_raw,
             'leader_attendees_json': json.dumps(list(leader_attendees), cls=DjangoJSONEncoder),
             'matrix_prices_json': json.dumps(matrix_data, cls=DjangoJSONEncoder),
@@ -969,13 +947,10 @@ class CargoView(LoginRequiredMixin, TemplateView):
         return render(request, self.template_name, context)
 
 
-
 class VoucherView(LoginRequiredMixin, TemplateView):
     template_name = "vouchers.html"
     login_url = "login-cargo"
 
-
-    
 
     def dispatch(self, request, *args, **kwargs):
 
@@ -992,9 +967,8 @@ class VoucherView(LoginRequiredMixin, TemplateView):
             return render(request, 'error_pages/404_page.html')
 
         return super().dispatch(request, *args, **kwargs)
-    
-    
-    
+
+
     def get(self, request,*args, **kwargs):
         if request.headers.get('X-Requested-With') == "XMLHttpRequest":
             data_list = Voucher.objects.filter(cashier__leader=self.request.user).order_by('-cashier__time_arrived')
@@ -1015,7 +989,7 @@ class VoucherView(LoginRequiredMixin, TemplateView):
                     'voucher':data.voucher_code,
                 })
 
-        
+
             return JsonResponse({'status':'success','data_entries':json_data_list})
         else:
             return render(request, self.template_name)
@@ -1057,21 +1031,21 @@ def reject_cashier(request, id):
 @require_http_methods(["POST"])
 def add_passenger(request):
     passenger_form = PassengerForm(request.POST)
-    
+
     if passenger_form.is_valid():
         passenger_data = {
             'first_name': passenger_form.cleaned_data['first_name'],
             'middle_name': passenger_form.cleaned_data['middle_name'],
             'last_name': passenger_form.cleaned_data['last_name'],
         }
-        
+
         # Using .get() is safer to avoid KeyErrors
         passengers = request.session.get('passengers', [])
         passengers.append(passenger_data)
-        
+
         request.session['passengers'] = passengers
         request.session.modified = True
-        
+
         return JsonResponse({
             'success': True,
             'passengers': passengers
@@ -1081,7 +1055,6 @@ def add_passenger(request):
             'success': False,
             'errors': passenger_form.errors
         })
-
 
 
 @require_http_methods(["POST"])
@@ -1100,9 +1073,8 @@ def remove_passenger(request, index):
                 'success': False,
                 'error': 'Invalid index'
             })
-    
-    return JsonResponse({'success': False, 'error': 'No passengers in session'})
 
+    return JsonResponse({'success': False, 'error': 'No passengers in session'})
 
 
 @login_required
@@ -1122,11 +1094,9 @@ def verify_voucher(request, cashier_id):
         voucher_input = data.get('voucher_code', '').strip()
 
 
-
         cashier = Cashier.objects.get(id=cashier_id)
 
         voucher = Voucher.objects.filter(cashier=cashier, voucher_code=voucher_input).first()
-
 
 
         if voucher:
@@ -1142,7 +1112,6 @@ def verify_voucher(request, cashier_id):
             return JsonResponse({'status': 'error', 'message': 'Invalid voucher code. Please try again.'}, status=400)
 
 
-
     except Cashier.DoesNotExist:
 
         return JsonResponse({'status': 'error', 'message': 'Entry not found.'}, status=404)
@@ -1152,9 +1121,8 @@ def verify_voucher(request, cashier_id):
         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
 
-
 class CashierView(LoginRequiredMixin, View):
-    login_url = 'login-cargo'    
+    login_url = 'login-cargo'
 
     def dispatch(self, request, *args, **kwargs):
 
@@ -1174,27 +1142,21 @@ class CashierView(LoginRequiredMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
 
-
     def get(self, request, id=None, *args, **kwargs):
 
         if id:
 
             return self.get_cashier_detail(request, id)
 
-        
 
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
 
             return self.get_cashier_list(request)
 
-        
 
         form = ReportDateRangeFilterForm()
 
         return render(request, 'cashier_list.html', {'form': form})
-
-
-
 
 
     def post(self, request, id=None, *args, **kwargs):
@@ -1202,10 +1164,8 @@ class CashierView(LoginRequiredMixin, View):
         form = ReportDateRangeFilterForm(request.POST)
 
 
-
         if form.is_valid():
 
-           
 
             start_date = form.cleaned_data.get('start_date')
 
@@ -1214,23 +1174,17 @@ class CashierView(LoginRequiredMixin, View):
             user = self.request.user
 
 
-
             start_date_format = start_date.strftime('%B %d, %Y')
 
             end_date_format = end_date.strftime('%B %d, %Y')
 
             response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
-          
 
             response['Content-Disposition'] = f'attachment; filename="Cashier Report {start_date_format} - {end_date_format}.xlsx"'
 
-           
-
-
 
             cashier_data = Cashier.objects.filter(Q(date__gte=start_date) & Q(date__lte=end_date),approved_by__isnull=False).order_by('-time_arrived') if user.campus.name == 'Campus Main' else Cashier.objects.filter(Q(date__gte=start_date) & Q(date__lte=end_date), approved_by__isnull=False ,campus=user.campus).order_by('-time_arrived')
-
 
 
             wb = openpyxl.Workbook()
@@ -1240,11 +1194,9 @@ class CashierView(LoginRequiredMixin, View):
             ws.title = 'Cashier'
 
 
-
             headers = ['Leader Name', 'Origin','Campus', 'Service Schedule', 'Date & Time Arrived', 'Vehicle Type','Number of Members','Subsidy Amount','Amount Released','Remarks']
 
             ws.append(headers)
-
 
 
             for row_num, cashier in enumerate(cashier_data, start=2):
@@ -1283,7 +1235,6 @@ class CashierView(LoginRequiredMixin, View):
 
                 ws.cell(row=row_num, column=9).number_format = '0.00'
 
-                
 
             tab = Table(displayName="ProjectTable", ref=f"A1:{openpyxl.utils.get_column_letter(ws.max_column)}{ws.max_row}")
 
@@ -1291,7 +1242,6 @@ class CashierView(LoginRequiredMixin, View):
 
                            showLastColumn=False, showRowStripes=True, showColumnStripes=False)
 
-            
 
             tab.tableStyleInfo = style
 
@@ -1300,9 +1250,6 @@ class CashierView(LoginRequiredMixin, View):
             wb.save(response)
 
             return response
-
-
-
 
 
     def get_cashier_list(self, request):
@@ -1382,13 +1329,6 @@ class CashierView(LoginRequiredMixin, View):
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
- 
-   
-                    
-
-                  
-
-    
 
     def get_cashier_detail(self, request, id):
 
@@ -1400,14 +1340,11 @@ class CashierView(LoginRequiredMixin, View):
 
             cashier = Cashier.objects.select_related(
 
-                'leader', 'start_location','campus', 'subsidy_type', 'vehicle', 
+                'leader', 'start_location','campus', 'subsidy_type', 'vehicle',
 
                 'start_location', 'approved_by', 'service_schedule'
 
             ).prefetch_related('leader', 'images').get(id=id)
-
-
-
 
 
             cargo_items = CargoDetails.objects.filter(cashier=cashier, cargo__leader=cashier.leader)
@@ -1421,7 +1358,6 @@ class CashierView(LoginRequiredMixin, View):
             except Exception as e:
 
                 voucher = 'N/A'
-
 
 
             is_late = False
@@ -1439,7 +1375,6 @@ class CashierView(LoginRequiredMixin, View):
                     is_late = True
 
 
-
             service_schedule_data = None
 
             if cashier.service_schedule:
@@ -1455,7 +1390,6 @@ class CashierView(LoginRequiredMixin, View):
                     'campus': {'name': cashier.service_schedule.campus.name} if cashier.service_schedule.campus else None
 
                 }
-
 
 
             detail_data = {
@@ -1499,7 +1433,7 @@ class CashierView(LoginRequiredMixin, View):
 
                     {
 
-                        'first_name': u.cargo.attendee.first_name, 
+                        'first_name': u.cargo.attendee.first_name,
 
                         'middle_name': u.cargo.attendee.middle_name,
 
@@ -1517,14 +1451,11 @@ class CashierView(LoginRequiredMixin, View):
 
         except Cashier.DoesNotExist:
 
-            return JsonResponse({'status': 'error', 'message': 'Not found'}, status=404)     
-
-
-
+            return JsonResponse({'status': 'error', 'message': 'Not found'}, status=404)
 
 
 class AccountingView(LoginRequiredMixin, View):
-    login_url = 'login-cargo'    
+    login_url = 'login-cargo'
 
     def dispatch(self, request, *args, **kwargs):
 
@@ -1545,10 +1476,9 @@ class AccountingView(LoginRequiredMixin, View):
         return super().dispatch(request, *args, **kwargs)
 
 
-
     def get(self, request, id=None, *args, **kwargs):
         if id:
-            return self.get_cashier_detail(request, id)     
+            return self.get_cashier_detail(request, id)
 
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return self.get_cashier_list(request)
@@ -1578,7 +1508,7 @@ class AccountingView(LoginRequiredMixin, View):
             response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
             response['Content-Disposition'] = f'attachment; filename="Cashier Report {start_date_format} - {end_date_format}.xlsx"'
 
-           
+
             cashier_data = Cashier.objects.filter(Q(date__gte=start_date) & Q(date__lte=end_date),approved_by__isnull=False).order_by('-time_arrived') if user.campus.name == 'Campus Main' else Cashier.objects.filter(Q(date__gte=start_date) & Q(date__lte=end_date), approved_by__isnull=False ,campus=user.campus).order_by('-time_arrived')
 
             wb = openpyxl.Workbook()
@@ -1611,7 +1541,6 @@ class AccountingView(LoginRequiredMixin, View):
                 ws.cell(row=row_num, column=8).number_format = '0.00'
                 ws.cell(row=row_num, column=9).number_format = '0.00'
 
-                
 
             tab = Table(displayName="ProjectTable", ref=f"A1:{openpyxl.utils.get_column_letter(ws.max_column)}{ws.max_row}")
 
@@ -1624,9 +1553,6 @@ class AccountingView(LoginRequiredMixin, View):
             wb.save(response)
 
             return response
-
-
-
 
 
     def get_cashier_list(self, request):
@@ -1706,13 +1632,6 @@ class AccountingView(LoginRequiredMixin, View):
         except Exception as e:
             return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
- 
-   
-                    
-
-                  
-
-    
 
     def get_cashier_detail(self, request, id):
 
@@ -1724,14 +1643,11 @@ class AccountingView(LoginRequiredMixin, View):
 
             cashier = Cashier.objects.select_related(
 
-                'leader', 'start_location','campus', 'subsidy_type', 'vehicle', 
+                'leader', 'start_location','campus', 'subsidy_type', 'vehicle',
 
                 'start_location', 'approved_by', 'service_schedule'
 
             ).prefetch_related('leader', 'images').get(id=id)
-
-
-
 
 
             cargo_items = CargoDetails.objects.filter(cashier=cashier, cargo__leader=cashier.leader)
@@ -1745,7 +1661,6 @@ class AccountingView(LoginRequiredMixin, View):
             except Exception as e:
 
                 voucher = 'N/A'
-
 
 
             is_late = False
@@ -1763,7 +1678,6 @@ class AccountingView(LoginRequiredMixin, View):
                     is_late = True
 
 
-
             service_schedule_data = None
 
             if cashier.service_schedule:
@@ -1779,7 +1693,6 @@ class AccountingView(LoginRequiredMixin, View):
                     'campus': {'name': cashier.service_schedule.campus.name} if cashier.service_schedule.campus else None
 
                 }
-
 
 
             detail_data = {
@@ -1852,17 +1765,17 @@ def update_remarks(request, pk):
     try:
         # 1. Get the entry
         entry = get_object_or_404(Cashier, pk=pk)
-        
+
         # 2. Parse JSON data
         data = json.loads(request.body)
         remarks_text = data.get('remarks', '')
-        
+
         # 3. Update and Save
         entry.remarks = remarks_text
         entry.save()
-        
+
         return JsonResponse({
-            'status': 'success', 
+            'status': 'success',
             'message': 'Remarks updated successfully'
         })
     except Exception as e:
@@ -1874,38 +1787,36 @@ def update_amount(request, pk):
     try:
         # 1. Get the entry
         entry = get_object_or_404(Cashier, pk=pk)
-        
+
         # 2. Parse JSON data
         data = json.loads(request.body)
         new_amount = data.get('amount_released')
-        
+
         if new_amount is not None:
             # 3. Update fields
             entry.amount_released = float(new_amount)
-            
+
             # Automatically set the cashier who approved this release
             # Assuming request.user is linked to your UserType model
             if hasattr(request.user, 'usertype'):
                 entry.approved_by = request.user.usertype
-            
+
             # (Optional) Update subsidy_amount based on vehicle price if not set
             if entry.subsidy_amount == 0 and entry.vehicle:
                 entry.subsidy_amount = entry.vehicle.peso_price
-                
+
             entry.save()
-            
+
             return JsonResponse({
-                'status': 'success', 
+                'status': 'success',
                 'message': f'Amount ₱{new_amount} released and approved.'
             })
-            
+
         return JsonResponse({'status': 'error', 'message': 'No amount provided'}, status=400)
     except ValueError:
         return JsonResponse({'status': 'error', 'message': 'Invalid number format'}, status=400)
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
-
-
 
 
 class cashier_list(LoginRequiredMixin,TemplateView):
@@ -1915,51 +1826,38 @@ class cashier_list(LoginRequiredMixin,TemplateView):
     template_name = 'Pastor/approvals.html'
 
 
-
     def dispatch(self, request, *args, **kwargs):
 
         user = self.request.user
 
-      
 
         if user.is_authenticated:
 
-          
 
             if user.type not in ['PTR']:
 
                 return redirect(Usertype[user.type])
 
-           
 
         return super().dispatch(request, *args, **kwargs)
 
 
-
-
-
     def get(self, request, id=None, *args, **kwargs):
 
-        
 
         return render(request, self.template_name, {'service_events': service_event_options()})
-
-                 
-   
-        
-
 
 
 class PastorApprovals(LoginRequiredMixin, View):
     def dispatch(self, request, *args, **kwargs):
         user = self.request.user
         if user.is_authenticated:
-          
+
             if user.type not in ['PTR']:
                 return redirect(Usertype[user.type])
-           
+
         return super().dispatch(request, *args, **kwargs)
-    
+
 
     def get(self, request, *args, **kwargs):
         """API endpoint to get list of cashiers as JSON"""
@@ -1968,17 +1866,17 @@ class PastorApprovals(LoginRequiredMixin, View):
             id = kwargs.get('id')
             if id:
                  all_cashiers = Cashier.objects.select_related(
-                    'start_location', 
-                    'campus', 
-                    'vehicle', 
+                    'start_location',
+                    'campus',
+                    'vehicle',
                     'approved_by',
                     'leader'
                 ).prefetch_related('images', 'leader').filter(campus__id=id)
             else:
                 all_cashiers = Cashier.objects.select_related(
-                    'start_location', 
-                    'campus', 
-                    'vehicle', 
+                    'start_location',
+                    'campus',
+                    'vehicle',
                     'approved_by',
                     'leader'
                 ).prefetch_related('images', 'leader').all()
@@ -1986,16 +1884,16 @@ class PastorApprovals(LoginRequiredMixin, View):
             all_cashiers = filter_by_service_type(all_cashiers.select_related('service_schedule', 'event'), request)
 
             pending_cashiers = all_cashiers.filter(approved_by__isnull=True, rejected=False).order_by('-time_arrived')
-            
+
 
             cashiers_data = []
             for row_num, cashier in enumerate(pending_cashiers, start=1):
                 # Get all images for this cashier
                 images = cashier.images.all()
                 image_urls = [img.image.url for img in images] if images.exists() else []
-        
+
                 cargo_items = CargoDetails.objects.filter(cashier=cashier,cargo__leader=cashier.leader)
-                
+
                 users_list = [
                     {
                         'id': item.cargo.attendee.id,
@@ -2004,11 +1902,11 @@ class PastorApprovals(LoginRequiredMixin, View):
                         'middle_name':item.cargo.attendee.middle_name,
                         'last_name': item.cargo.attendee.last_name,
                         'full_name': f"{item.cargo.attendee.first_name} {item.cargo.attendee.middle_name} {item.cargo.attendee.last_name}"
-                    } 
+                    }
                     for item in cargo_items
                 ]
 
-                
+
                 # Format time_arrived to match server timezone
                 time_arrived_str = None
                 if cashier.time_arrived:
@@ -2018,7 +1916,7 @@ class PastorApprovals(LoginRequiredMixin, View):
                         time_arrived_str = local_time.strftime('%Y-%m-%d %H:%M:%S')
                     else:
                         time_arrived_str = cashier.time_arrived.strftime('%Y-%m-%d %H:%M:%S')
-                
+
                 cashiers_data.append({
                     'id': cashier.id,
                     'row_num':row_num,
@@ -2047,7 +1945,7 @@ class PastorApprovals(LoginRequiredMixin, View):
             total_count = all_cashiers.count()
             approved_count = all_cashiers.filter(approved_by__isnull=False).count()
             pending_count = pending_cashiers.count()
-            
+
             response_data = {
                 'cashiers': cashiers_data,
                 'stats': {
@@ -2056,9 +1954,9 @@ class PastorApprovals(LoginRequiredMixin, View):
                     'pending': pending_count
                 }
             }
-            
+
             return JsonResponse(response_data)
-            
+
         except Exception:
             # Full traceback goes to the server log, not to the browser
             logger.exception('PastorApprovals list failed')
@@ -2071,7 +1969,6 @@ def generate_voucher(length=7):
 
     chars = f"{alpha_caps.lower()}123456789"
 
-    
 
     # Try up to 10 times, then fail gracefully
 
@@ -2083,10 +1980,8 @@ def generate_voucher(length=7):
 
             return code
 
-            
 
     raise Exception("Could not generate a unique voucher code after 10 attempts.")
-
 
 
 @login_required
@@ -2101,7 +1996,6 @@ def approve_cashier(request, cashier_id):
     try:
 
 
-
         try:
 
             cashier = Cashier.objects.get(pk=cashier_id, rejected=False)
@@ -2109,7 +2003,6 @@ def approve_cashier(request, cashier_id):
         except Cashier.DoesNotExist:
 
             return JsonResponse({'status':'error', 'message':'Data not found'})
-
 
 
         if cashier.approved_by:
@@ -2120,16 +2013,13 @@ def approve_cashier(request, cashier_id):
 
             }, status=400)
 
-        
 
         code = generate_voucher(7)
 
-    
 
         voucher_data = Voucher(voucher_code=code,cashier=cashier)
 
         voucher_data.save()
-
 
 
         cashier.approved_by = request.user
@@ -2151,7 +2041,6 @@ def approve_cashier(request, cashier_id):
         })
 
 
-
         return JsonResponse({
 
             'success': True,
@@ -2162,7 +2051,6 @@ def approve_cashier(request, cashier_id):
 
         })
 
-        
 
     except Exception as e:
 
@@ -2188,7 +2076,7 @@ def cashier_attendees(request, cashier_id):
 
         # Get all attendees for this cashier
         attendees = cashier.users.all()
-        
+
         attendees_data = []
         for attendee in attendees:
             attendees_data.append({
@@ -2197,22 +2085,17 @@ def cashier_attendees(request, cashier_id):
                 'email': attendee.email if hasattr(attendee, 'email') else None,
                 'phone': attendee.phone if hasattr(attendee, 'phone') else None,
             })
-        
+
         return JsonResponse({
             'attendees': attendees_data
         })
-        
+
     except Exception as e:
         import traceback
-      
+
         return JsonResponse({
             'error': str(e)
         }, status=500)
-    
-
-
-
-
 
 
 class ReportsView(LoginRequiredMixin, TemplateView):
@@ -2418,10 +2301,6 @@ class ReportsView(LoginRequiredMixin, TemplateView):
             ws.add_table(tab)
             wb.save(response)
             return response
-        
-    
-     
-
 
 
 class AccountApproval(LoginRequiredMixin,TemplateView):
@@ -2431,18 +2310,13 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
     template_name = 'Pastor/account_approvals.html'
 
 
-
-
-
     def dispatch(self, request, *args, **kwargs):
 
         user = self.request.user
 
-      
 
         if user.is_authenticated:
 
-          
 
             if user.type not in ['PTR']:
 
@@ -2451,25 +2325,18 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
         return super().dispatch(request, *args, **kwargs)
 
 
-
     def get(self, request, id=None, *args, **kwargs):
 
-        
 
         form = ReportFilterForm()
 
-       
 
         return render(request, self.template_name, {'form':form})
-
-    
-
 
 
     def post(self, request, *args, **kwargs):
 
         form = ReportFilterForm(request.POST)
-
 
 
         if form.is_valid():
@@ -2481,17 +2348,14 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
             user = self.request.user
 
 
-
             start_date_format = start_date.strftime('%B %d, %Y')
 
             end_date_format = end_date.strftime('%B %d, %Y')
 
             response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
-          
 
             response['Content-Disposition'] = f'attachment; filename="Leader Account Report {start_date_format} - {end_date_format}.xlsx"'
-
 
 
             account_data = UserType.objects.filter(Q(date_approved__gte=start_date) & Q(date_approved__lte=end_date),is_active_leader=True, date_approved__isnull=False).order_by('-date_approved')
@@ -2503,11 +2367,9 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
             ws.title = 'Accounts'
 
 
-
             headers = ['Go Group ID', 'First Name','Last Name', 'Email', 'Date Approved']
 
             ws.append(headers)
-
 
 
             for account in account_data:
@@ -2520,15 +2382,12 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
 
                         account.last_name,
 
-                        account.email, 
+                        account.email,
 
                         account.date_approved.strftime('%B %d, %Y'),
 
                     ])
 
-             
-
-                
 
             tab = Table(displayName="ProjectTable", ref=f"A1:{openpyxl.utils.get_column_letter(ws.max_column)}{ws.max_row}")
 
@@ -2536,7 +2395,6 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
 
                            showLastColumn=False, showRowStripes=True, showColumnStripes=False)
 
-            
 
             tab.tableStyleInfo = style
 
@@ -2546,10 +2404,6 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
 
             return response
 
-
-
-
-   
 
 @login_required
 
@@ -2568,19 +2422,9 @@ def leaders_api_list(request):
         pending_leaders = UserType.objects.filter(type='LE',is_active_leader=False,is_active=True)
 
 
-
-
-
-    
-
         leaders_data = []
 
         for leader in pending_leaders:
-
-          
-
-  
-
 
 
             leaders_data.append({
@@ -2597,7 +2441,6 @@ def leaders_api_list(request):
 
             })
 
-        
 
         counts = UserType.objects.filter(type='LE').aggregate(
 
@@ -2608,14 +2451,12 @@ def leaders_api_list(request):
         total=Count('id', filter=Q(is_active_leader=False) or Q(is_active_leader=True)))
 
 
-
         approved_count = counts['approved']
 
         pending_count = counts['pending']
 
         total_count = counts['total']
 
-        
 
         response_data = {
 
@@ -2633,11 +2474,9 @@ def leaders_api_list(request):
 
         }
 
-        
 
         return JsonResponse(response_data)
 
-        
 
     except Exception:
 
@@ -2659,13 +2498,13 @@ def approve_leader(request, leader_id):
         leader_account.is_active_leader = True
         leader_account.date_approved = timezone.now()
         leader_account.save()
-        
+
         return JsonResponse({
             'success': True,
             'approved_by': str(request.user),
             'message': 'Cashier entry approved successfully.'
         })
-        
+
     except UserType.DoesNotExist:
         return JsonResponse({'error': 'Leader account not found.'}, status=404)
     except Exception as e:
@@ -2690,7 +2529,7 @@ def reject_leader(request, id):
         return JsonResponse({'success': False, 'message': 'Record not found'}, status=404)
     except Exception as e:
         return JsonResponse({'success': False, 'message': str(e)}, status=500)
-    
+
 
 @login_required
 def getcampuses(request):

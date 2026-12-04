@@ -49,20 +49,9 @@ def city_is(area):
     return Q(name__iexact=area) | Q(name__istartswith=f'{area} (')
 
 
-
-
-
-
-
-
-
-
-
-
 class MultipleFileInput(forms.ClearableFileInput):
 
     allow_multiple_selected = True
-
 
 
 class CashierEntryForm(forms.ModelForm):
@@ -100,7 +89,6 @@ class CashierEntryForm(forms.ModelForm):
     )
 
 
-
     subsidy_type = forms.ModelChoiceField(
         required=True,
         empty_label='Select Subsidy type',
@@ -128,13 +116,12 @@ class CashierEntryForm(forms.ModelForm):
     )
 
 
-
     # Field 3: "Dummy" field to handle the UI for photos
 
     # Using CharField with required=False prevents "No file submitted" errors
 
     photos = forms.CharField(
-        required=False, 
+        required=False,
         label="Upload Receipts/Photos*",
         widget=MultipleFileInput(attrs={
             'class': 'form-control',
@@ -145,7 +132,6 @@ class CashierEntryForm(forms.ModelForm):
             'data-action': 'change->trip-form#previewImages'
         })
     )
-
 
 
     class Meta:
@@ -176,14 +162,7 @@ class CashierEntryForm(forms.ModelForm):
             self.fields['service_schedule'].queryset = schedules_for_campus(campus_id)
 
 
-
-
-
-
-
-
-class PassengerForm(forms.Form):  
-
+class PassengerForm(forms.Form):
 
 
     cop_id = forms.IntegerField(
@@ -215,7 +194,6 @@ class PassengerForm(forms.Form):
         'max_value': 'COP ID cannot exceed 6 digits.',
 
     })
-
 
 
     first_name = forms.CharField(
@@ -270,13 +248,13 @@ class PassengerForm(forms.Form):
 
 
     mobile = forms.CharField(
-        
+
         max_length=20,
 
         required=False,
 
         widget=forms.TextInput(attrs={
-            
+
             'class': 'form-control',
 
             'placeholder': '09171234567',
@@ -311,7 +289,6 @@ class PassengerForm(forms.Form):
 
         cop_id = self.cleaned_data.get('cop_id')
 
-        
 
         # Only check if a value was actually entered
 
@@ -329,9 +306,6 @@ class PassengerForm(forms.Form):
 
         return cop_id
 
-    
-
-
 
 class ReportFilterForm(forms.Form):
 
@@ -339,18 +313,11 @@ class ReportFilterForm(forms.Form):
 
     week_choices = []
 
-    
 
     #month = forms.ChoiceField(choices=month_choices, widget=forms.Select(attrs={'data-cashier-table-target':'month','data-action':'change->cashier-table#getWeekandMonth'}))
 
 
-
     week = forms.ChoiceField(choices=week_choices, widget=forms.Select(attrs={'data-cashier-table-target':'week','data-action':'change->cashier-table#getWeekandMonth'}))
-
-    
-
-   
-
 
 
     def __init__(self, *args, **kwargs):
@@ -358,11 +325,7 @@ class ReportFilterForm(forms.Form):
         super().__init__(*args, **kwargs)
 
 
-
        # months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-
-
 
 
         #self.month_choices = []
@@ -372,9 +335,7 @@ class ReportFilterForm(forms.Form):
            # self.month_choices.append([month, month])
 
 
-
         #self.fields['month'].choices = self.month_choices
-
 
 
         self.week_choices = []
@@ -386,15 +347,11 @@ class ReportFilterForm(forms.Form):
         self.fields['week'].choices = self.week_choices
 
 
-
 class ReportDateRangeFilterForm(forms.Form):
 
     start_date = forms.DateField(label='Start Date', widget=forms.DateInput(attrs={'type':'date', 'class':'form-control'}))
 
     end_date = forms.DateField(label='End Date', widget=forms.DateInput(attrs={'type':'date', 'class':'form-control'}))
-
-
-
 
 
     def clean(self):
@@ -404,7 +361,6 @@ class ReportDateRangeFilterForm(forms.Form):
         start_date = cleaned_data.get('start_date')
 
         end_date = cleaned_data.get('end_date')
-
 
 
         if start_date and end_date:
@@ -418,11 +374,7 @@ class ReportDateRangeFilterForm(forms.Form):
             raise forms.ValidationError('Please enter start date and end date')
 
 
-
-
-
         return cleaned_data
-
 
 
 # Emmanuel Callado 2026-10-30: Public form on the Go Group invite link (no login). It saves a pending InviteClaim,

@@ -15,6 +15,4 @@ Usertype = {
     'MGMT':'/ops-reports/',
 
 }
-
-
-
+

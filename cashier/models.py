@@ -9,8 +9,6 @@ from django.utils import timezone
 import uuid
 
 
-
-
 class Vehicle(models.Model):
 
     """Vehicle model for different types of vehicles"""
@@ -19,26 +17,15 @@ class Vehicle(models.Model):
 
     peso_price = models.DecimalField(max_digits=10, decimal_places=2)
 
-    
 
     class Meta:
 
         db_table = 'vehicle'
 
-    
 
     def __str__(self):
 
         return self.name
-
-
-
-
-
-
-
-
-
 
 
 class Campus(models.Model):
@@ -47,7 +34,6 @@ class Campus(models.Model):
 
     name = models.CharField(max_length=255, unique=True)
 
-    
 
     class Meta:
 
@@ -55,18 +41,16 @@ class Campus(models.Model):
 
         verbose_name_plural = 'Campuses'
 
-    
 
     def __str__(self):
 
         return self.name
 
 
-
 class Event(models.Model):
     name = models.CharField(max_length=200)
     description = models.TextField(max_length=200, null=True, blank=True) # FIX 10/19/2026: Updated the field type for description from Char to Texts
-    start_date = models.DateField(null=True, blank=True) 
+    start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     # 20261023: No campus = every campus. Trips to the campus between Start Date and End Date
     # (or on Start Date only if there's no End Date) are tagged with this Event.
@@ -89,11 +73,10 @@ class Event(models.Model):
 
 #   def __str__(self):
 #           return f'{self.campus__name} - {self.event__name}'
-   
+
 class Attendees(models.Model):
 
     """User model for passengers and leaders"""
-
 
 
     first_name = models.CharField(max_length=250)
@@ -127,33 +110,21 @@ class Attendees(models.Model):
     )
 
 
-
-     
-
     class Meta:
 
         db_table = 'user'
 
-    
 
     def __str__(self):
 
         return f"{self.first_name}  {self.middle_name} {self.last_name}"
 
-    
 
     @property
 
     def full_name(self):
 
         return f"{self.first_name}  {self.middle_name} {self.last_name}"
-
-    
-
-
-
-   
-
 
 
 class City(models.Model):
@@ -166,15 +137,9 @@ class City(models.Model):
         verbose_name_plural = 'Cities'
 
 
-
-
-
-
-
 class SubsidyType(models.Model):
 
     name = models.CharField(max_length=200)
-
 
 
     def __str__(self):
@@ -210,7 +175,6 @@ class ServiceSchedule(models.Model):
     days = models.CharField(max_length=50, choices=DAY_CHOICES)
 
 
-
     def __str__(self):
 
         # This mirrors the view logic for consistency
@@ -221,19 +185,11 @@ class ServiceSchedule(models.Model):
         return f"{campus_name} | {self.get_days_display()} | {formatted_time}"
 
 
-
-
-
-
-
 class LeadersAttendees(models.Model):
 
     attendee = models.ForeignKey(Attendees, on_delete=models.CASCADE, related_name='leaders_attendees')
 
     leader = models.ForeignKey(UserType, on_delete=models.CASCADE, related_name='leader')
-
-
-
 
 
 # Emmanuel Callado 2026-10-30: Go Group invite link. Each leader gets one reusable link. The UUID is made
@@ -308,8 +264,6 @@ class InviteClaim(models.Model):
         return f'{self.full_name} ({self.status})'
 
 
-
-
 class Cashier(models.Model):
 
     leader = models.ForeignKey(UserType, on_delete=models.CASCADE, related_name='led_cashier_entries')
@@ -371,8 +325,6 @@ class Cashier(models.Model):
         return f"{self.leader.first_name} {self.leader.last_name} - {self.date}"
 
 
-
-
 class Voucher(models.Model):
 
     cashier = models.ForeignKey(Cashier, on_delete=models.CASCADE)
@@ -388,8 +340,6 @@ class Voucher(models.Model):
     voucher_code = models.CharField(max_length=150, validators=[voucher_regex], null=False)
 
 
-
-
 class CargoDetails(models.Model):
     cashier = models.ForeignKey(Cashier, on_delete=models.CASCADE, related_name='cargo_cashier')
     cargo = models.ForeignKey(LeadersAttendees, on_delete=models.CASCADE, related_name='cargo_leaders_attendees')
@@ -402,9 +352,9 @@ class CashierImage(models.Model):
 
     cashier = models.ForeignKey(
 
-        Cashier, 
+        Cashier,
 
-        on_delete=models.CASCADE, 
+        on_delete=models.CASCADE,
 
         related_name='images'
 
@@ -416,13 +366,9 @@ class CashierImage(models.Model):
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
 
-
     def __str__(self):
 
         return f"Image for {self.cashier.id}"
-
-
-
 
 
 class Matrix(models.Model):
@@ -435,13 +381,11 @@ class Matrix(models.Model):
 
         return f'{self.campus} {self.vehicle} | {self.peso_price}'
 
-    
 
     class Meta:
         db_table = 'Matrix'
         verbose_name ='Matrix'
         verbose_name_plural = 'Matrix Fare'
-
 
 
 class RemarksList(models.Model):
@@ -453,7 +397,7 @@ class RemarksList(models.Model):
 
     def __str__(self):
         return f'{self.user} {self.description}'
-    
+
     class Meta:
             db_table = 'remarks_list'
             verbose_name ='Remarks List'
@@ -470,7 +414,6 @@ class CashierUsers(models.Model):
 
     ]
 
-    
 
     cashier = models.ForeignKey(
 
@@ -502,7 +445,6 @@ class CashierUsers(models.Model):
 
     )
 
-    
 
     class Meta:
 
@@ -514,7 +456,6 @@ class CashierUsers(models.Model):
 
         verbose_name_plural = 'Cashier Users'
 
-    
 
     def __str__(self):
 

@@ -124,8 +124,6 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 
 
-
-
 LOGIN_URL = 'login-cargo'
 LOGOUT_REDIRECT_URL = 'login-cargo'
 # Static files (CSS, JavaScript, Images)
@@ -137,19 +135,15 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / "static",]
 
 
-
 MEDIA_URL = '/media/'
 
 MEDIA_ROOT = BASE_DIR / 'media'
 
 
-
 # settings.py
 
 
-
 LANGUAGE_CODE = 'en-us'
-
 
 
 # Set this to Manila
@@ -157,9 +151,7 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Manila'
 
 
-
 USE_I18N = True
-
 
 
 # USE_TZ must be True for Django to handle daylight savings/offsets properly

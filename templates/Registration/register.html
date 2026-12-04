@@ -34,8 +34,6 @@
 
         }
 
-
-
         /* Form Container */
 
         .registration-container {
@@ -56,8 +54,6 @@
 
         }
 
-
-
         /* Logo Styling */
 
         .logo-container {
@@ -66,8 +62,6 @@
 
         }
 
-
-
         .logo-container img {
 
             max-width: 120px; /* Adjust size as needed */
@@ -75,8 +69,6 @@
             height: auto;
 
         }
-
-
 
         h2 {
 
@@ -88,8 +80,6 @@
 
         }
 
-
-
         /* Input Group Styling */
 
         .input-group {
@@ -99,8 +89,6 @@
             margin-bottom: 20px;
 
         }
-
-
 
         .input-group label {
 
@@ -113,8 +101,6 @@
             color: #666;
 
         }
-
-
 
         .input-group input {
 
@@ -133,8 +119,6 @@
             transition: border-color 0.3s ease;
 
         }
-
-
 
         .input-group input:focus {
 
@@ -164,8 +148,6 @@
 
         }
 
-
-
         .password-toggle {
 
             position: absolute;
@@ -183,8 +165,6 @@
             transition: color 0.3s ease;
 
         }
-
-
 
         .password-toggle:hover {
 
@@ -216,15 +196,11 @@
 
         }
 
-
-
         .submit-btn:hover {
 
             background-color: #357ABD;
 
         }
-
-
 
         /* Footer Text */
 
@@ -238,8 +214,6 @@
 
         }
 
-
-
         .footer-text a {
 
             color: #4A90E2;
@@ -247,8 +221,6 @@
             text-decoration: none;
 
         }
-
-
 
         .footer-text a:hover {
 
@@ -258,8 +230,6 @@
 
     </style>
 
-
-
     <link rel="stylesheet" href="{% static 'bs/css/bootstrap.min.css' %}">
 
     <link rel="stylesheet" href="{% static 'css/toast.css' %}">
@@ -267,8 +237,6 @@
 </head>
 
 <body>
-
-
 
 <div class="registration-container" data-controller="register">
 
@@ -284,11 +252,7 @@
 
     </div>
 
-
-
     <h2>Create an Account</h2>
-
-
 
     <form method="POST" data-action="submit->register#registerLeader">
 
@@ -302,8 +266,6 @@
 
             <div data-register-target="gogroupidErrors">
 
-
-
             </div>
 
         </div>
@@ -316,13 +278,9 @@
 
              <div data-register-target="emailErrors">
 
-
-
             </div>
 
         </div>
-
-
 
         <div class="input-group">
 
@@ -332,13 +290,9 @@
 
             <div data-register-target="firstnameErrors">
 
-
-
             </div>
 
         </div>
-
-
 
         <div class="input-group"  >
 
@@ -348,13 +302,9 @@
 
             <div data-register-target="lastnameErrors">
 
-
-
             </div>
 
         </div>
-
-
 
         <div class="input-group">
 
@@ -370,13 +320,9 @@
 
             <div data-register-target="password1Errors">
 
-
-
             </div>
 
         </div>
-
-
 
         <div class="input-group">
 
@@ -392,19 +338,13 @@
 
             <div data-register-target="password2Errors">
 
-
-
             </div>
 
         </div>
 
-
-
         <button class="btn btn-success" type="submit" class="submit-btn">Register</button>
 
     </form>
-
-
 
     <div class="footer-text">
 
@@ -412,9 +352,7 @@
 
     </div>
 
-    
-
-    <div 
+    <div
 
       data-register-target="container"
 
@@ -450,8 +388,6 @@
 
     const password1 = document.querySelector('input[name="password1"]');
 
-
-
     togglePassword1.addEventListener('click', function () {
 
         // Toggle the type attribute
@@ -459,8 +395,6 @@
         const type = password1.getAttribute('type') === 'password' ? 'text' : 'password';
 
         password1.setAttribute('type', type);
-
-        
 
         // Toggle the eye icon
 
@@ -470,15 +404,11 @@
 
     });
 
-
-
     // Toggle Password Visibility for Password2
 
     const togglePassword2 = document.getElementById('togglePassword2');
 
     const password2 = document.querySelector('input[name="password2"]');
-
-
 
     togglePassword2.addEventListener('click', function () {
 
@@ -487,8 +417,6 @@
         const type = password2.getAttribute('type') === 'password' ? 'text' : 'password';
 
         password2.setAttribute('type', type);
-
-        
 
         // Toggle the eye icon
 

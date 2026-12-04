@@ -1,7 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
 
-
 {% block title %}COP Cargo{% endblock%}
 {% block styles %}
 <link rel="stylesheet" href="{% static 'css/cargo_form.css' %}">
@@ -133,9 +132,6 @@
         </form>
     </div>
 
-
-
-  
     <div class="modal fade" id="passengerModal" tabindex="-1" data-controller="passenger-form">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content border-0 shadow-lg rounded-4">
@@ -181,10 +177,10 @@
 
                             <div class="mb-3">
                                 <label class="form-label" for="id_cop_id">Authorized ID (COP ID)</label>
-                                <input type="number" 
-                                    class="form-control" 
-                                    name="cop_id" 
-                                    id="id_cop_id" 
+                                <input type="number"
+                                    class="form-control"
+                                    name="cop_id"
+                                    id="id_cop_id"
                                     min="100000"
                                     max="999999"
                                     placeholder="COP ID (6-digit)"
@@ -234,7 +230,7 @@
             show(message, type = "success") {
                 const alert = document.createElement('div');
                 const typeClass = type === 'error' || type === 'danger' ? 'danger' : 'emerald';
-                
+
                 let icon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="me-2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>`;
                 if (typeClass === 'danger') {
                     icon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="me-2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`;
@@ -243,7 +239,7 @@
                 alert.className = `alert-custom alert-${typeClass} animate-slide-in d-flex align-items-center justify-content-between p-3 mb-2 shadow-sm rounded-3`;
                 alert.style.backgroundColor = typeClass === 'emerald' ? '#ecfdf5' : '#fef2f2';
                 alert.style.borderLeft = `4px solid ${typeClass === 'emerald' ? '#059669' : '#dc2626'}`;
-                
+
                 alert.innerHTML = `
                     <div class="d-flex align-items-center">
                         ${icon}
@@ -251,7 +247,7 @@
                     </div>
                     <button type="button" class="btn-close" style="font-size: 0.6rem" data-action="click->notification#close"></button>
                 `;
-                
+
                 this.element.appendChild(alert);
                 setTimeout(() => this.removeAlert(alert), 5000);
             }
@@ -269,7 +265,6 @@
             }
         });
 
-      
         Stimulus.register("trip-form", class extends Controller {
             static targets = ["submitBtn", "manifestInput"];
 
@@ -278,7 +273,7 @@
                 this.matrixPrices = matrixDataElem ? JSON.parse(matrixDataElem.textContent) : [];
                 this.selectedFiles = [];
                 this.element.addEventListener('input', () => this.updateSubmitButton());
-                
+
                 this.toggleScheduleField();
                 this.updateSubmitButton();
             }
@@ -323,24 +318,22 @@
                     this.updateSubmitButton();
                 }
 
-                
-
             }
 
     async handleSubmit(event) {
     event.preventDefault();
-    
+
     const form = event.target;
     const formData = new FormData(form);
-    
+
     // Remove the original photos field
     formData.delete('photos');
-    
+
     // Add only the selected files that haven't been deleted
     this.selectedFiles.forEach((file, index) => {
         formData.append('photos', file);
     });
-    
+
     const notify = this.application.getControllerForElementAndIdentifier(
         document.getElementById('notification-container'), "notification"
     );
@@ -360,11 +353,11 @@
 
         if (response.ok) {
             notify?.show(data.message, "success");
-            
+
             setTimeout(() => {
                 window.location.href = "{% url 'cashier_entry' %}";
             }, 2000);
-            
+
         } else {
             notify?.show(data.message || "Error saving entry", "danger");
             this.submitBtnTarget.disabled = false;
@@ -393,8 +386,6 @@
                 if (schedule) schedule.disabled = !campus;
             }
 
-          
-
             handlePhotoPreview(event) {
                 const files = Array.from(event.target.files);
 
@@ -418,12 +409,12 @@
 
                 this.selectedFiles.forEach((file, index) => {
                     const reader = new FileReader();
-                    
+
                     reader.onload = (e) => {
                         const listItem = document.createElement('div');
                         listItem.className = 'photo-list-item';
                         listItem.dataset.fileIndex = index;
-                        
+
                         listItem.innerHTML = `
                             <div class="d-flex align-items-center gap-3">
                                 <img src="${e.target.result}" class="photo-preview-sm shadow-sm">
@@ -440,10 +431,10 @@
                                 </svg>
                             </button>
                         `;
-                        
+
                         previewContainer.appendChild(listItem);
                     };
-                    
+
                     reader.readAsDataURL(file);
                 });
 
@@ -452,13 +443,13 @@
 
             deletePhoto(event) {
                 const index = parseInt(event.currentTarget.dataset.index);
-                
+
                 // Remove file from selectedFiles array
                 this.selectedFiles.splice(index, 1);
-                
+
                 // Re-render previews
                 this.renderPhotoPreviews();
-                
+
                 const notify = this.application.getControllerForElementAndIdentifier(document.getElementById('notification-container'), "notification");
                 notify?.show("Photo removed", "danger");
             }
@@ -497,12 +488,12 @@
 
                 this.updatePriceDisplay();
 
-                const isValid = 
-                    passengerCount > 0 && 
-                    startLocation !== "" && 
-                    campus !== "" && 
-                    schedule !== "" && 
-                    plateNum !== "" && 
+                const isValid =
+                    passengerCount > 0 &&
+                    startLocation !== "" &&
+                    campus !== "" &&
+                    schedule !== "" &&
+                    plateNum !== "" &&
                     subsidyType !== "" &&
                     vehicleId !== "" &&
                     hasPhotos;
@@ -511,7 +502,6 @@
                 this.syncManifestData();
             }
 
-           
             syncManifestData() {
                 const passengers = [];
                 document.querySelectorAll('.passenger-card').forEach(card => {
@@ -545,24 +535,24 @@ Stimulus.register("passengers", class extends Controller {
     // Check if passenger already exists
     passengerExists(copId, firstName, lastName) {
         const existingCards = document.querySelectorAll('.passenger-card');
-        
+
         for (const card of existingCards) {
             const existingCopId = card.dataset.copId;
             const existingFirstName = card.dataset.firstName;
             const existingLastName = card.dataset.lastName;
-            
+
             // Check by COP ID if both have it
             if (copId && existingCopId && copId === existingCopId) {
                 return true;
             }
-            
+
             // Check by name match (case-insensitive)
-            if (firstName.toLowerCase() === existingFirstName.toLowerCase() && 
+            if (firstName.toLowerCase() === existingFirstName.toLowerCase() &&
                 lastName.toLowerCase() === existingLastName.toLowerCase()) {
                 return true;
             }
         }
-        
+
         return false;
     }
 
@@ -583,7 +573,7 @@ Stimulus.register("passengers", class extends Controller {
         const count = document.querySelectorAll('.passenger-card').length + 1;
         const card = document.createElement('div');
         card.className = 'passenger-card d-flex align-items-center justify-content-between p-3 mb-2 animate-slide-in';
-        
+
         card.dataset.firstName = first;
         card.dataset.middleName = middle;
         card.dataset.lastName = last;
@@ -600,7 +590,7 @@ Stimulus.register("passengers", class extends Controller {
             <button type="button" class="btn btn-link text-danger p-0" data-action="click->passengers#remove">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>
             </button>`;
-        
+
         list.appendChild(card);
         this.updateUI();
         return true; // Return true to indicate success
@@ -609,7 +599,7 @@ Stimulus.register("passengers", class extends Controller {
     remove(event) {
         event.currentTarget.closest('.passenger-card').remove();
         this.updateUI();
-        
+
         const notify = this.application.getControllerForElementAndIdentifier(document.getElementById('notification-container'), "notification");
         notify?.show("Passenger removed", "danger");
     }
@@ -619,13 +609,11 @@ Stimulus.register("passengers", class extends Controller {
         if (this.hasCountTarget) {
             this.countTarget.textContent = `${count} Person${count !== 1 ? 's' : ''}`;
         }
-        
+
         const tripCtrl = this.application.getControllerForElementAndIdentifier(document.querySelector('[data-controller="trip-form"]'), "trip-form");
         tripCtrl?.updateSubmitButton();
     }
 });
-
-
 
 // --- Passenger Modal Form Controller (UPDATED) ---
 Stimulus.register("passenger-form", class extends Controller {
@@ -738,7 +726,7 @@ Stimulus.register("passenger-form", class extends Controller {
                     attendee.last_name,
                     attendee.cop_id ? attendee.cop_id.toString() : ""
                 );
-                
+
                 if (success) {
                     addedCount++;
                 } else {
@@ -761,13 +749,12 @@ Stimulus.register("passenger-form", class extends Controller {
             notify?.show(`${addedCount} passenger${addedCount !== 1 ? 's' : ''} added${skippedCount > 0 ? `, ${skippedCount} skipped (duplicates)` : ''}`, "success");
         }
     }
-    
 
     submitManual() {
         const firstInput = this.element.querySelector('[name*="first_name"]');
         const middleInput = this.element.querySelector('[name*="middle_name"]');
         const lastInput = this.element.querySelector('[name*="last_name"]');
-        const copIdInput = this.element.querySelector('#id_cop_id'); 
+        const copIdInput = this.element.querySelector('#id_cop_id');
 
         const first = firstInput?.value.trim();
         const middle = middleInput?.value.trim();
@@ -791,13 +778,13 @@ Stimulus.register("passenger-form", class extends Controller {
         const passengersCtrl = this.application.getControllerForElementAndIdentifier(
             document.querySelector('[data-controller="passengers"]'), "passengers"
         );
-        
+
         const success = passengersCtrl.renderPassengerCard(first, middle, last, displayCopId);
-        
+
         if (success) {
             const modalInstance = bootstrap.Modal.getInstance(document.getElementById('passengerModal'));
             if (modalInstance) modalInstance.hide();
-            
+
             [firstInput, middleInput, lastInput, copIdInput].forEach(input => {
                 if (input) input.value = '';
             });
@@ -809,7 +796,7 @@ Stimulus.register("passenger-form", class extends Controller {
 
     showTab(event) {
         const targetTab = event.currentTarget.dataset.tab;
-        
+
         document.querySelectorAll('.tab-pill').forEach(pill => pill.classList.remove('active'));
         event.currentTarget.classList.add('active');
 
@@ -922,7 +909,6 @@ Stimulus.register("passenger-form", class extends Controller {
                     document.querySelector('[data-controller="passengers"]'), "passengers"
                 );
 
-          
                 this.selectedAttendees.forEach(attendeeId => {
                     const attendee = this.attendeesData.find(a => a.id == attendeeId);
                     if (attendee) {
@@ -952,7 +938,7 @@ Stimulus.register("passenger-form", class extends Controller {
                 const firstInput = this.element.querySelector('[name*="first_name"]');
                 const middleInput = this.element.querySelector('[name*="middle_name"]');
                 const lastInput = this.element.querySelector('[name*="last_name"]');
-                const copIdInput = this.element.querySelector('#id_cop_id'); 
+                const copIdInput = this.element.querySelector('#id_cop_id');
 
                 const first = firstInput?.value.trim();
                 const middle = middleInput?.value.trim();
@@ -978,10 +964,10 @@ Stimulus.register("passenger-form", class extends Controller {
                     document.querySelector('[data-controller="passengers"]'), "passengers"
                 );
                 passengersCtrl.renderPassengerCard(first, middle, last, displayCopId);
-                
+
                 const modalInstance = bootstrap.Modal.getInstance(document.getElementById('passengerModal'));
                 if (modalInstance) modalInstance.hide();
-                
+
                 [firstInput, middleInput, lastInput, copIdInput].forEach(input => {
                     if (input) input.value = '';
                 });
@@ -991,7 +977,7 @@ Stimulus.register("passenger-form", class extends Controller {
 
             showTab(event) {
                 const targetTab = event.currentTarget.dataset.tab;
-                
+
                 document.querySelectorAll('.tab-pill').forEach(pill => pill.classList.remove('active'));
                 event.currentTarget.classList.add('active');
 

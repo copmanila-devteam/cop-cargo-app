@@ -22,7 +22,6 @@
                 <p class="mt-2 text-muted small">Fetching records...</p>
             </div>
 
-
             <table id="cashierTable" class="table table-hover w-100" style="display:none;">
                 <thead>
                     <tr>
@@ -110,7 +109,7 @@
 
         class CashierTableController extends Controller {
             static targets = ["tbody", "pendingCount", "approvedCount","btnaccountapprovals"];
-            
+
             connect() {
                 this.dataTable = null;
                 this.loadCashiers();
@@ -127,10 +126,10 @@
                 try {
                     const response = await fetch('/leaders/api/list/');
                     const data = await response.json();
-                    
+
                     if (response.ok) {
-                        window.allCashierData = data.leaders; 
-                        
+                        window.allCashierData = data.leaders;
+
                         this.pendingCountTarget.textContent = data.stats.pending;
                         this.approvedCountTarget.textContent = data.stats.approved;
                         this.renderTable(data.leaders);
@@ -143,8 +142,6 @@
                     alert("Network error. Please check your connection.");
                 }
             }
-
-
 
             renderTable(leaders) {
                 if (this.dataTable) { this.dataTable.destroy(); }
@@ -171,8 +168,8 @@
                     </tr>
                 `).join('');
 
-                this.dataTable = $('#cashierTable').DataTable({ 
-                    order: [[0, 'desc']], 
+                this.dataTable = $('#cashierTable').DataTable({
+                    order: [[0, 'desc']],
                     pageLength: 10,
                     responsive: true,
                     language: {
@@ -208,7 +205,7 @@
         // Parse as local time to avoid timezone conversion
         function formatDateTime(datetimeString) {
             if (!datetimeString) return 'N/A';
-            
+
             // Parse the datetime string as local time (not UTC)
             // Format: "2026-01-14 15:58:46"
             const parts = datetimeString.split(/[- :]/);
@@ -218,10 +215,10 @@
             const hour = parseInt(parts[3]);
             const minute = parseInt(parts[4]);
             const second = parseInt(parts[5]);
-            
+
             // Create date object using local time
             const date = new Date(year, month, day, hour, minute, second);
-            
+
             const dateOptions = { year: 'numeric', month: 'long', day: 'numeric' };
             const timeOptions = { hour: 'numeric', minute: '2-digit', hour12: true };
             const datePart = date.toLocaleDateString('en-US', dateOptions);
@@ -231,7 +228,7 @@
 
         function showDetails(id) {
             const targetId = Number(id);
-            
+
             if (!window.allCashierData) {
                 console.error("Data storage 'window.allCashierData' is empty.");
                 alert("Data is still loading, please try again in a second.");
@@ -249,7 +246,7 @@
             const modalElement = document.getElementById('detailsModal');
             const modal = new bootstrap.Modal(modalElement);
             const content = document.getElementById('modalContent');
-            
+
             // Generate image gallery HTML
             let imageGalleryHTML = '';
             if (d.images && d.images.length > 0) {
@@ -357,17 +354,17 @@
                     method: 'POST',
                     headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                 });
-                
+
                 if (response.ok) {
                     const detailsModal = bootstrap.Modal.getInstance(document.getElementById('detailsModal'));
                     if (detailsModal) {
                         detailsModal.hide();
                     }
-                    
+
                     const ctrl = document.querySelector('[data-controller="cashier-table"]');
                     const instance = Stimulus.getControllerForElementAndIdentifier(ctrl, 'cashier-table');
                     instance.loadCashiers();
-                    
+
                     // pendingApprovalId = null;
                 } else {
                     alert("Approval failed. Please try again.");
@@ -389,17 +386,17 @@
                     method: 'POST',
                     headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                 });
-                
+
                 if (response.ok) {
                     const detailsModal = bootstrap.Modal.getInstance(document.getElementById('detailsModal'));
                     if (detailsModal) {
                         detailsModal.hide();
                     }
-                    
+
                     const ctrl = document.querySelector('[data-controller="cashier-table"]');
                     const instance = Stimulus.getControllerForElementAndIdentifier(ctrl, 'cashier-table');
                     instance.loadCashiers();
-                    
+
                     pendingRejectionId = null;
                 } else {
                     alert("Rejection failed. Please try again.");
@@ -416,13 +413,13 @@
                     method: 'POST',
                     headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                 });
-                
+
                 if (response.ok) {
                     const detailsModal = bootstrap.Modal.getInstance(document.getElementById('detailsModal'));
                     if (detailsModal) {
                         detailsModal.hide();
                     }
-                    
+
                     const ctrl = document.querySelector('[data-controller="cashier-table"]');
                     const instance = Stimulus.getControllerForElementAndIdentifier(ctrl, 'cashier-table');
                     instance.loadCashiers();
@@ -441,13 +438,13 @@
                     method: 'POST',
                     headers: { 'X-CSRFToken': '{{ csrf_token }}' }
                 });
-                
+
                 if (response.ok) {
                     const detailsModal = bootstrap.Modal.getInstance(document.getElementById('detailsModal'));
                     if (detailsModal) {
                         detailsModal.hide();
                     }
-                    
+
                     const ctrl = document.querySelector('[data-controller="cashier-table"]');
                     const instance = Stimulus.getControllerForElementAndIdentifier(ctrl, 'cashier-table');
                     instance.loadCashiers();

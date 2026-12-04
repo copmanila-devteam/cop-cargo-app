@@ -33,12 +33,9 @@
 
                         <p class="detail-label">{{ request.user.campus.name}}</p>
 
-
                         <q-btn unelevated color="green" label="Refresh Data" @click="fetchCashierData"></q-btn>
                         <q-btn unelevated outline color="green" icon="insights" label="Operations Reports" type="a" href="{% url 'ops-reports' %}" class="q-ml-sm"></q-btn>
 
-                        
-                        
                     </q-card-section>
                     <q-separator></q-separator>
 
@@ -68,8 +65,6 @@
 
                     <q-separator dark inset />
                 </q-card>
-
-
 
                 <q-card v-if="loading && !rows.length" flat bordered class="q-pa-md" aria-busy="true">
                     <q-skeleton type="text" width="30%" class="q-mb-md"></q-skeleton>
@@ -154,9 +149,6 @@
 </div>
 </q-td>
 
-
-
-
 </template>
 </q-table>
 </q-page>
@@ -202,10 +194,8 @@
             const roleRemarks = ref({})
             const roleDrafts = ref({ PTR: '', FI: '', ACNT: '' })
 
-
             const startDate = ref('{{ form.start_date.value|default_if_none:"" }}')
             const endDate = ref('{{ form.end_date.value|default_if_none:"" }}')
-
 
             //For the tables
             const rows = ref([])
@@ -245,7 +235,6 @@
             const peso = val => `₱${Number(val ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
             const dateFormat = (val) => val ? date.formatDate(val, 'MMMM D, YYYY hh:mm:ss A') : '';
 
-
             const columns = [
                 { name: 'row_num', label: 'Row', field: 'row_num', sortable: true, align: 'left' },
                 { name: 'leader.last_name', label: 'Leader Name', field: row => `${row.leader?.first_name ?? ''} ${row.leader?.last_name ?? ''}`.trim(), sortable: true, align: 'left' },
@@ -260,8 +249,6 @@
                 { name: 'voucher', label: 'Voucher', field: 'voucher', align: 'right', sortable: true },
                 { name: 'actions', label: 'Actions', field: 'id', align: 'center' }
             ]
-
-
 
             async function fetchCashierData() {
                 loading.value = true
@@ -295,7 +282,6 @@
                     loading.value = false
                 }
             }
-
 
             async function viewDetail(row) {
                 const id = row.id

@@ -16,8 +16,6 @@
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    
-
     <script src="{% static 'js/jquery.js' %}"></script>
 
     <style>
@@ -66,8 +64,6 @@
 
             position: relative;
 
-          
-
             display: flex;
 
             align-items: center;
@@ -98,8 +94,6 @@
 
         }
 
-
-
         .password-toggle:hover {
 
             color: #4A90E2;
@@ -112,21 +106,15 @@
 
 <body>
 
-
-
     <div class="container-fluid vh-100 d-flex align-items-center justify-content-center">
 
         <div class="card login-card bg-white p-4 p-md-5">
-
-            
 
             <div class="text-center mb-4">
 
                 <img src="{% static 'img/cargo_logo.png'%}" style="width:70%" alt="Logo" class="logo-image">
 
             </div>
-
-
 
              {% if form.non_field_errors %}
 
@@ -141,8 +129,6 @@
                 </div>
 
             {% endif %}
-
-
 
             <form action="#" method="POST">
 
@@ -170,8 +156,6 @@
 
                 </div>
 
-
-
                 <div class="mb-3">
 
                     {{form.password.label}}
@@ -183,8 +167,6 @@
                         <i class="bi bi-eye-slash password-toggle" id="togglePassword"></i>
 
                     </div>
-
-
 
                     {% if form.password.errors %}
 
@@ -202,15 +184,9 @@
 
                 </div>
 
-                
-
-
-
                 <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">Login</button>
 
             </form>
-
-
 
             <div class="text-center mt-4">
 
@@ -219,7 +195,6 @@
                 <a href="{% url 'register'%}" class="text-decoration-none small fw-bold ms-1">Create Account</a>
 
             </div>
-
 
         </div>
 
@@ -245,11 +220,7 @@
 
                 password.attr('type', type)
 
-
-
                 $(this).toggleClass('bi-eye bi-eye-slash');
-
-
 
             });
 

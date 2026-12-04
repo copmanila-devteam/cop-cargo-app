@@ -26,7 +26,7 @@
                             {{ form.week }}
                         </div>
                         <button type="submit" class="btn btn-outline-success">Export</button>
-            </form> 
+            </form>
             <div id="loadingSpinner" class="text-center py-4 py-md-5">
                 <div class="spinner-border text-primary" role="status"></div>
                 <p class="mt-2 text-muted small">Fetching records...</p>
@@ -75,16 +75,14 @@
 
         class CashierTableController extends Controller {
             static targets = ["tbody", "pendingCount", "approvedCount",  "week","btnreports"];
-            
+
             connect() {
                 this.dataTable = null;
                 this.getWeekandMonth()
                 $(this.btnreportsTarget).removeClass('btn btn-outline-success')
                 $(this.btnreportsTarget).addClass('btn btn-success')
-              
-               
-            }
 
+            }
 
             // Header Refresh button: reload the selected week (an action would pass the click event as the week)
             refresh() {
@@ -93,12 +91,10 @@
 
             async getWeekandMonth(){
                 const week = $(this.weekTarget).val();
-               
-               
 
                 this.loadCashiers(week);
             }
-            
+
             async loadCashiers(week) {
                 try {
                     const response = await fetch(`/reports/${week}`,{
@@ -110,14 +106,13 @@
                     });
 
                     const data = await response.json();
-                   
-                    
+
                     if (response.ok) {
-                        window.allCashierData = data.cashiers; 
-                        
+                        window.allCashierData = data.cashiers;
+
                         this.pendingCountTarget.textContent = data.stats.pending;
                         this.approvedCountTarget.textContent = data.stats.approved;
-                        
+
                         this.renderTable(data.cashiers);
                     } else {
                         console.error("API Error:", data);
@@ -159,8 +154,8 @@
                     </tr>
                 `).join('');
 
-                this.dataTable = $('#cashierTable').DataTable({ 
-                    order: [[0, 'asc']], 
+                this.dataTable = $('#cashierTable').DataTable({
+                    order: [[0, 'asc']],
                     pageLength: 10,
                     responsive: true,
                     language: {
@@ -186,7 +181,6 @@
         let pendingApprovalId = null;
         let pendingRejectionId = null;
 
-     
         function formatDate(dateString) {
             if (!dateString) return 'N/A';
             const date = new Date(dateString);
@@ -194,10 +188,9 @@
             return date.toLocaleDateString('en-US', options);
         }
 
-       
         function formatDateTime(datetimeString) {
             if (!datetimeString) return 'N/A';
-            
+
             // Parse the datetime string as local time (not UTC)
             // Format: "2026-01-14 15:58:46"
             const parts = datetimeString.split(/[- :]/);
@@ -207,10 +200,10 @@
             const hour = parseInt(parts[3]);
             const minute = parseInt(parts[4]);
             const second = parseInt(parts[5]);
-            
+
             // Create date object using local time
             const date = new Date(year, month, day, hour, minute, second);
-            
+
             const dateOptions = { year: 'numeric', month: 'long', day: 'numeric' };
             const timeOptions = { hour: 'numeric', minute: '2-digit', hour12: true };
             const datePart = date.toLocaleDateString('en-US', dateOptions);
@@ -220,7 +213,7 @@
 
         function showDetails(id) {
             const targetId = Number(id);
-            
+
             if (!window.allCashierData) {
                 console.error("Data storage 'window.allCashierData' is empty.");
                 alert("Data is still loading, please try again in a second.");
@@ -238,7 +231,7 @@
             const modalElement = document.getElementById('detailsModal');
             const modal = new bootstrap.Modal(modalElement);
             const content = document.getElementById('modalContent');
-            
+
             // Generate image gallery HTML
             let imageGalleryHTML = '';
             if (d.images && d.images.length > 0) {
@@ -318,6 +311,6 @@
 
         function getCSRFToken() {
           return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
-        }    
+        }
     </script>
 {% endblock %}

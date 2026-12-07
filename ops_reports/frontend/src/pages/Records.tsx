@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useReports, type SortKey } from '../state/ReportsContext';
-import { approvalCounts, base, FLAG_LABEL, matchFilter, agg, notClaimedOf } from '../lib/metrics';
+import { approvalCounts, base, FLAG_LABEL, matchFilter, agg, notClaimedOf, remarkCountOf } from '../lib/metrics';
 import { MON, dShort, dateLabel, num, peso, peso2, timeLabel, wkLabel } from '../lib/format';
-import { VIEWER } from '../lib/api';
+import { VIEWER, approveBooking, approveLeader, fetchPendingBookings, fetchPendingLeaders, rejectBooking, rejectLeader, type ActionResult, type PendingBooking, type PendingLeader } from '../lib/api';
 import { DebouncedInput } from '../components/DebouncedInput';
-import { canFilterByCampus, canSeeAmounts, portalLinkFor, recordsLabel } from '../lib/roles';
+import { ALL_ROWS } from '../lib/useTable';
+import { canFilterByCampus, canSeeAmounts, recordsLabel, roleFromViewer } from '../lib/roles';
 import { pLabel } from '../lib/dataset';
 import { isoWeek } from '../lib/email';
 import type { Flag, RecordFilter, Trip } from '../lib/types';
@@ -16,7 +17,7 @@ export function useTableRows(): Trip[] {
     const q = ui.q.trim().toLowerCase();
     let l = base(ds, ui.d0 || ui.d1 ? 'all' : ui.period, scope)!
       .filter(t => matchFilter(t, ui.f) && (!ui.d0 || t.date >= ui.d0) && (!ui.d1 || t.date <= ui.d1));
-    if (q) l = l.filter(t => (t.driverName + ' ' + t.origin).toLowerCase().includes(q));
+    if (q) l = l.filter(t => (t.driverName + ' ' + t.origin + ' ' + t.voucherCode).toLowerCase().includes(q));
     const { k, d } = ui.sort;
     return [...l].sort((a, b) => (a[k]! > b[k]! ? 1 : a[k]! < b[k]! ? -1 : a.id - b.id) * d);
   }, [ds, ui.q, ui.d0, ui.d1, ui.period, ui.f, ui.sort, scope]);
@@ -27,19 +28,38 @@ const CHIP_LABEL: Record<keyof RecordFilter, (v: string) => string> = {
   service: v => v + ' service', flag: v => FLAG_LABEL[v],
 };
 
-export function Records() {
+/** Weeks the portal's Export offers, "Week 1" to "Week 52", exactly as in the original Approval history page. */
+const EXPORT_WEEK_NAMES = Array.from({ length: 52 }, (_, index) => `Week ${index + 1}`);
+
+/** The Pastor's Export, the same Week choice and Export button as the original Approval history page.
+ *  It posts to the same portal address, so the browser downloads the identical Excel file. */
+function WeekExportForm() {
+  return (
+    <form className="export-form" method="POST" action="/approval-history/">
+      <input type="hidden" name="csrfmiddlewaretoken" value={VIEWER?.csrf || ''} />
+      <label>Week
+        <select name="week" defaultValue={EXPORT_WEEK_NAMES[0]}>
+          {EXPORT_WEEK_NAMES.map(weekName => <option key={weekName} value={weekName}>{weekName}</option>)}
+        </select>
+      </label>
+      <button type="submit" className="btn-export">Export</button>
+    </form>
+  );
+}
+
+function RecordsTable() {
   const { ds, ui, setUi, settings, scope } = useReports();
   const ap = approvalCounts(ds, ui.period, scope);
   const l = useTableRows();
-  const pages = Math.max(1, Math.ceil(l.length / ui.per));
+  const rowsPerPage = ui.per === ALL_ROWS ? Math.max(1, l.length) : ui.per;
+  const pages = Math.max(1, Math.ceil(l.length / rowsPerPage));
   const page = Math.min(ui.page, pages);
-  const s = (page - 1) * ui.per;
-  const pg = l.slice(s, s + ui.per);
+  const s = (page - 1) * rowsPerPage;
+  const pg = l.slice(s, s + rowsPerPage);
   const a = agg(pg, settings.unpaid);
   const money = canSeeAmounts(VIEWER);
-  const portal = portalLinkFor(VIEWER);
   // When opened from the disbursement breakdown, show how these records add up to the figure on that card.
-  const nc = ui.f.flag === 'late' || ui.f.flag === 'absent' || ui.f.flag === 'partial' || ui.f.flag === 'notclaimed'
+  const nc = ui.f.flag === 'lateunpaid' || ui.f.flag === 'absent' || ui.f.flag === 'partial' || ui.f.flag === 'notclaimed'
     ? l.reduce((x, t) => { const n = notClaimedOf(t); return { late: x.late + n.late, absent: x.absent + n.absent, partial: x.partial + n.partial }; }, { late: 0, absent: 0, partial: 0 }) : null;
   const ds2 = pg.map(t => t.date).sort();
   const fl = ui.f.flag === 'paid' || ui.f.flag === 'zero' ? ui.f.flag : '';
@@ -68,9 +88,10 @@ export function Records() {
       </div>
       <div className="card flush">
         <div className="hd"><div><h2 style={{ fontSize: 19 }}>{recordsLabel(VIEWER)}</h2><p className="sub">{pg.length} visible source records · Original values retained · All amounts in PHP</p></div>
-          <span className="sub">Arrival · {ui.sort.k === 'timestamp' && ui.sort.d < 0 ? 'Newest first' : 'Custom sort'}{portal ? <> · <a href={portal.url}>{portal.label}</a></> : null}</span></div>
+          <span className="sub">Arrival · {ui.sort.k === 'timestamp' && ui.sort.d < 0 ? 'Newest first' : 'Custom sort'}</span></div>
+        {roleFromViewer(VIEWER) === 'pastor' ? <WeekExportForm /> : null}
         <div className="filters" style={{ padding: '0 22px 16px' }}>
-          <label>Search records<DebouncedInput type="search" placeholder="Search leader or origin" value={ui.q} style={{ minWidth: 240 }} onValue={typedText => setUi({ q: typedText, page: 1 })} /></label>
+          <label>Search records<DebouncedInput type="search" placeholder="Search leader, origin or voucher" value={ui.q} style={{ minWidth: 240 }} onValue={typedText => setUi({ q: typedText, page: 1 })} /></label>
           {canFilterByCampus(VIEWER) ? <label>Campus<select value={ui.f.campus ?? ui.campus} onChange={e => setUi(st => ({ campus: e.target.value, f: { ...st.f, campus: undefined }, page: 1 }))}>
             <option value="All">All campuses</option>{ds.campuses.map(c => <option key={c}>{c}</option>)}</select></label> : null}
           <label>Service<select value={ui.service} onChange={e => setUi({ service: e.target.value, page: 1 })}>
@@ -95,7 +116,7 @@ export function Records() {
         {nc ? <div className="note recon" role="status"><span>
           <b>{num(l.length)} record{l.length === 1 ? '' : 's'}</b> in {ui.d0 || ui.d1 ? 'the chosen dates' : pLabel(ds, ui.period)}
           {scope.campus !== 'All' || scope.service !== 'All' ? ' (campus and service filters apply)' : ''} add up to{' '}
-          <b>{peso(ui.f.flag === 'late' ? nc.late : ui.f.flag === 'absent' ? nc.absent : ui.f.flag === 'partial' ? nc.partial : nc.late + nc.absent + nc.partial)} not claimed</b>
+          <b>{peso(ui.f.flag === 'lateunpaid' ? nc.late : ui.f.flag === 'absent' ? nc.absent : ui.f.flag === 'partial' ? nc.partial : nc.late + nc.absent + nc.partial)} not claimed</b>
           {ui.f.flag === 'notclaimed' ? <> ({peso(nc.late)} late + {peso(nc.absent)} absent + {peso(nc.partial)} partly released)</> : null}
           , the same figure as the disbursement breakdown: the gap between each record's release and 50% of its fare. Records with no fare saved count as trips but add ₱0.
         </span></div> : null}
@@ -103,7 +124,7 @@ export function Records() {
           <div className="scroll"><table><thead><tr>
             <th>#</th><Th k="driverName" t="Leader" c="l" /><Th k="timestamp" t="Date & time arrived" c="l" /><Th k="campus" t="Campus" c="l" />
             <Th k="memberCount" t="Members" />{money ? <><Th k="subsidyAmount" t="Subsidy amount" /><Th k="releasedAmount" t="Amount released" />
-            <th className="c">Released</th></> : null}<th className="l">Actions</th>
+            <th className="c">Released</th></> : null}<th className="c">Completed</th><th className="l">Voucher</th><th className="l">Actions</th>
           </tr></thead><tbody>
             {pg.map((t, i) => (
               <tr key={t.id} className="row" tabIndex={0} role="button" onClick={() => open(t.id, 'view')}
@@ -113,17 +134,19 @@ export function Records() {
                 <td className="l">{dateLabel(t.date)}<br /><span style={{ color: 'var(--muted)', fontSize: 12 }}>{timeLabel(t.timestamp)}</span></td>
                 <td className="l">Campus {t.campus}</td><td>{t.memberCount}</td>{money ? <><td>{peso2(t.subsidyAmount)}</td><td><b>{peso2(t.releasedAmount)}</b></td>
                 <td className="c">{t.releasedAmount ? <span className="ck" title="Released">✓</span> : <span className="ck no" title="Nothing released">–</span>}</td></> : null}
+                <td className="c">{t.isCompleted ? <span className="ck" title="Marked completed in the portal">✓</span> : <span className="ck no" title="Not marked completed">–</span>}</td>
+                <td className="l">{t.voucherCode || <span className="na">None</span>}</td>
                 <td className="l"><span className="acts">
                   <button className="a-view" onClick={e => { e.stopPropagation(); open(t.id, 'view'); }}>View</button>
-                  <button className={`a-rem ${t.remarks ? '' : 'none'}`} onClick={e => { e.stopPropagation(); open(t.id, 'rem'); }}>Remarks <i>{t.remarks ? 1 : 0}</i></button>
+                  <button className={`a-rem ${remarkCountOf(t) ? '' : 'none'}`} onClick={e => { e.stopPropagation(); open(t.id, 'rem'); }}>Remarks <i>{remarkCountOf(t)}</i></button>
                 </span></td>
               </tr>
             ))}
           </tbody></table></div>
-          <div className="note" style={{ margin: 0, borderRadius: 0 }}><span>ⓘ Released shows whether an amount was released on the record. Subsidy and released amounts are independent source values.</span></div>
+          <div className="note" style={{ margin: 0, borderRadius: 0 }}><span>ⓘ Released shows whether an amount was released on the record; Completed is the portal's own trip flag, not proof of payment. Subsidy and released amounts are independent source values.</span></div>
           <div className="pager">
             <span>Rows per page <select value={ui.per} style={{ minWidth: 0, padding: '5px 8px', margin: '0 10px' }} onChange={e => setUi({ per: +e.target.value, page: 1 })}>
-              {[12, 25, 50].map(n => <option key={n} value={n}>{n}</option>)}</select> Showing {s + 1}–{s + pg.length} of {l.length} entries</span>
+              {[12, 25, 50].map(n => <option key={n} value={n}>{n}</option>)}<option value={ALL_ROWS}>All</option></select> Showing {s + 1}–{s + pg.length} of {l.length} entries</span>
             <span>
               <button disabled={page < 2} onClick={() => setUi({ page: page - 1 })}>← Previous</button>
               {pn.map((n, i) => <span key={n}>{i && n - pn[i - 1] > 1 ? ' … ' : ''}<button className={n === page ? 'on' : ''} onClick={() => setUi({ page: n })}>{n}</button></span>)}
@@ -133,5 +156,171 @@ export function Records() {
         </> : <div className="empty">No records match these filters. Reset the filters to see all source entries.</div>}
       </div>
     </>
+  );
+}
+
+type ApprovalTab = 'records' | 'pending' | 'leaders' | 'history' | 'desk';
+/** Their own records come first; the other tabs are the pages the original portal gave each role. */
+const PASTOR_TABS: { id: ApprovalTab; label: string }[] = [
+  { id: 'records', label: 'Records' }, { id: 'pending', label: 'Pending approvals' },
+  { id: 'leaders', label: 'Leader approvals' }, { id: 'history', label: 'Approval history' },
+];
+const CASHIER_TABS: { id: ApprovalTab; label: string }[] = [{ id: 'records', label: 'Records' }, { id: 'desk', label: 'Cashier desk' }];
+
+/** Records first. The Pastor and the Cashier also get the tabs of the pages the original portal gave their role. */
+export function Records() {
+  const role = roleFromViewer(VIEWER);
+  const roleTabs = role === 'pastor' ? PASTOR_TABS : role === 'cashier' ? CASHIER_TABS : null;
+  const [activeTab, setActiveTab] = useState<ApprovalTab>('records');
+  if (!roleTabs) return <RecordsTable />;
+  return (
+    <>
+      <div className="tabs" role="tablist">{roleTabs.map(tab => (
+        <button key={tab.id} role="tab" aria-selected={tab.id === activeTab} className={tab.id === activeTab ? 'on' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>))}</div>
+      {activeTab === 'pending' ? <PendingBookingsTab /> : null}
+      {activeTab === 'leaders' ? <LeaderAccountsTab /> : null}
+      {activeTab === 'records' ? <RecordsTable /> : null}
+      {activeTab === 'history' ? <iframe className="portal-frame" title="Approval history" src="/approval-history/" /> : null}
+      {activeTab === 'desk' ? <iframe className="portal-frame" title="Cashier desk" src="/" /> : null}
+    </>
+  );
+}
+
+/** Loads a list from the portal and lets the tab reload it after an approval. */
+function usePortalList<Payload>(load: () => Promise<Payload>) {
+  const [payload, setPayload] = useState<Payload | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const reload = useCallback(() => {
+    setIsLoading(true);
+    load().then(result => { setPayload(result); setErrorMessage(''); })
+      .catch((error: Error) => setErrorMessage(error.message))
+      .finally(() => setIsLoading(false));
+  }, [load]);
+  useEffect(reload, [reload]);
+  return { payload, errorMessage, isLoading, reload };
+}
+
+interface ConfirmRequest { title: string; question: string; confirmLabel: string; isRejection: boolean; run: () => Promise<ActionResult> }
+
+/** Asks before approving or rejecting, then shows what the portal answered. */
+function ConfirmDialog({ request, onDone, onCancel }: { request: ConfirmRequest; onDone: () => void; onCancel: () => void }) {
+  const [isWorking, setIsWorking] = useState(false);
+  const [result, setResult] = useState<ActionResult | null>(null);
+  const confirm = async () => { setIsWorking(true); setResult(await request.run()); setIsWorking(false); };
+  const close = result?.ok ? onDone : onCancel;
+  return (
+    <div className="modal-back" onClick={close}>
+      <div className="modal" style={{ width: 'min(460px,100%)' }} role="dialog" aria-modal="true" aria-label={request.title} onClick={event => event.stopPropagation()}>
+        <header className="modal-head"><h3>{request.title}</h3></header>
+        <div className="modal-body">
+          <p style={{ margin: 0 }}>{result ? result.message : request.question}</p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+            {result?.ok ? <button className="btn" onClick={onDone}>Done</button> : <>
+              <button className="btn ghost" onClick={onCancel} disabled={isWorking}>{result ? 'Close' : 'Cancel'}</button>
+              <button className="btn" style={request.isRejection ? { background: '#c0392b' } : undefined} onClick={confirm} disabled={isWorking}>{isWorking ? 'Working…' : result ? 'Try again' : request.confirmLabel}</button></>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Trip approvals: the bookings waiting for the Pastor, with Approve and Reject, as in the original Pending approvals page. */
+function PendingBookingsTab() {
+  const [serviceFilter, setServiceFilter] = useState('');
+  const loadBookings = useCallback(() => fetchPendingBookings(serviceFilter), [serviceFilter]);
+  const { payload, errorMessage, isLoading, reload } = usePortalList(loadBookings);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [viewedBooking, setViewedBooking] = useState<PendingBooking | null>(null);
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+
+  const bookings = (payload?.cashiers ?? []).filter(booking => `${booking.leader_first_name} ${booking.leader_last_name} ${booking.campus ?? ''}`.toLowerCase().includes(searchTerm.trim().toLowerCase()));
+  const askToDecide = (booking: PendingBooking, isRejection: boolean) => setConfirmRequest({
+    title: isRejection ? 'Reject booking' : 'Approve booking', isRejection, confirmLabel: isRejection ? 'Reject' : 'Approve',
+    question: `${isRejection ? 'Reject' : 'Approve'} the booking of ${booking.leader_first_name} ${booking.leader_last_name} on ${booking.date}?`,
+    run: () => (isRejection ? rejectBooking(booking.id) : approveBooking(booking.id)),
+  });
+
+  return (
+    <div className="card flush">
+      <div className="hd"><div><h2 style={{ fontSize: 19 }}>Pending approvals</h2>
+        <p className="sub">{payload ? `${payload.stats.pending} waiting · ${payload.stats.approved} approved · ${payload.stats.total} bookings in all` : 'Bookings waiting for your decision'}</p></div>
+        <button className="btn ghost" onClick={reload} disabled={isLoading}>{isLoading ? 'Loading…' : 'Refresh'}</button></div>
+      <div className="filters" style={{ padding: '0 22px 16px' }}>
+        <label>Search<DebouncedInput type="search" placeholder="Search leader or campus" value={searchTerm} style={{ minWidth: 240 }} onValue={setSearchTerm} /></label>
+        <label>Service<select value={serviceFilter} onChange={event => setServiceFilter(event.target.value)}>
+          <option value="">All services</option><option value="regular">Regular service</option><option value="special">Special event</option></select></label>
+      </div>
+      {errorMessage ? <div className="empty" role="alert">{errorMessage}</div> : bookings.length ? (
+        <div className="scroll"><table><thead><tr><th>#</th><th className="l">Leader</th><th className="l">Date & time arrived</th><th className="l">Campus</th><th className="l">Service</th><th className="l">Vehicle</th><th>Passengers</th><th className="l">Actions</th></tr></thead><tbody>
+          {bookings.map((booking, index) => (
+            <tr key={booking.id}>
+              <td style={{ color: 'var(--muted)' }}>{index + 1}</td>
+              <td className="l"><b>{booking.leader_first_name} {booking.leader_last_name}</b></td>
+              <td className="l">{booking.time_arrived ?? booking.date}</td>
+              <td className="l">{booking.campus ?? '–'}</td>
+              <td className="l">{booking.event ?? booking.service_schedule ?? '–'}</td>
+              <td className="l">{booking.vehicle ?? '–'}</td>
+              <td>{booking.users_count}</td>
+              <td className="l"><span className="acts">
+                <button className="a-view" onClick={() => setViewedBooking(booking)}>View</button>
+                <button className="a-rem" onClick={() => askToDecide(booking, false)}>Approve</button>
+                <button className="a-rem" style={{ color: '#c0392b' }} onClick={() => askToDecide(booking, true)}>Reject</button>
+              </span></td>
+            </tr>))}
+        </tbody></table></div>
+      ) : <div className="empty">{isLoading ? 'Loading pending approvals…' : 'Nothing is waiting for approval.'}</div>}
+      {viewedBooking ? (
+        <div className="modal-back" onClick={() => setViewedBooking(null)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label="Booking details" onClick={event => event.stopPropagation()}>
+            <header className="modal-head"><div><h3>{viewedBooking.leader_first_name} {viewedBooking.leader_last_name}</h3><p className="sub">{viewedBooking.campus} · {viewedBooking.time_arrived ?? viewedBooking.date}</p></div>
+              <button className="btn ghost" onClick={() => setViewedBooking(null)}>Close</button></header>
+            <div className="modal-body">
+              <p style={{ margin: 0 }}>{[viewedBooking.start_location && `From ${viewedBooking.start_location}`, viewedBooking.vehicle && `${viewedBooking.vehicle}${viewedBooking.plate_num ? ` (${viewedBooking.plate_num})` : ''}`, viewedBooking.subsidy_type, viewedBooking.remarks].filter(Boolean).join(' · ') || 'No further details.'}</p>
+              {viewedBooking.images.length ? <div className="modal-thumbs">{viewedBooking.images.map(imageUrl => <a key={imageUrl} href={imageUrl} target="_blank" rel="noreferrer"><img src={imageUrl} alt="Proof of attendance" style={{ width: 120, height: 90, objectFit: 'cover', borderRadius: 6 }} /></a>)}</div> : <p className="sub" style={{ margin: 0 }}>No proof photos uploaded.</p>}
+              <div className="modal-people"><h4>Passengers ({viewedBooking.users_count})</h4>
+                <ol>{viewedBooking.users.map(passenger => <li key={passenger.id}><span>{passenger.full_name}</span><span style={{ color: 'var(--muted)' }}>{passenger.cop_id}</span></li>)}</ol></div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {confirmRequest ? <ConfirmDialog request={confirmRequest} onCancel={() => setConfirmRequest(null)} onDone={() => { setConfirmRequest(null); reload(); }} /> : null}
+    </div>
+  );
+}
+
+/** Account approvals: leader accounts waiting for the Pastor, as in the original Leader approvals page. */
+function LeaderAccountsTab() {
+  const { payload, errorMessage, isLoading, reload } = usePortalList(fetchPendingLeaders);
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const leaders = payload?.leaders ?? [];
+  const askToDecide = (leader: PendingLeader, isRejection: boolean) => setConfirmRequest({
+    title: isRejection ? 'Reject leader account' : 'Approve leader account', isRejection, confirmLabel: isRejection ? 'Reject' : 'Approve',
+    question: `${isRejection ? 'Reject' : 'Approve'} the leader account of ${leader.first_name} ${leader.last_name}?`,
+    run: () => (isRejection ? rejectLeader(leader.id) : approveLeader(leader.id)),
+  });
+  return (
+    <div className="card flush">
+      <div className="hd"><div><h2 style={{ fontSize: 19 }}>Leader approvals</h2>
+        <p className="sub">{payload ? `${payload.stats.pending} waiting · ${payload.stats.approved} approved · ${payload.stats.total} leaders in all` : 'Leader accounts waiting for your decision'}</p></div>
+        <button className="btn ghost" onClick={reload} disabled={isLoading}>{isLoading ? 'Loading…' : 'Refresh'}</button></div>
+      {errorMessage ? <div className="empty" role="alert">{errorMessage}</div> : leaders.length ? (
+        <div className="scroll"><table><thead><tr><th>#</th><th className="l">Leader</th><th className="l">Email</th><th className="l">GO group</th><th className="l">Actions</th></tr></thead><tbody>
+          {leaders.map((leader, index) => (
+            <tr key={leader.id}>
+              <td style={{ color: 'var(--muted)' }}>{index + 1}</td>
+              <td className="l"><b>{leader.first_name} {leader.last_name}</b></td>
+              <td className="l">{leader.email}</td>
+              <td className="l">{leader.go_group_id ?? '–'}</td>
+              <td className="l"><span className="acts">
+                <button className="a-view" onClick={() => askToDecide(leader, false)}>Approve</button>
+                <button className="a-rem" style={{ color: '#c0392b' }} onClick={() => askToDecide(leader, true)}>Reject</button>
+              </span></td>
+            </tr>))}
+        </tbody></table></div>
+      ) : <div className="empty">{isLoading ? 'Loading leader accounts…' : 'No leader accounts are waiting for approval.'}</div>}
+      {confirmRequest ? <ConfirmDialog request={confirmRequest} onCancel={() => setConfirmRequest(null)} onDone={() => { setConfirmRequest(null); reload(); }} /> : null}
+    </div>
   );
 }

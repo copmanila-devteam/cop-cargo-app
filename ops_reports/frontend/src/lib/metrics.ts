@@ -6,7 +6,7 @@ import { MON, addDays, mondayIndex, wkLabel } from './format';
 export const FLAG_LABEL: Record<string, string> = {
   paid: 'Released', zero: 'Nothing released', over: 'Released above subsidy',
   late: 'Late remark', small: 'Under 10 members', short: 'Released below subsidy',
-  absent: 'Absent: on time, 0% released', partial: 'Partly released: on time, below 50%', notclaimed: 'Not claimed (late, absent or partly released)',
+  lateunpaid: 'Late and nothing released', novoucher: 'Released without a voucher', absent: 'Absent: on time, 0% released', partial: 'Partly released: on time, below 50%', notclaimed: 'Not claimed (late, absent or partly released)',
 };
 
 export function matchFilter(t: Trip, f: RecordFilter): boolean {
@@ -19,7 +19,9 @@ export function matchFilter(t: Trip, f: RecordFilter): boolean {
     case 'zero': return !t.releasedAmount;
     case 'over': return t.releasedAmount > t.subsidyAmount;
     case 'short': return t.releasedAmount < t.subsidyAmount;
-    case 'late': return tierOf(t) === 'late';
+    case 'late': return t.lateMinutes != null;
+    case 'novoucher': return t.releasedAmount > 0 && !t.voucherCode;
+    case 'lateunpaid': return tierOf(t) === 'late';
     case 'small': return t.memberCount < 10;
     case 'absent': return tierOf(t) === 'absent';
     case 'partial': return tierOf(t) === 'partial';
@@ -35,12 +37,15 @@ export function matchFilter(t: Trip, f: RecordFilter): boolean {
  * below that is not claimed. Manual or rental amounts above 50% are never a shortfall.
  */
 export type Tier = 'late' | 'absent' | 'partial';
+/** How many remarks a record carries: one per role that left one (Pastor, Cashier, Accounting) plus the system remark. */
+export const remarkCountOf = (t: Trip) => Object.values(t.roleRemarks).filter(Boolean).length + (t.remarks ? 1 : 0);
+
 export const entitledOf = (t: Trip) => t.subsidyAmount * 0.5;
 export const shortfallOf = (t: Trip) => Math.max(entitledOf(t) - t.releasedAmount, 0);
 
-/** Each trip is in at most one tier: late (any LATE remark), absent (on time, 0% released), partly released (on time, below 50%). */
+/** Each trip is in at most one tier: late (a LATE remark and nothing released), absent (on time, 0% released), partly released (below 50%). A late trip that was paid is not a shortfall, so it follows the on-time rules. */
 export const tierOf = (t: Trip): Tier | null => {
-  if (t.lateMinutes != null) return 'late';
+  if (t.lateMinutes != null && t.releasedAmount === 0) return 'late';
   if (t.releasedAmount === 0) return 'absent';
   return shortfallOf(t) > 0.5 ? 'partial' : null;
 };
@@ -62,7 +67,7 @@ export const base = (ds: Dataset, p: Period | null, s: Scope): Trip[] | null =>
 
 export function agg(l: Trip[], rule: UnpaidRule): Agg {
   const a: Agg = { trips: l.length, att: 0, requested: 0, released: 0, paidN: 0, unpaidN: 0, unpaidAmt: 0, late: 0, small: 0, leaders: 0,
-    reimbursed: 0, notClaimed: 0, notClaimedLate: 0, notClaimedShort: 0, notClaimedAbsent: 0, notClaimedPartial: 0 };
+    voucherGaps: 0, voucherGapAmt: 0, reimbursed: 0, notClaimed: 0, notClaimedLate: 0, notClaimedShort: 0, notClaimedAbsent: 0, notClaimedPartial: 0 };
   const leaderNames = new Set<string>();
   for (const t of l) {
     a.att += t.memberCount; a.requested += t.subsidyAmount; a.released += t.releasedAmount;
@@ -73,6 +78,7 @@ export function agg(l: Trip[], rule: UnpaidRule): Agg {
     }
     const n = notClaimedOf(t);
     a.notClaimedLate += n.late; a.notClaimedAbsent += n.absent; a.notClaimedPartial += n.partial;
+    if (t.releasedAmount > 0 && !t.voucherCode) { a.voucherGaps++; a.voucherGapAmt += t.releasedAmount; }
     if (t.lateMinutes != null) a.late++;
     if (t.memberCount < 10) a.small++;
     leaderNames.add(t.driverName);
@@ -156,6 +162,14 @@ export function leaderStats(l: Trip[]): LeaderStat[] {
     const cs = Object.keys(cc).sort((p, q) => cc[q] - cc[p]);
     return { ...x, campus: cs[0] + (cs.length > 1 ? ' +' + (cs.length - 1) : '') };
   });
+}
+
+/** Seats on the bookings that report a vehicle capacity: seats offered, seats filled (never above what was offered) and seats left empty. */
+export function seatUse(trips: Trip[]) {
+  const withSeats = trips.filter(trip => trip.seatsOffered > 0);
+  const offered = withSeats.reduce((total, trip) => total + trip.seatsOffered, 0);
+  const filled = withSeats.reduce((total, trip) => total + Math.min(trip.memberCount, trip.seatsOffered), 0);
+  return { offered, filled, empty: offered - filled, rate: offered ? (filled / offered) * 100 : 0, known: offered > 0 };
 }
 
 export const sumMembers = (tripRecords: Trip[]) => tripRecords.reduce((total, t) => total + t.memberCount, 0);

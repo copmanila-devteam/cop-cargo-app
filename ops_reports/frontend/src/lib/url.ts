@@ -1,10 +1,12 @@
 import type { Flag, Period, RecordFilter, View } from './types';
 import { VIEWS } from './types';
+import { VIEWER } from './api';
+import { opensOnRecords } from './roles';
 
 /** Every page has its own address: /reports/ is the overview, /reports/<view>/ is the rest. Filters travel in the query string. */
 export const REPORTS_BASE = '/reports/';
 
-/** The period a page opens on when the address names none. Ops Admin and Admin open on the last complete week. */
+/** The period a page opens on when the address names none. Operations Admin and Admin open on the last complete week. */
 let defaultPeriod: Period = 'all';
 export const setDefaultPeriod = (period: Period) => { defaultPeriod = period; };
 
@@ -23,6 +25,8 @@ export function viewUrl(view: View, s: UrlState = {}): string {
   if (f.service) q.set('fservice', f.service);
   if (s.d0) q.set('d0', s.d0);
   if (s.d1) q.set('d1', s.d1);
+  // Pastor and Cashier open on their records, so the overview needs a flag the server lets through
+  if (view === 'overview' && opensOnRecords(VIEWER)) q.set('overview', '1');
   const qs = q.toString();
   return REPORTS_BASE + (view === 'overview' ? '' : view + '/') + (qs ? '?' + qs : '');
 }

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTable } from '../lib/useTable';
-import { NeedsBackend } from '../components/NeedsBackend';
 
 interface Fare { city: string; campus: string; vehicle: string; price: number }
 
@@ -32,9 +31,6 @@ export function Fares() {
         </tbody></table></div>
         {table.pager}
       </div>
-      <NeedsBackend items={[
-        { what: 'Edit fares here with old and new price', needs: 'A POST endpoint on Matrix and a price-history table (matrix, old price, new price, changed by, changed at).' },
-      ]} />
     </section>
   );
 }

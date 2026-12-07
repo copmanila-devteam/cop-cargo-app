@@ -232,10 +232,10 @@ The scheduled task "CarGo report refresh – end of service days" runs at `CRON_
 | Card | Model | Guard before it speaks | Shown to |
 |---|---|---|---|
 | Forecast (headcount, bookings, vehicles) | Ridge or Random Forest on lagged weekly attendance | at least 16 active weeks, and it must beat the 3-week average in a rolling 4-week test; otherwise the linear trend is used | everyone |
-| Attendance (who may miss next week) | Logistic Regression or Gradient Boosting per member | cross-validated AUC of at least 0.6 | Pastor, Cashier, Ops Admin, Admin |
-| Subsidy plan | Linear programming (SciPy `linprog`): most members settled within the budget, each campus guaranteed half its proportional share | needs unpaid bookings and a budget | Accounting, Cashier, Ops Admin, Admin |
-| Membership (active, seasonal, lapsing, drifting) | K-Means groups, Random Forest for drift | at least 30 repeat riders, AUC of at least 0.6 for the drift part | Pastor, Ops Admin, Admin |
-| Data quality | Rule checks (duplicates, release above subsidy, unknown tier), Isolation Forest, Kolmogorov-Smirnov drift test | at least 60 paid records for the statistical checks | Accounting, Cashier, Ops Admin, Admin |
+| Attendance (who may miss next week) | Logistic Regression or Gradient Boosting per member | cross-validated AUC of at least 0.6 | Pastor, Cashier, Operations Admin, Admin |
+| Subsidy plan | Linear programming (SciPy `linprog`): most members settled within the budget, each campus guaranteed half its proportional share | needs unpaid bookings and a budget | Accounting, Cashier, Operations Admin, Admin |
+| Membership (active, seasonal, lapsing, drifting) | K-Means groups, Random Forest for drift | at least 30 repeat riders, AUC of at least 0.6 for the drift part | Pastor, Operations Admin, Admin |
+| Data quality | Rule checks (duplicates, release above subsidy, unknown tier), Isolation Forest, Kolmogorov-Smirnov drift test | at least 60 paid records for the statistical checks | Accounting, Cashier, Operations Admin, Admin |
 
 - **Budget:** set `OPS_REPORTS_SUBSIDY_BUDGET` (pesos per week) in Django settings. Without it the plan uses the recent weekly average released.
 - **Pastors:** the API drops the subsidy plan, data quality and unpaid-risk cards for them, and the screen filters them again.

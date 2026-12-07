@@ -1,9 +1,9 @@
 import { useReports } from '../state/ReportsContext';
-import { agg, payRate, sumMembers, tone } from '../lib/metrics';
+import { agg, inScope, payRate, sumMembers, tone } from '../lib/metrics';
 import { num, pct, peso } from '../lib/format';
 import { VIEWER } from '../lib/api';
 import { canSeeAmounts } from '../lib/roles';
-import { isWeekly } from '../lib/dataset';
+import { inPeriod, isWeekly } from '../lib/dataset';
 import { useTable } from '../lib/useTable';
 import type { Agg, Trip } from '../lib/types';
 
@@ -15,7 +15,7 @@ function Change({ campus, A, B }: { campus: string; A: Trip[]; B: Trip[] | null 
 }
 
 export function CampusTable() {
-  const { ds, cur, C, settings, go, ui } = useReports();
+  const { ds, cur, C, settings, go, ui, scope } = useReports();
   const weekly = isWeekly(ui.period);
   const rule = settings.unpaid;
   const money = canSeeAmounts(VIEWER);
@@ -28,6 +28,10 @@ export function CampusTable() {
   const Th = table.Th;
   const tot = agg(cur, rule);
   const visibleRows = table.items;
+  const waitingBookings = (ds.approvals ?? []).filter(booking => booking.status === 'pending' && inPeriod(booking, ui.period) && inScope(booking, scope));
+  const waitingByCampus = new Map<string, number>();
+  for (const booking of waitingBookings) waitingByCampus.set(booking.campus, (waitingByCampus.get(booking.campus) ?? 0) + 1);
+  const waitingNote = [...waitingByCampus.entries()].sort((a, b) => b[1] - a[1]).map(([campusName, count]) => `${count} from ${campusName}`).join(', ');
 
   const Row = ({ label, a, campus, total }: { label: string; a: Agg; campus: string; total?: boolean }) => {
     const open = () => go('records', { campus });
@@ -47,8 +51,9 @@ export function CampusTable() {
 
   return (
     <div className="card flush">
-      <div className="hd"><div><h2>Campus performance</h2><p className="sub">{rows.length} campuses · click a heading to sort · each row is one campus</p></div>
+      <div className="hd"><div><h2>Campus performance</h2><p className="sub">{rows.length} {rows.length === 1 ? 'campus' : 'campuses'} · click a heading to sort · each row is one campus</p></div>
         <div className="hd-act">{table.search}<button className="go up" onClick={() => go('campuses')}>Explore campuses</button></div></div>
+      {waitingNote ? <p className="sub" style={{ margin: '0 16px 8px' }}>Only approved bookings are counted here. Waiting for approval, not counted yet: {waitingNote}.</p> : null}
       <div className="scroll"><table><thead><tr>
         <Th k="campus">Campus</Th><Th k="trips" first={-1}>Groups / trips</Th><Th k="att" first={-1}>Attendees</Th>{money ? <><Th k="paidN" first={-1}>Paid count</Th>
         <Th k="released" first={-1}>Released</Th><Th k="unpaidN" first={-1}>Unpaid count</Th><Th k="unpaidAmt" first={-1}>Unpaid amount</Th></> : null}

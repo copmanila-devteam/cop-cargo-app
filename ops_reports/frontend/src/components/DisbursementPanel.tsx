@@ -5,14 +5,14 @@ import { VIEWER } from '../lib/api';
 import { pLabel } from '../lib/dataset';
 import { dateLabel, num, pct, peso } from '../lib/format';
 import { roleFromViewer, type RoleKey } from '../lib/roles';
-import { matchFilter, shortfallOf, type Tier } from '../lib/metrics';
+import { shortfallOf, tierOf, type Tier } from '../lib/metrics';
 import { useReports } from '../state/ReportsContext';
 
 /** Roles that see amounts and reconcile what was disbursed. Pastors do not see subsidy amounts. */
 export const DISBURSEMENT_ROLES: RoleKey[] = ['cashier', 'accounting', 'management', 'admin'];
 
 const TIERS: { tier: Tier; k: string; title: string; why: string; cls: string }[] = [
-  { tier: 'late', k: '2a', title: 'Late · 0% released', why: 'with a LATE remark, no valid reason', cls: 'l' },
+  { tier: 'late', k: '2a', title: 'Late · 0% released', why: 'with a LATE remark and nothing released', cls: 'l' },
   { tier: 'absent', k: '2b', title: 'Absent · 0% released', why: 'on time with nothing released', cls: 's' },
   { tier: 'partial', k: '2c', title: 'Partly released · 30%', why: 'on time but below the 50% entitlement (fewer registered members than the vehicle)', cls: 'p' },
 ];
@@ -32,7 +32,7 @@ function TierList({ rows, tier }: { rows: Trip[]; tier: Tier }) {
             <td>{peso(trip.subsidyAmount)}</td><td>{peso(trip.releasedAmount)}</td><td className="w">{peso(shortfallOf(trip))}</td></tr>))}
       </tbody></table></div>
       {table.pager}
-      <div className="disb-open"><button className="btn ghost" onClick={() => go('records', { flag: tier })}>Open in Cashier records</button></div>
+      <div className="disb-open"><button className="btn ghost" onClick={() => go('records', { flag: tier === 'late' ? 'lateunpaid' : tier })}>Open in Cashier records</button></div>
     </div>
   );
 }
@@ -48,7 +48,7 @@ export function DisbursementPanel() {
   const [sel, setSel] = useState<Tier | null>(null);
   if (!DISBURSEMENT_ROLES.includes(roleFromViewer(VIEWER))) return null;
   const amount: Record<Tier, number> = { late: a.notClaimedLate, absent: a.notClaimedAbsent, partial: a.notClaimedPartial };
-  const trips = (t: Tier) => cur.filter(x => matchFilter(x, { flag: t }));
+  const trips = (t: Tier) => cur.filter(x => tierOf(x) === t);
   const count: Record<Tier, number> = { late: trips('late').length, absent: trips('absent').length, partial: trips('partial').length };
   const total = count.late + count.absent + count.partial;
   const entitled = a.reimbursed + a.notClaimed;

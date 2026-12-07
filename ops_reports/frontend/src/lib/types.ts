@@ -18,6 +18,14 @@ export interface ApiRecord {
   plate_num?: string;
   subsidy_type?: string;
   role_remarks?: RoleRemarks;
+  /** Special event name; blank for a regular service. Missing in old uploads. */
+  event?: string;
+  /** Seats offered by the vehicle on this booking. */
+  capacity?: number;
+  /** Voucher code on the trip. */
+  voucher?: string;
+  /** The portal's own trip-completed flag (not proof of payment). */
+  completed?: boolean;
 }
 
 /** A booking that has not been approved: waiting for a decision, or rejected. No personal data. */
@@ -35,7 +43,7 @@ export interface ApiResponse {
   /** Pending and rejected bookings in the same range (approved ones are in `records`). */
   approvals?: ApprovalItem[];
   /** Who is signed in (sent by the portal API). can_settings = may open Settings & permissions (Admin only). */
-  viewer?: { email: string; name?: string; type: string; role: string; can_settings: boolean; csrf?: string; logout_url?: string };
+  viewer?: { email: string; name?: string; type: string; role: string; can_settings: boolean; campus?: string; csrf?: string; logout_url?: string };
 }
 
 /** A remark left on a record in the portal. */
@@ -71,6 +79,11 @@ export interface Trip {
   plate: string;
   subsidyType: string;
   roleRemarks: RoleRemarks;
+  eventName: string;        // '' for a regular service
+  isSpecialEvent: boolean;
+  seatsOffered: number;
+  voucherCode: string;
+  isCompleted: boolean;
 }
 
 /** A pending or rejected booking, shaped so it can be filtered by period, campus and service like a Trip. */
@@ -80,7 +93,7 @@ export interface ApprovalRow {
   status: 'pending' | 'rejected';
 }
 
-export type Flag = 'paid' | 'zero' | 'over' | 'late' | 'small' | 'short' | 'absent' | 'partial' | 'notclaimed';
+export type Flag = 'paid' | 'zero' | 'over' | 'late' | 'small' | 'short' | 'absent' | 'partial' | 'notclaimed' | 'lateunpaid' | 'novoucher';
 
 export interface RecordFilter {
   leader?: string;
@@ -100,15 +113,17 @@ export type UnpaidRule = 'short' | 'zero';
 export type View =
   | 'overview' | 'approvals' | 'campuses' | 'payouts' | 'leaders' | 'vehicles'
   | 'records' | 'settings' | 'definitions' | 'releases' | 'email'
-  | 'alerts' | 'reconcile' | 'roster' | 'liveboard' | 'issues' | 'fares' | 'audit' | 'health' | 'backups' | 'approval-pages';
+  | 'alerts' | 'reconcile' | 'roster' | 'liveboard' | 'issues' | 'fares' | 'audit' | 'health' | 'backups';
 
 export const VIEWS: View[] = ['overview', 'approvals', 'campuses', 'payouts', 'leaders', 'vehicles', 'records', 'settings', 'definitions', 'releases', 'email',
-  'alerts', 'reconcile', 'roster', 'liveboard', 'issues', 'fares', 'audit', 'health', 'backups', 'approval-pages'];
+  'alerts', 'reconcile', 'roster', 'liveboard', 'issues', 'fares', 'audit', 'health', 'backups'];
 
 export interface Agg {
   trips: number; att: number; requested: number; released: number;
   paidN: number; unpaidN: number; unpaidAmt: number; late: number; small: number; leaders: number;
   /** Disbursed split: reimbursed = released; notClaimed = late + absent + partial shortfall against 50% of the fare (see agg). */
+  /** Released trips with no voucher code saved, and what was released on them. */
+  voucherGaps: number; voucherGapAmt: number;
   reimbursed: number; notClaimed: number; notClaimedLate: number; notClaimedShort: number; notClaimedAbsent: number; notClaimedPartial: number;
 }
 

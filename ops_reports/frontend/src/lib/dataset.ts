@@ -4,6 +4,7 @@ import { DOW, MON, addDays, dShort, mondayIndex, wkLabel } from './format';
 export const isWeekly = (p: Period) => p[0] === 'w';
 
 const LATE_RE = /LATE - (\d+) mins/;
+const SPECIAL_EVENT_CAMPUS = 'Special Event';
 
 export function toTrip(r: ApiRecord, i: number): Trip {
   const timestamp = r.arrived_at.slice(0, 16);
@@ -11,11 +12,14 @@ export function toTrip(r: ApiRecord, i: number): Trip {
   const dayOfWeek = mondayIndex(date);
   const remarks = (r.remarks ?? '').trim();
   const lateMatch = LATE_RE.exec(remarks);
+  const campus = r.campus.replace(/^Campus /, '');
+  /** A trip tagged with an Event is special; so are trips booked under the "Special Event" campus, which older special events (e.g. Kong Hee) used before events were tagged. */
+  const eventName = r.event || (campus === SPECIAL_EVENT_CAMPUS ? SPECIAL_EVENT_CAMPUS : '');
   return {
     id: i + 1,
     driverName: r.leader_name?.trim() || '(No name)',
     origin: r.origin,
-    campus: r.campus.replace(/^Campus /, ''),
+    campus,
     serviceDay: r.service_day,
     serviceTime: r.service_time,
     serviceCode: r.service_day.slice(0, 3) + ' ' + r.service_time,
@@ -34,6 +38,11 @@ export function toTrip(r: ApiRecord, i: number): Trip {
     plate: r.plate_num ?? '',
     subsidyType: r.subsidy_type ?? '',
     roleRemarks: r.role_remarks ?? { PTR: null, FI: null, ACNT: null },
+    eventName,
+    isSpecialEvent: eventName !== '',
+    seatsOffered: Math.trunc(r.capacity ?? 0),
+    voucherCode: r.voucher ?? '',
+    isCompleted: !!r.completed,
   };
 }
 

@@ -12,12 +12,12 @@ export function ReleaseNotes() {
   const mine = RELEASES.filter(r => !r.audience || r.audience.includes(role));
   const list = all ? RELEASES : mine;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <section className="sec">
       <div className="hd"><div><h2>What's new for {ROLE_LABEL[role]}</h2>
         <p className="sub">{all ? 'Every update' : `${mine.length} of ${RELEASES.length} updates matter to your role`}</p></div>
         <button className="btn" onClick={() => setAll(!all)}>{all ? 'Show only mine' : 'Show all updates'}</button></div>
       <Carousel label="Release notes">{list.map(r => <ReleaseCard key={r.version} release={r} />)}</Carousel>
-    </div>
+    </section>
   );
 }
 

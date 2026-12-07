@@ -6,6 +6,7 @@ import { AppSkeleton } from './components/Skeleton';
 import { ReportsProvider } from './state/ReportsContext';
 import { buildDataset, type Dataset } from './lib/dataset';
 import { fetchRecords } from './lib/api';
+import { readCachedRecords, saveCachedRecords } from './lib/recordsCache';
 import { parseCashierExport } from './lib/xlsxio';
 
 type Load =
@@ -22,14 +23,22 @@ function Root() {
   const [err, setErr] = useState('');
 
   const fromApi = useCallback(async (signal?: AbortSignal) => {
-    setLoad({ s: 'loading' });
+    const range = { start: `${today().slice(0, 4)}-01-01`, end: today() };
+    // Show the remembered data straight away when there is some, then replace it with the fresh download.
+    const rememberedResponse = readCachedRecords(range.start, range.end);
+    if (rememberedResponse?.records.length) {
+      setLoad({ s: 'ready', ds: buildDataset(rememberedResponse.records, rememberedResponse.exported_at || today(), rememberedResponse.approvals), source: 'api' });
+    } else {
+      setLoad({ s: 'loading' });
+    }
     try {
-      const year = today().slice(0, 4);
-      const r = await fetchRecords({ start: `${year}-01-01`, end: today() }, signal);
+      const r = await fetchRecords(range, signal);
       if (!r.records.length) throw new Error('The CarGo API returned no records.');
+      saveCachedRecords(range.start, range.end, r);
       setLoad({ s: 'ready', ds: buildDataset(r.records, r.exported_at || today(), r.approvals), source: 'api' });
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
+      if (rememberedResponse) return; // keep showing what is on screen when only the refresh failed
       setLoad({ s: 'need-upload', reason: (e as Error).message });
     }
   }, []);

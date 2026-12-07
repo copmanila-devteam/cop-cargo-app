@@ -34,6 +34,9 @@ function pageNumbersToShow(currentPage: number, totalPages: number): number[] {
   return [...wanted].filter(pageNumber => pageNumber >= 1 && pageNumber <= totalPages).sort((first, second) => first - second);
 }
 
+/** Rows-per-page value that means "show every row on one page". */
+export const ALL_ROWS = 0;
+
 /** Search, sort and pagination for one table. Render `search` above it, `items` as its rows, `pager` below, and `Th` for sortable headings. */
 export function useTable<T>(rows: T[], options: Options<T>) {
   const startingPageSize = options.pageSize ?? 6;
@@ -60,10 +63,11 @@ export function useTable<T>(rows: T[], options: Options<T>) {
     ? rows.filter(row => (!searchNeedle || options.text(row).toLowerCase().includes(searchNeedle)) && filterChoices.every(entry => filterMatches(entry, row)))
     : rows;
   const sortedRows = apply(matchingRows, options.get);
-  const pageCount = Math.max(1, Math.ceil(sortedRows.length / pageSize));
+  const rowsPerPage = pageSize === ALL_ROWS ? Math.max(1, sortedRows.length) : pageSize;
+  const pageCount = Math.max(1, Math.ceil(sortedRows.length / rowsPerPage));
   const page = Math.min(pageIndex, pageCount - 1);
-  const items = sortedRows.slice(page * pageSize, page * pageSize + pageSize);
-  const firstShown = sortedRows.length ? page * pageSize + 1 : 0;
+  const items = sortedRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+  const firstShown = sortedRows.length ? page * rowsPerPage + 1 : 0;
   const searchBox = (
     <DebouncedInput className="search" type="search" aria-label="Filter this table" placeholder={options.placeholder ?? 'Filter this table'}
       value={searchText} onValue={typedText => { setSearchText(typedText); setPageIndex(0); }} />
@@ -81,13 +85,14 @@ export function useTable<T>(rows: T[], options: Options<T>) {
   ));
   const search: ReactNode = filterControls.length ? <div className="tbl-filters">{searchBox}{filterControls}</div> : searchBox;
   const shownPageNumbers = pageNumbersToShow(page + 1, pageCount);
-  const lastShown = Math.min(sortedRows.length, page * pageSize + pageSize);
+  const lastShown = Math.min(sortedRows.length, page * rowsPerPage + rowsPerPage);
   const pager: ReactNode = (
     <div className="pager">
       <span>
         Rows per page <select className="pager-size" aria-label="Rows per page" value={pageSize}
           onChange={event => { setPageSize(Number(event.target.value)); setPageIndex(0); }}>
-          {pageSizeChoices.map(choice => <option key={choice} value={choice}>{choice}</option>)}</select>
+          {pageSizeChoices.map(choice => <option key={choice} value={choice}>{choice}</option>)}
+          <option value={ALL_ROWS}>All</option></select>
         {options.note ? options.note + ' · ' : ''}{sortedRows.length ? `Showing ${firstShown}–${lastShown} of ${sortedRows.length.toLocaleString('en-US')} entries` : anyFilterActive ? 'No matches' : 'No rows'}
       </span>
       <span>

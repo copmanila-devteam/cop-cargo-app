@@ -4,13 +4,13 @@ import { ProofModal } from './ProofModal';
 import { useReports } from '../state/ReportsContext';
 import { dateLabel, peso, peso2, timeLabel } from '../lib/format';
 import { VIEWER } from '../lib/api';
-import { canSeeAmounts, portalLinkFor } from '../lib/roles';
+import { canSeeAmounts } from '../lib/roles';
+import { remarkCountOf } from '../lib/metrics';
 import type { RoleRemark, RoleRemarks } from '../lib/types';
 
 const NA = <span className="na">Not recorded</span>;
 
 export function RecordDrawer() {
-  const portalLink = portalLinkFor(VIEWER);
   const { ds, ui, setUi, go } = useReports();
   const t = ui.open != null ? ds.rows.find(x => x.id === ui.open) : undefined;
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -31,7 +31,7 @@ export function RecordDrawer() {
   const roles: { who: string; code: keyof RoleRemarks }[] = [
     { who: 'Pastor', code: 'PTR' }, { who: 'Cashier', code: 'FI' }, { who: 'Accounting', code: 'ACNT' },
   ];
-  const remarkCount = roles.filter(r => t.roleRemarks[r.code]).length + (t.remarks ? 1 : 0);
+  const remarkCount = remarkCountOf(t);
   const Box = ({ who, r }: { who: string; r: RoleRemark | null }) => (
     <div className="rmk"><div className="rh"><b>{who}</b>{r ? <span className="sub">{r.by} · {dateLabel(r.at.slice(0, 10))} {timeLabel(r.at)}</span> : null}</div>
       {r ? <p>{r.text}</p> : <p className="na">No {who} remark yet</p>}</div>
@@ -96,7 +96,6 @@ export function RecordDrawer() {
           </>
         )}
         <button className="go" style={{ alignSelf: 'flex-start' }} onClick={() => go('records', { leader: t.driverName })}>All records for {t.driverName}</button>
-        {portalLink ? <a className="btn" style={{ alignSelf: 'flex-start' }} href={portalLink.url}>{portalLink.label}</a> : null}
       </aside>
     </div>
   );

@@ -3,6 +3,7 @@ import { useTable } from '../lib/useTable';
 import { useEffect, useState } from 'react';
 import { useReports } from '../state/ReportsContext';
 import { fetchUsers, type UsersResponse } from '../lib/api';
+import { MaintenancePanel } from '../components/MaintenancePanel';
 import { MON, dateLabel, num, wkLabel } from '../lib/format';
 import type { UnpaidRule } from '../lib/types';
 
@@ -64,7 +65,7 @@ export function Settings() {
         <div className="scroll"><table><thead><tr><th>Permission</th>{(data?.access.roles ?? []).map(r => <th key={r.code} className="c">{r.name}</th>)}<th className="c">Superuser</th></tr></thead><tbody>
           {data ? [
             ['Open the reports and cashier records', (c: string) => data.access.allowed_types.includes(c)],
-            ['See all campuses (Admin and Ops Admin always; others when assigned to Campus Main)', (c: string) => data.access.allowed_types.includes(c)],
+            ['See all campuses (Admin and Operations Admin always; others when assigned to Campus Main)', (c: string) => data.access.allowed_types.includes(c)],
             ['Export records to Excel', (c: string) => data.access.allowed_types.includes(c)],
             ['Open Settings & permissions (user list)', (c: string) => data.access.user_admin_types.includes(c)],
           ].map(([label, ok]) => (
@@ -73,8 +74,9 @@ export function Settings() {
               <td className="c"><span className="ck">✓</span></td></tr>
           )) : null}
         </tbody></table></div>
-        <div className="pager"><span>Admin and Ops Admin see every campus. Other roles outside Campus Main see only their own campus's records, the same as the Accountant Export. {data ? `Roles: ${data.access.roles.map(r => `${r.code} = ${roleName(r.code)}`).join(', ')}.` : ''}</span></div>
+        <div className="pager"><span>Admin and Operations Admin see every campus. Other roles outside Campus Main see only their own campus's records, the same as the Accountant Export. {data ? `Roles: ${data.access.roles.map(r => `${r.code} = ${roleName(r.code)}`).join(', ')}.` : ''}</span></div>
       </div>
+      <MaintenancePanel />
       <div className="grid g2">
         <div className="card">
           <div className="hd"><div><h2>Reporting settings</h2><p className="sub">These change the figures across every page.</p></div></div>

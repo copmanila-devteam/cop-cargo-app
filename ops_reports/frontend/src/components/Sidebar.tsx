@@ -1,14 +1,15 @@
+import { useEffect, useState } from 'react';
 import { VIEWER } from '../lib/api';
 import type { View } from '../lib/types';
 import { ROUTES, navItems } from '../routes';
-import { productName, recordsLabel, roleFromViewer } from '../lib/roles';
+import { accountSubtitleFor, portalLinkFor, productNameFor, roleFromViewer } from '../lib/roles';
 import { viewUrl } from '../lib/url';
 import { buildAlerts } from '../lib/alerts';
+import { clearCachedRecords } from '../lib/recordsCache';
 import { useReports } from '../state/ReportsContext';
 
 /** One small outline icon per page, drawn as SVG path data on a 24-pixel grid. */
 const NAV_ICON_PATHS: Record<View, string> = {
-  'approval-pages': 'M9 11l3 3 7-7M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1z',
   overview: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10',
   approvals: 'M12 8v4l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',
   alerts: 'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0',
@@ -36,27 +37,50 @@ const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).s
 
 export function Sidebar({ active, isAdmin }: { active: View; isAdmin: boolean }) {
   const { source, ds, ui } = useReports();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  /** Escape closes the phone menu, as people expect from a drawer. */
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsMenuOpen(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isMenuOpen]);
   const alertCount = buildAlerts(ds, roleFromViewer(VIEWER)).length;
+  const portalPages = navItems('portal', isAdmin);
+  const classicView = portalPages.length ? portalLinkFor(VIEWER) : null;
   const link = (v: View) => (
-    <a key={v} href={viewUrl(v, { period: ui.period, campus: ui.campus, service: ui.service })} className={active === v ? 'on' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[v]} /></svg>{v === 'records' ? recordsLabel(VIEWER) : ROUTES[v].label}{v === 'alerts' && alertCount ? <span className="badge" aria-label={`${alertCount} alerts`}>{alertCount}</span> : null}</a>
+    <a key={v} href={viewUrl(v, { period: ui.period, campus: ui.campus, service: ui.service })} className={active === v ? 'on' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[v]} /></svg>{v === 'records' && portalPages.includes(v) ? `${roleFromViewer(VIEWER) === 'pastor' ? 'Pastor' : 'Cashier'} view` : ROUTES[v].label}{v === 'alerts' && alertCount ? <span className="badge" aria-label={`${alertCount} alerts`}>{alertCount}</span> : null}</a>
   );
   return (
-    <nav className="side" aria-label="Workspace">
-      <div className="logo"><img src="/static/img/cargo_logo.png" alt="CarGo" className="logo-image" /><span>{productName(roleFromViewer(VIEWER))}</span></div>
+    <nav className={`side${isMenuOpen ? ' menu-open' : ''}`} aria-label="Workspace">
+      <div className="logo"><img src="/static/img/cargo_logo.png" alt="CarGo" className="logo-image" /><span>{productNameFor(VIEWER)}</span>
+        <button type="button" className="menu-toggle" aria-label={isMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={isMenuOpen} aria-controls="workspace-menu" onClick={() => setIsMenuOpen(open => !open)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={isMenuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 6h16M4 12h16M4 18h16'} /></svg>
+        </button>
+      </div>
+      <div className="side-menu" id="workspace-menu">
       <div className="nav">
+        {portalPages.length ? <>
+          <h6>Portal</h6>
+          {portalPages.map(link)}
+          {classicView ? <a href={classicView.url}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg>Classic view</a> : null}
+          <hr />
+        </> : null}
         <h6>Workspace</h6>
-        {navItems('reports', isAdmin).map(link)}
+        {navItems('workspace', isAdmin).map(link)}
+        {navItems('foryou', isAdmin).length ? <><hr /><h6>Just for you</h6>{navItems('foryou', isAdmin).map(link)}</> : null}
         <hr />
-        {navItems('admin', isAdmin).map(link)}
+        {navItems('bottom', isAdmin).map(link)}
       </div>
       <div className="demo"><b>{source === 'api' ? 'LIVE' : 'EXPORT'}</b><br />{source === 'api' ? 'Live from the CarGo portal.' : 'Built from an uploaded cashier export.'}</div>
       {VIEWER ? (
-        <form method="post" action={VIEWER.logout_url || '/logout'} className="me">
+        <form method="post" action={VIEWER.logout_url || '/logout'} className="me" onSubmit={clearCachedRecords}>
           <input type="hidden" name="csrfmiddlewaretoken" value={VIEWER.csrf || ''} />
-          <div className="who"><i className="avatar" aria-hidden="true">{initialsOf(VIEWER.name || VIEWER.email)}</i><div><b title={VIEWER.email}>{VIEWER.name || VIEWER.email}</b><span>{roleFromViewer(VIEWER) === 'management' ? 'Ops Admin' : VIEWER.role}</span></div></div>
+          <div className="who"><i className="avatar" aria-hidden="true">{initialsOf(VIEWER.name || VIEWER.email)}</i><div><b title={VIEWER.email}>{VIEWER.name || VIEWER.email}</b><span>{accountSubtitleFor(VIEWER)}</span></div></div>
           <button type="submit" className="btn ghost">Log out</button>
         </form>
       ) : null}
+      </div>
     </nav>
   );
 }

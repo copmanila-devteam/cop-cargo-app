@@ -12,6 +12,7 @@ import { ApprovalsPanel } from '../components/ApprovalsPanel';
 import { ArrivalsPanel } from '../components/ArrivalsPanel';
 import { DisbursementPanel } from '../components/DisbursementPanel';
 import { WeeklyTrend } from '../components/WeeklyTrend';
+import { WeeklyReportPanel } from '../components/WeeklyReportPanel';
 import { Recommendations } from '../components/Recommendations';
 
 export function Overview() {
@@ -68,7 +69,7 @@ export function Overview() {
           <div className="grid g3 how">
             <div><b>Groups, people and bookings</b><p>CarGo = a campus transport group / trip, not freight. One cashier record is one trip with one vehicle booking. Attendees are the Number of Members on the record. Leaders are counted once per period.</p></div>
             <div><b>Requested ≠ released</b><p>Requested is the Subsidy Amount column and paid is the Amount Released column; they are recorded independently. Unpaid is the part of a Subsidy Amount not covered by the Amount Released on the same record. Payment rate is records with any release over all records.</p></div>
-            <div><b>Scope and comparisons</b><p>Figures cover {num(ds.rows.length)} cashier entries from {dateLabel(ds.dmin)} to {dateLabel(ds.dmax)}. WoW and MoM compare the chosen week or month with the one before; pp means percentage points. There are no seat or voucher fields, so seat utilization and voucher gaps are not shown.</p></div>
+            <div><b>Scope and comparisons</b><p>Figures cover {num(ds.rows.length)} cashier entries from {dateLabel(ds.dmin)} to {dateLabel(ds.dmax)}. WoW and MoM compare the chosen week or month with the one before; pp means percentage points. Seat utilization counts attendees up to each vehicle's offered seats; voucher gaps are released payouts with no voucher code saved.</p></div>
           </div>
         </div>
     </>
@@ -84,18 +85,20 @@ export function Overview() {
       </div>
     </details>
   );
-  /** Ops Admin and Admin read one straightforward weekly report: key figures, money, campuses, then what needs a decision. Attendance and arrivals sit under More detail. */
-  const weeklyReportMore = (
-    <details className="more">
-      <summary>More detail: attendance, weekly trend, services, vehicles and how to read the figures</summary>
-      <div>
-        {attendance}
-        <WeeklyTrend />
-        <Strip />
-        <div className="grid g2"><VehicleCard /><ServiceCard /></div>
-        {readMe}
-      </div>
-    </details>
+  /** Operations Admin and Admin read the wireframe's overview in its order, with the weekly report block that replaces the separate weekly submission. */
+  const opsAdminOverview = (
+    <>
+      <div className="grid g2 attention"><ApprovalsPanel /><ArrivalsPanel compact /></div>
+      <Kpis />
+      <Strip />
+      <WeeklyReportPanel />
+      {attendance}
+      <CampusTable />
+      <div className="grid g2"><VehicleCard /><ServiceCard /></div>
+      <DisbursementPanel />
+      <Recommendations />
+      {readMe}
+    </>
   );
 
   /** One layout per role, so each person sees only what their job needs, in the order they need it. */
@@ -107,6 +110,6 @@ export function Overview() {
     case 'accounting':
       return <><DisbursementPanel /><Kpis /><CampusTable /><Recommendations />{more}</>;
     default:
-      return <><div className="grid g2 attention"><ApprovalsPanel /><ArrivalsPanel compact /></div><Kpis /><DisbursementPanel /><CampusTable /><Recommendations />{weeklyReportMore}</>;
+      return opsAdminOverview;
   }
 }

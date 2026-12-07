@@ -23,7 +23,7 @@ export function Approvals() {
   if (!ds.approvals) return <div className="card empty">Approval data is only available from the live portal, not from an uploaded export.</div>;
   const ac = approvalCounts(ds, ui.period, scope);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <section className="sec">
       <div className="hd"><div><h2>Pending approvals</h2>
         <p className="sub">Bookings waiting for a decision. Pastors approve or reject them in Approval Pages.</p></div></div>
       <Carousel label="Approval figures">
@@ -47,6 +47,6 @@ export function Approvals() {
           </tbody></table></div>
           {table.pager}
         </div></> : null}
-    </div>
+    </section>
   );
 }

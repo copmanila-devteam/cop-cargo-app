@@ -22,6 +22,7 @@ const WEIGHT: Record<string, Record<RoleKey, number>> = {
   late:     { cashier: 60, accounting: 80, pastor: 55, management: 70, admin: 65 },
   small:    { cashier: 35, accounting: 40, pastor: 60, management: 90, admin: 70 },
   pending:  { cashier: 70, accounting: 45, pastor: 100, management: 55, admin: 75 },
+  voucher:  { cashier: 70, accounting: 90, pastor: 0, management: 65, admin: 70 },
   rejected: { cashier: 50, accounting: 40, pastor: 85, management: 45, admin: 60 },
 };
 
@@ -63,9 +64,16 @@ export function buildChecks(a: Agg, ap: ApprovalCounts, unpaidFlag: 'short' | 'z
   if (a.late > 0) out.push({
     id: 'check-late', source: 'check', score: w('late') + Math.min(a.late, 20) / 4,
     title: `${a.late} late arrival${a.late === 1 ? '' : 's'} on record`,
-    detail: 'Late without a valid reason releases 0% of the subsidy.',
-    impact: `${a.late} trip${a.late === 1 ? '' : 's'} released nothing`,
+    detail: 'Late without a valid reason releases 0% of the subsidy; check which late trips were still paid.',
+    impact: `${a.late} trip${a.late === 1 ? '' : 's'} with a late remark`,
     action: { label: 'See late records', view: 'records', filter: { flag: 'late' } },
+  });
+  if (a.voucherGaps > 0 && role !== 'pastor') out.push({
+    id: 'check-voucher', source: 'check', score: w('voucher') + Math.min(a.voucherGaps, 20) / 4,
+    title: `${a.voucherGaps} released payout${a.voucherGaps === 1 ? '' : 's'} without a voucher`,
+    detail: 'Verify proof before the next weekly close; released payouts should carry a voucher reference.',
+    impact: `${peso(a.voucherGapAmt)} released without a voucher`,
+    action: { label: 'Close the documentation loop', view: 'records', filter: { flag: 'novoucher' } },
   });
   if (a.small > 0) out.push({
     id: 'check-small', source: 'check', score: w('small') + Math.min(a.small, 20) / 4,

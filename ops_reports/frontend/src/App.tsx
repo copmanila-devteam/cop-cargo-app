@@ -4,13 +4,13 @@ import { RecordDrawer } from './components/RecordDrawer';
 import { Sidebar } from './components/Sidebar';
 import { VIEWER } from './lib/api';
 import { viewUrl } from './lib/url';
-import { canSeeAmounts, recordsLabel } from './lib/roles';
+import { canSeeAmounts, opensOnRecords, portalLinkFor, recordsLabel } from './lib/roles';
 import { dShort, dateLabel } from './lib/format';
 import { pLabel } from './lib/dataset';
 import { base } from './lib/metrics';
 import { downloadXlsx } from './lib/xlsxio';
 import { useTableRows } from './pages/Records';
-import { ROUTES, allowedView } from './routes';
+import { ROUTES, allowedView, groupHeadingOf } from './routes';
 import { useReports } from './state/ReportsContext';
 
 export function App() {
@@ -21,6 +21,8 @@ export function App() {
   const page = ROUTES[v];
   const Page = page.component;
   const tableRows = useTableRows();
+  /** Pastor and Cashier can still choose the original Django page from their records. */
+  const oldView = opensOnRecords(VIEWER) ? portalLinkFor(VIEWER) : null;
 
   const exportXlsx = () => {
     const rows = v === 'records' ? tableRows : base(ds, ui.period, scope)!;
@@ -29,7 +31,7 @@ export function App() {
   };
 
   const crumb = (
-    <div className="crumb">Workspace / {page.underReports
+    <div className="crumb">{groupHeadingOf(v)} / {page.underReports
       ? <><a href={viewUrl('overview', { period: ui.period, campus: ui.campus, service: ui.service })}>Reports</a> / </> : null}{v === 'records' ? recordsLabel(VIEWER) : page.label}</div>
   );
   const reporting = ui.period[0] === 'w' ? 'Weekly' : ui.period[0] === 'm' ? 'Monthly' : 'Year-to-date';
@@ -43,7 +45,7 @@ export function App() {
           <div className="top"><div>{crumb}<p className="sub">Source records · {pLabel(ds, ui.period)}</p></div></div>
           <div className="top">
             <div><h1 style={{ fontSize: 30 }}>{v === 'records' ? recordsLabel(VIEWER).replace('records', 'dashboard') : page.title}</h1><p className="sub" style={{ fontSize: 13 }}>Review arrivals, release amounts and keep each record's documentation in reach.</p></div>
-            <div style={{ display: 'flex', gap: 10 }}><button className="btn ghost" onClick={() => go('overview')}>← Operations overview</button>{canSeeAmounts(VIEWER) ? <button className="btn" onClick={exportXlsx}>Export records</button> : null}</div>
+            <div style={{ display: 'flex', gap: 10 }}><button className="btn ghost" onClick={() => go('overview')}>← Operations overview</button>{oldView ? <a className="btn ghost" href={oldView.url}>{oldView.label}</a> : null}{canSeeAmounts(VIEWER) ? <button className="btn" onClick={exportXlsx}>Export records</button> : null}</div>
           </div>
         </> : <>
           <div className="top">{crumb}<span className="tag">{source === 'api' ? 'Live' : 'Cashier export'} · {dShort(ds.dmin)}–{dateLabel(ds.dmax)}</span></div>

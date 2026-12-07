@@ -1,6 +1,6 @@
 import { useReports } from '../state/ReportsContext';
 import type { Agg, RecordFilter, Trip, View } from '../lib/types';
-import { approvalCounts, gapRate, gapTone, payRate, sumMembers, tone, trend } from '../lib/metrics';
+import { approvalCounts, gapRate, gapTone, payRate, seatUse, sumMembers, tone, trend } from '../lib/metrics';
 import { num, pct, peso, peso2 } from '../lib/format';
 import { VIEWER } from '../lib/api';
 import { canSeeAmounts } from '../lib/roles';
@@ -81,14 +81,17 @@ export function Kpis() {
 
 /* ---------- Ratio strip ---------- */
 export function Strip() {
-  const { a, C, go } = useReports();
+  const { a, C, go, cur } = useReports();
+  const seats = seatUse(cur);
   const pa = (x: Agg) => (x.att ? x.released / x.att : 0);
   const qa = (x: Agg) => (x.att ? x.requested / x.att : 0);
   const mt = (x: Agg) => (x.trips ? x.att / x.trips : 0);
   const money = canSeeAmounts(VIEWER);
   return (
     <Carousel label="Ratios">
-      <button className="card stat" onClick={() => go('campuses')}><span>Attendees / trip</span><b>{mt(a).toFixed(1)}</b><Both C={C} k={mt} o={{ abs: v => v.toFixed(1) }} /></button>
+      {seats.known
+        ? <button className="card stat" onClick={() => go('vehicles')}><span>Seat utilization</span><b className={`t-${tone(seats.rate)}`}>{seats.rate.toFixed(1)}%</b><em>{num(seats.filled)} of {num(seats.offered)} seats filled</em></button>
+        : <button className="card stat" onClick={() => go('campuses')}><span>Attendees / trip</span><b>{mt(a).toFixed(1)}</b><Both C={C} k={mt} o={{ abs: v => v.toFixed(1) }} /></button>}
       {money ? <button className="card stat" onClick={() => go('campuses')}><span>Payment rate</span><b className={`t-${tone(payRate(a))}`}>{pct(a.paidN, a.trips)}</b><Both C={C} k={payRate} o={{ pp: true }} /></button> : null}
       {money ? <button className="card stat" onClick={() => go('campuses')}><span>Released / attendee</span><b>{peso2(pa(a))}</b><Both C={C} k={pa} o={{ abs: peso2 }} /></button> : null}
       {money ? <button className="card stat" onClick={() => go('campuses')}><span>Requested / attendee</span><b>{peso2(qa(a))}</b><Both C={C} k={qa} o={{ abs: peso2 }} /></button> : null}
@@ -104,6 +107,7 @@ export function VehicleCard() {
   const { cur, ds, go } = useReports();
   const tot = cur.length || 1;
   const att = sumMembers(cur);
+  const seats = seatUse(cur);
   const rows = ds.vehicles.map(v => [v, cur.filter(t => t.vehicle === v).length] as const).filter(x => x[1]).sort((x, y) => y[1] - x[1]);
   return (
     <div className="card">
@@ -116,7 +120,7 @@ export function VehicleCard() {
           <span>{n} bookings</span><span className="m">{Math.round((n / tot) * 100)}%</span>
         </button>
       ))}</div>
-      <div className="note"><span>{num(att)} attendees across {cur.length} bookings</span><b>{cur.length ? (att / cur.length).toFixed(1) : '0'} per booking</b></div>
+      <div className="note"><span>{seats.known ? `${num(seats.filled)} attendees / ${num(seats.offered)} offered seats` : `${num(att)} attendees across ${cur.length} bookings`}</span><b>{seats.known ? `${seats.rate.toFixed(0)}% utilized · ${num(seats.empty)} seats unfilled` : `${cur.length ? (att / cur.length).toFixed(1) : '0'} per booking`}</b></div>
     </div>
   );
 }

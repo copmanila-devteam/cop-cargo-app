@@ -6,6 +6,7 @@ Drill-down reports on CarGo trips, attendees, leaders and subsidy, built into th
 |---|---|
 | `/reports/` | The reports app (React). Accountant, Finance and Pastor accounts; leaders are redirected |
 | `/reports/api/records/?start_date=&end_date=` | JSON the app reads. Same records as the Accountant **Export** (approved trips; non-Main users see only their campus) |
+| `/reports/api/alerts/teams/` (+ `test/`, `send/`) | System Admin only: the Teams webhook for Alerts, a test message, and posting the Alerts page's alerts to Teams. The webhook link is never returned. Needs migration `0003` |
 
 Data is live: every page load reads the database, and **Refresh** reloads. The claude.ai prototype and its Sunday sync are no longer needed once this is deployed.
 

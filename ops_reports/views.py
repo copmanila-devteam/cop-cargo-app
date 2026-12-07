@@ -9,11 +9,13 @@ The records come from the SAME queryset as the Accountant dashboard's Export but
 (cashier.views.AccountingView.post): approved trips only, and users outside Campus Main
 see only their own campus, except Accounting, Management and Admin, who see every campus. Keep the two in step so the report and the .xlsx never disagree.
 """
+import threading
 from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
+from django.db import connection
 from django.db.models import Count
 from django.middleware.csrf import get_token
 from django.urls import reverse
@@ -26,13 +28,15 @@ from Account.auth import Usertype
 from Account.models import UserType
 from cashier.models import CargoDetails, Cashier, Matrix, RemarksList
 
+from .data_cache import RECORDS_CACHE_SECONDS, cache_key, viewer_scope_key
 from .insights import build_insights
 
 # Roles allowed to open the reports. ACNT = Accountant, FI = Finance, PTR = Pastor,
 # ADMIN = Admin, MGMT = Management. Leaders (LE) are sent back to their own landing page.
 INSIGHT_WEEKS = 3  # recent window the original recommendation models use (WoW: 3 weeks)
 MODEL_HISTORY_WEEKS = 52  # a year of history for the demand, attendance, membership, allocation and data-quality models
-INSIGHT_CACHE_SECONDS = 300
+INSIGHT_CACHE_SECONDS = 900  # how long the model results count as fresh
+INSIGHT_KEEP_SECONDS = 24 * 3600  # an older result is still shown while a new one is worked out
 # Insight kinds that reveal subsidy amounts: never sent to Pastors.
 AMOUNT_INSIGHT_KINDS = {"risk", "allocation", "quality"}
 ALLOWED_TYPES = {"ACNT", "FI", "PTR", "ADMIN", "MGMT"}
@@ -49,6 +53,10 @@ CAMPUS_LOCKED_TYPES = {"PTR", "FI"}
 
 # Roles that always see every campus and may filter by any of them (others see all campuses only when assigned to Campus Main).
 ALL_CAMPUS_TYPES = {"ADMIN", "MGMT", "ACNT"}
+
+
+# Roles that open on their own records instead of the overview.
+RECORDS_LANDING_TYPES = {"PTR", "FI"}
 
 
 # Roles allowed to open Settings & permissions (account list = personal data).
@@ -76,8 +84,8 @@ def cashier_queryset(user, start, end):
     """Mirror of AccountingView.post (the Export button)."""
     qs = (
         Cashier.objects
-        .select_related("leader", "start_location", "campus", "service_schedule__campus", "vehicle", "subsidy_type")
-        .prefetch_related("images")
+        .select_related("leader", "start_location", "campus", "service_schedule__campus", "vehicle", "subsidy_type", "event")
+        .prefetch_related("images", "voucher_set")
         .filter(date__gte=start, date__lte=end, approved_by__isnull=False)
         .order_by("-time_arrived")
     )
@@ -146,6 +154,13 @@ def role_remarks_for(cashier_ids):
     return out
 
 
+def _first_voucher_code(cashier):
+    """The voucher code on a trip, or "" when it has none (also when the object has no voucher relation)."""
+    vouchers = getattr(cashier, "voucher_set", None)
+    first_voucher = next(iter(vouchers.all()), None) if vouchers is not None else None
+    return first_voucher.voucher_code if first_voucher else ""
+
+
 def to_record(cashier, attendees, request, role_remarks=None):
     leader = cashier.leader
     name = f"{leader.first_name or ''} {leader.last_name or ''}".strip() if leader else ""
@@ -174,6 +189,11 @@ def to_record(cashier, attendees, request, role_remarks=None):
         "passengers": passengers,
         "plate_num": cashier.plate_num or "",
         "subsidy_type": cashier.subsidy_type.name if cashier.subsidy_type else "",
+        # Special event name ("" for a regular service), vehicle seats offered, voucher code and the trip's completed flag.
+        "event": cashier.event.name if getattr(cashier, "event", None) else "",
+        "capacity": int(getattr(cashier, "capacity", 0) or 0),
+        "voucher": _first_voucher_code(cashier),
+        "completed": bool(getattr(cashier, "completed", False)),
         # Latest remark from each role: {"PTR": {text, by, at} | None, "FI": ..., "ACNT": ...}
         "role_remarks": {role: (role_remarks or {}).get(role) for role in ROLE_REMARK_TYPES},
     }
@@ -194,6 +214,58 @@ def collect_records(request, start, end):
     return [to_record(c, attendees_by_cashier.get(c.id, []), request, remarks_by_cashier.get(c.id)) for c in cashiers]
 
 
+def cached_records_and_approvals(request, start, end):
+    """Records and the approvals queue for a date range, kept for RECORDS_CACHE_SECONDS per role and campus."""
+    records_cache_key = cache_key("ops-records", request.user, request.get_host(), start.isoformat(), end.isoformat())
+    cached_data = cache.get(records_cache_key)
+    if cached_data is None:
+        cached_data = {"records": collect_records(request, start, end), "approvals": approvals_queue(request.user, start, end)}
+        cache.set(records_cache_key, cached_data, RECORDS_CACHE_SECONDS)
+    return cached_data
+
+
+def build_insights_for_viewer(request, today):
+    """Runs the models (slow: about twenty seconds on a year of history) over the viewer's own records."""
+    history = collect_records(request, today - timedelta(weeks=MODEL_HISTORY_WEEKS), today)
+    recent_since = (today - timedelta(weeks=INSIGHT_WEEKS)).isoformat()
+    recent = [record for record in history if record["arrived_at"][:10] >= recent_since]
+    return build_insights(recent, today, history=history, subsidy_budget=getattr(settings, "OPS_REPORTS_SUBSIDY_BUDGET", None))
+
+
+def start_in_background(work):
+    """Runs work on its own thread so the person is not kept waiting; it gives its database connection back at the end."""
+    def run():
+        try:
+            work()
+        finally:
+            connection.close()
+    threading.Thread(target=run, daemon=True).start()
+
+
+def insights_for_viewer(request, today):
+    """
+    Model results for the viewer's scope. A result younger than INSIGHT_CACHE_SECONDS is returned as it is. An older one is
+    still returned straight away while a new one is worked out in the background, so the page never waits on the models
+    except the very first time. Saving trips does not throw the result away, because the models look at weeks of history.
+    """
+    insights_cache_key = f"ops-insights:{viewer_scope_key(request.user)}:{today.isoformat()}"
+    kept = cache.get(insights_cache_key)
+    now = timezone.now().timestamp()
+    if kept is not None and now - kept["built_at"] <= INSIGHT_CACHE_SECONDS:
+        return kept["result"]
+
+    def rebuild():
+        fresh_result = build_insights_for_viewer(request, today)
+        cache.set(insights_cache_key, {"result": fresh_result, "built_at": timezone.now().timestamp()}, INSIGHT_KEEP_SECONDS)
+        return fresh_result
+
+    if kept is None:
+        return rebuild()
+    if cache.add(f"{insights_cache_key}:rebuilding", True, 120):  # only one background rebuild at a time
+        start_in_background(rebuild)
+    return kept["result"]
+
+
 @login_required(login_url="login-cargo")
 @require_GET
 def insights_api(request):
@@ -201,14 +273,7 @@ def insights_api(request):
     if not _allowed(request.user):
         return JsonResponse({"error": "Not allowed"}, status=403)
     today = timezone.localdate()
-    cache_key = f"ops-insights:{request.user.pk}:{today.isoformat()}"
-    result = cache.get(cache_key)
-    if result is None:
-        history = collect_records(request, today - timedelta(weeks=MODEL_HISTORY_WEEKS), today)
-        recent_since = (today - timedelta(weeks=INSIGHT_WEEKS)).isoformat()
-        recent = [record for record in history if record["arrived_at"][:10] >= recent_since]
-        result = build_insights(recent, today, history=history, subsidy_budget=getattr(settings, "OPS_REPORTS_SUBSIDY_BUDGET", None))
-        cache.set(cache_key, result, INSIGHT_CACHE_SECONDS)
+    result = insights_for_viewer(request, today)
     if _hides_amounts(request.user):
         result = {**result, "insights": [i for i in result["insights"] if i["kind"] not in AMOUNT_INSIGHT_KINDS]}
     return JsonResponse(result)
@@ -228,12 +293,12 @@ def records_api(request):
     if start > end:
         return HttpResponseBadRequest("start_date is after end_date")
 
-    records = collect_records(request, start, end)
+    cached_data = cached_records_and_approvals(request, start, end)
+    records = cached_data["records"]
     if _hides_amounts(request.user):
-        for r in records:
-            r["subsidy_amount"] = 0
-            r["amount_released"] = 0
-    return JsonResponse({"exported_at": today.isoformat(), "records": records, "approvals": approvals_queue(request.user, start, end), "viewer": {**_viewer(request.user), "csrf": get_token(request), "logout_url": reverse("logout-cargo")}})
+        # Copies, so hiding amounts for a Pastor never changes what an Accountant gets from the same cache entry.
+        records = [{**record, "subsidy_amount": 0, "amount_released": 0} for record in records]
+    return JsonResponse({"exported_at": today.isoformat(), "records": records, "approvals": cached_data["approvals"], "viewer": {**_viewer(request.user), "csrf": get_token(request), "logout_url": reverse("logout-cargo")}})
 
 
 def _hides_amounts(user):
@@ -249,6 +314,8 @@ def _viewer(user):
         "type": getattr(user, "type", ""),
         "role": "Admin" if user.is_superuser else dict(UserType.usertype_choices).get(getattr(user, "type", ""), ""),
         "can_settings": _can_list_users(user),
+        # Pastor and Cashier see their assigned campus where other roles see their role name
+        "campus": getattr(getattr(user, "campus", None), "name", "") or "",
     }
 
 
@@ -258,6 +325,9 @@ def reports_app(request, view=None):
     """Every page has its own address (/reports/ and /reports/<view>/); each loads the same bundle, which opens that page."""
     if not _allowed(request.user):
         return redirect(Usertype.get(getattr(request.user, "type", ""), "/"))
+    # Pastor and Cashier open on their own records; the overview stays one click away (it carries ?overview=1)
+    if view is None and getattr(request.user, "type", "") in RECORDS_LANDING_TYPES and "overview" not in request.GET:
+        return redirect("/reports/records/")
     if view is not None and view not in REPORT_VIEWS:
         raise Http404("No such report page")
     return render(request, "ops_reports/index.html")
@@ -308,227 +378,3 @@ def fares_api(request):
         for m in Matrix.objects.select_related("city", "campus", "vehicle").order_by("campus__name", "city__name")
     ]
     return JsonResponse({"fares": fares})
-
-
-# ──────────────────────────────────────────────────────────────
-# Management Email API
-# ──────────────────────────────────────────────────────────────
-
-@login_required(login_url="login-cargo")
-@require_GET
-def management_email_api(request):
-    """
-    Build the weekly management email body as JSON for the Email Draft page.
-    Requires Management (MGMT) or Admin role.
-    Query params: week=YYYY-MM-DD (Monday of the week), decisions=... (optional)
-    """
-    # Only Management and Admin can generate the management email
-    user_type = getattr(request.user, "type", None)
-    if not request.user.is_superuser and user_type not in {"MGMT", "ADMIN"}:
-        return JsonResponse({"error": "Not allowed"}, status=403)
-
-    today = timezone.localdate()
-    week_str = request.GET.get("week")
-    if not week_str:
-        return JsonResponse({"error": "Missing 'week' parameter (YYYY-MM-DD)"}, status=400)
-
-    try:
-        week_start = date.fromisoformat(week_str)
-    except ValueError:
-        return JsonResponse({"error": "Invalid week format, use YYYY-MM-DD"}, status=400)
-
-    # Week must be a Monday
-    if week_start.weekday() != 0:
-        return JsonResponse({"error": "Week must be a Monday"}, status=400)
-
-    decisions = request.GET.get("decisions", "")
-
-    # Collect records for the 3-week window ending with the requested week
-    start = week_start - timedelta(weeks=2)
-    end = week_start + timedelta(days=6)
-    records = collect_records(request, start, end)
-    approvals = approvals_queue(request.user, start, end)
-
-    # Build unpaid rule from settings
-    from cashier.models import UnpaidRule
-    unpaid_rule = getattr(settings, "UNPAID_RULE", "short")
-
-    # Get insights for the requested week
-    insights_data = None
-    if week_start <= today - timedelta(weeks=1):
-        # Only generate insights for complete weeks (not current running week)
-        insights_data = build_insights(
-            [r for r in records if r["arrived_at"] and r["arrived_at"] < week_start.isoformat()],
-            week_start
-        )
-
-    # Generate the email using the same logic as the frontend
-    # We'll build the email data structure here
-    email_data = _build_management_email_data(records, week_start, unpaid_rule, decisions, insights_data)
-
-    return JsonResponse({
-        "week": week_str,
-        "subject": email_data["subject"],
-        "body": email_data["body"],
-        "approvals": approvals,
-    })
-
-
-def _build_management_email_data(records, week_start, unpaid_rule, decisions, insights_data=None):
-    """Build management email data (subject + body) from records."""
-    from datetime import timedelta
-
-    def _week_start_monday(d):
-        return d - timedelta(days=d.weekday())
-
-    # Get the 3 weeks: current week, previous week, week before that
-    weeks = [week_start - timedelta(weeks=2), week_start - timedelta(weeks=1), week_start]
-
-    def _agg_for_week(w_start):
-        w_end = w_start + timedelta(days=6)
-        week_records = [r for r in records if r.get("arrived_at") and w_start <= date.fromisoformat(r["arrived_at"][:10]) <= w_end]
-        trips = len(week_records)
-        if trips == 0:
-            return {
-                "trips": 0, "att": 0, "leaders": 0, "released": 0,
-                "late": 0, "unpaidN": 0, "unpaidAmt": 0
-            }
-
-        att = sum(r.get("members", 0) for r in week_records)
-        leaders = len({r.get("leader_name") for r in week_records if r.get("leader_name")})
-        released = sum(r.get("amount_released", 0) for r in week_records)
-        late = sum(1 for r in week_records if r.get("remarks") and "LATE" in r["remarks"].upper())
-
-        # Unpaid calculation
-        if unpaid_rule == "short":
-            unpaid = sum(1 for r in week_records if r.get("subsidy_amount", 0) > 0 and r.get("amount_released", 0) < r.get("subsidy_amount", 0))
-            unpaid_amt = sum(r.get("subsidy_amount", 0) - r.get("amount_released", 0) for r in week_records if r.get("subsidy_amount", 0) > 0 and r.get("amount_released", 0) < r.get("subsidy_amount", 0))
-        else:
-            unpaid = sum(1 for r in week_records if r.get("amount_released", 0) == 0)
-            unpaid_amt = sum(r.get("subsidy_amount", 0) for r in week_records if r.get("amount_released", 0) == 0)
-
-        return {
-            "trips": trips,
-            "att": att,
-            "leaders": leaders,
-            "released": released,
-            "late": late,
-            "unpaidN": unpaid,
-            "unpaidAmt": unpaid_amt,
-        }
-
-    A = [_agg_for_week(w) for w in weeks]
-    prev, cur = A[1], A[2]
-
-    # YTD
-    ytd_records = [r for r in records if r.get("arrived_at") and date.fromisoformat(r["arrived_at"][:10]) <= week_start + timedelta(days=6)]
-    ytd_agg = _agg_for_week(date(week_start.year, 1, 1))
-    active_weeks = len(set(r.get("wk") for r in ytd_records if r.get("wk"))) or 1
-
-    # Build email body using the same template logic
-    MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-    def dLong(s):
-        d = date.fromisoformat(s)
-        return f"{MONTHS[d.month - 1]} {d.day}"
-
-    def dShortMon(s):
-        d = date.fromisoformat(s)
-        return f"{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.month - 1]} {d.day}"
-
-    def isoWeek(monday):
-        d = date.fromisoformat(monday) + timedelta(days=3)
-        jan4 = date(d.year, 1, 4)
-        return 1 + ((d - jan4).days - 3 + ((jan4.weekday() + 6) % 7)) // 7
-
-    def weekRange(monday):
-        d = date.fromisoformat(monday)
-        end = d + timedelta(days=6)
-        if d.month == end.month:
-            return f"{MONTHS[d.month - 1]} {d.day} – {end.day}, {end.year}"
-        return f"{MONTHS[d.month - 1]} {d.day} – {MONTHS[end.month - 1]} {end.day}, {end.year}"
-
-    def peso(n):
-        return f"₱{int(n):,}"
-
-    def num(n):
-        return f"{int(n):,}"
-
-    def pct(a, b):
-        return f"{(a / b * 100) if b else 0:.0f}%"
-
-    def per(amount, count):
-        return amount / count if count else 0
-
-    def change(a, b):
-        if not b:
-            return "—"
-        pct_change = ((a - b) / b) * 100
-        return f"{'+' if pct_change >= 0 else '−'}{abs(pct_change):.1f}%"
-
-    def withChange(vals, fmt):
-        return [fmt(vals[i]) + (f" ({change(vals[i], vals[i-1])})" if i > 0 else "") for i in range(len(vals))]
-
-    labels = [f"Week {isoWeek(w.isoformat())}" for w in weeks]
-    spend = "down" if cur["released"] < prev["released"] else "up" if cur["released"] > prev["released"] else "flat"
-    attendance = "rose" if cur["att"] > prev["att"] else "fell" if cur["att"] < prev["att"] else "held steady"
-
-    # Build HTML body
-    body_parts = [
-        "<p>Good day,</p>",
-        f"<p>Here is the CarGo Operational Performance Report for Week {isoWeek(week_start.isoformat())} ({weekRange(week_start.isoformat())}). Summary: spending is {spend} on last week ({peso(cur['released'])} vs {peso(prev['released'])}), while attendance {attendance} ({num(cur['att'])} members vs {num(prev['att'])}).</p>",
-        f"<p><b>Year-to-Date (Jan 1 – {dLong((week_start + timedelta(days=6)).isoformat())}):</b></p>",
-        f"<ul><li><b>Total disbursed:</b> {peso(ytd_agg['released'])} across {num(ytd_agg['trips'])} trips ({num(ytd_agg['att'])} members), average {peso(per(ytd_agg['released'], ytd_agg['att']))} per member.</li>",
-        f"<li><b>Weekly average:</b> ~{peso(ytd_agg['released'] / active_weeks)} over {active_weeks} weeks with trips.</li>",
-        f"<li><b>Unpaid:</b> {num(ytd_agg['unpaidN'])} trips, {peso(ytd_agg['unpaidAmt'])} {'below the subsidy amount' if unpaid_rule == 'short' else 'with nothing released'}.</li></ul>",
-        f"<p><b>Last 3 Weeks ({' → '.join(labels)}):</b></p>",
-        _html_table(['Metric'] + labels, [
-            ['Disbursed'] + withChange([a['released'] for a in A], peso),
-            ['Trips'] + [num(a['trips']) for a in A],
-            ['Members'] + withChange([a['att'] for a in A], num),
-            ['Leaders'] + [num(a['leaders']) for a in A],
-            ['Late check-ins'] + [f"{a['late']} of {a['trips']}" + (f" ({round(a['late'] / a['trips'] * 100)}%)" if a['trips'] else "") for a in A],
-            ['Unpaid trips'] + [f"{a['unpaidN']} of {a['trips']}" for a in A],
-        ]),
-        f"<p><b>Week on week ({labels[1]} → {labels[2]}):</b></p>",
-        _html_table(['Metric', f"{labels[1]} ({dShortMon(weeks[1].isoformat())})", f"{labels[2]} ({dShortMon(week_start.isoformat())})", 'Change'], [
-            ['Trips', num(prev['trips']), num(cur['trips']), f"{'+' if cur['trips'] - prev['trips'] >= 0 else ''}{cur['trips'] - prev['trips']}"],
-            ['Members', num(prev['att']), num(cur['att']), change(cur['att'], prev['att'])],
-            ['Disbursed', peso(prev['released']), peso(cur['released']), change(cur['released'], prev['released'])],
-            ['Avg released per trip', peso(per(prev['released'], prev['trips'])), peso(per(cur['released'], cur['trips'])), change(per(cur['released'], cur['trips']), per(prev['released'], prev['trips']))],
-            ['Avg released per member', peso(per(prev['released'], prev['att'])), peso(per(cur['released'], cur['att'])), change(per(cur['released'], cur['att']), per(prev['released'], prev['att']))],
-        ]),
-    ]
-
-    # Add insights if available
-    if insights_data and insights_data.get("available") and insights_data.get("insights"):
-        body_parts.append(
-            "<p><b>Model-based outlook:</b> <i>(statistical models on the last 3 weeks of bookings; indicative, to be verified)</i></p>"
-        )
-        body_parts.append("<ul>")
-        for i in insights_data["insights"]:
-            body_parts.append(f"<li><b>{i['title']}.</b> {i['detail']}</li>")
-        body_parts.append("</ul>")
-
-    body_parts.append(f"<p><b>Decisions needed:</b></p>")
-    body_parts.append(f"<p>{decisions.replace(chr(10), '<br>')}</p>")
-    body_parts.append("<p>Figures come from the CarGo portal's approved cashier records and can still change if cashiers add or correct entries.</p>")
-    body_parts.append("<p>Thank you,<br>Frances Emmanuel Callado</p>")
-
-    subject = f"CarGo Operational Performance Report – {weekRange(week_start.isoformat())}"
-    body = "\n".join(body_parts)
-
-    return {"subject": subject, "body": body}
-
-
-def _html_table(head, rows):
-    CELL = 'border:1px solid #c9d2ce;padding:6px 10px;vertical-align:top;'
-    th = ''.join(f'<th style="{CELL}text-align:{ "left" if i == 0 else "right"};background:#e6f3ed;font-weight:bold">{h}</th>' for i, h in enumerate(head))
-    trs = ''.join(
-        '<tr>' + ''.join(
-            f'<td style="{CELL}text-align:{ "left" if i == 0 else "right"}">{ "<b>" + c + "</b>" if i == 0 else c }</td>'
-            for i, c in enumerate(r)
-        ) + '</tr>'
-        for r in rows
-    )
-    return f'<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:10.5pt;margin:0 0 8px"><tr>{th}</tr>{trs}</table>'

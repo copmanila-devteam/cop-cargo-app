@@ -10,6 +10,8 @@ docs/DASHBOARD_FEATURES_MIGRATIONS.md for the rollout steps.
 from django.conf import settings
 from django.db import models
 
+from .teams_alerts import LEVEL_NAMES, validate_teams_webhook_url
+
 USER = settings.AUTH_USER_MODEL
 
 
@@ -75,7 +77,7 @@ class Notification(models.Model):
 
 
 class Issue(models.Model):
-    """An issue or escalation for Ops Admin to resolve."""
+    """An issue or escalation for Operations Admin to resolve."""
     STATUSES = [("open", "Open"), ("in_progress", "In progress"), ("resolved", "Resolved")]
 
     campus = models.ForeignKey("cashier.Campus", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
@@ -172,3 +174,44 @@ class MaintenanceSetting(models.Model):
 
     def __str__(self):
         return "Maintenance mode: ON" if self.is_enabled else "Maintenance mode: OFF"
+
+
+class TeamsAlertSetting(models.Model):
+    """Where Alerts are also sent in Microsoft Teams, edited by the System Admin. There is only ever one row (id 1)."""
+    SINGLE_ROW_ID = 1
+    LEVELS = [("info", "Everything"), ("warn", f"{LEVEL_NAMES['warn']} and urgent"), ("bad", "Urgent only")]
+
+    is_enabled = models.BooleanField(default=False, help_text="When ticked, 'Send to Teams' on the Alerts page posts to the channel.")
+    webhook_url = models.CharField(
+        max_length=500, blank=True, validators=[validate_teams_webhook_url],
+        help_text="The Teams webhook link (Workflows or Incoming Webhook). Treat it like a password: anyone with it can post in the channel.",
+    )
+    minimum_level = models.CharField(
+        max_length=4, choices=LEVELS, default="warn",
+        help_text="Alerts below this level are left out of the Teams message.",
+    )
+    last_sent_at = models.DateTimeField(null=True, blank=True)
+    last_result = models.CharField(max_length=200, blank=True)
+    updated_by = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Teams alert setting"
+        verbose_name_plural = "Teams alert setting"
+
+    @classmethod
+    def current(cls):
+        """The single settings row, created empty (alerts off) the first time it is needed."""
+        setting, _created = cls.objects.get_or_create(pk=cls.SINGLE_ROW_ID)
+        return setting
+
+    @property
+    def is_configured(self) -> bool:
+        return bool(self.webhook_url)
+
+    def save(self, *args, **kwargs):
+        self.pk = self.SINGLE_ROW_ID
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return "Teams alerts: ON" if self.is_enabled and self.is_configured else "Teams alerts: OFF"

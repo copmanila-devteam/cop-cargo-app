@@ -15,18 +15,13 @@ What it does, in order:
 It never records a migration whose tables or columns are missing, so a real schema gap still fails loudly
 instead of being hidden. It changes no data.
 """
-import datetime
-import shutil
-import subprocess
-import sys
-from pathlib import Path
-
-from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
 from django.db.migrations.executor import MigrationExecutor
 from django.db.migrations.recorder import MigrationRecorder
+
+from ops_reports.backup_tools import BackupError, make_database_backup, sync_backup_records
 
 
 class Command(BaseCommand):
@@ -77,6 +72,7 @@ class Command(BaseCommand):
 
         MigrationExecutor(conn).loader.check_consistent_history(conn)  # raises if still out of step
         call_command("migrate", database=opts["database"], interactive=False)
+        self._record_backups()
 
         try:
             call_command("makemigrations", check=True, dry_run=True, verbosity=0)
@@ -86,24 +82,14 @@ class Command(BaseCommand):
                 "Done, but some models still differ from their migrations. Run `python manage.py makemigrations --dry-run` to see which."))
 
     def _backup(self, conn):
-        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-        folder = Path(settings.BASE_DIR) / "backups"
-        folder.mkdir(exist_ok=True)
-        engine = conn.settings_dict["ENGINE"]
-        if engine.endswith("sqlite3"):
-            dest = folder / f"db.before-migrate.{stamp}.sqlite3"
-            import sqlite3
-            src = sqlite3.connect(str(conn.settings_dict["NAME"]))
-            out = sqlite3.connect(str(dest))
-            with out:
-                src.backup(out)  # safe while the database is in use
-            out.close(); src.close()
-            return dest
-        if shutil.which("pg_dump") and "postgresql" in engine:
-            s = conn.settings_dict
-            dest = folder / f"db.before-migrate.{stamp}.sql"
-            cmd = ["pg_dump", "-h", s.get("HOST") or "localhost", "-p", str(s.get("PORT") or 5432), "-U", s.get("USER") or "", "-f", str(dest), s["NAME"]]
-            env = {**__import__("os").environ, "PGPASSWORD": s.get("PASSWORD") or ""}
-            if subprocess.run(cmd, env=env).returncode == 0:
-                return dest
-        raise CommandError("Could not make a backup. Back up the database yourself and re-run with --no-backup.")
+        try:
+            return make_database_backup("before-migrate", conn.alias)
+        except BackupError as problem:
+            raise CommandError(f"{problem} Re-run with --no-backup after backing it up yourself.")
+
+    def _record_backups(self):
+        """List the backups on the Backups page. The table exists only after migrate, so this runs last and never fails the command."""
+        try:
+            sync_backup_records()
+        except Exception as problem:
+            self.stdout.write(self.style.WARNING(f"Could not list the backups on the Backups page yet: {problem}"))

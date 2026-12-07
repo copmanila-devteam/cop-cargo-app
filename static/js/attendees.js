@@ -1,48 +1,42 @@
 import {Application, Controller} from'./stimulus.js'
 
-
-
-
-
 const app = Application.start();
-
-
 
 const $ = window.$;
 
-
-
 class Attendees extends Controller{
-
-
 
     static targets = ["table", 'attendeeForm', 'formMessages', 'copiderrors', 'firstnameerrors', 'middlenameerrors', 'lastnameerrors', 'mobileContainer',
 
         "tableContainer",
 
+        'inviteLink', 'inviteMessage', 'claimsCard', 'claimsList', 'approveAllButton',
+
     ]
 
     static values = {
 
-
-
         entriesUrl: String,
 
+        inviteUrl: String,
+
+        regenerateUrl: String,
+
+        claimsUrl: String,
+
+        approveAllUrl: String,
+
     }
-
-
-
-
 
     connect(){
 
-
-
         this.getAttendees()
 
+        this.loadInviteLink()
+
+        this.loadClaims()
+
     }
-
-
 
     _getCSRFToken() {
 
@@ -50,43 +44,51 @@ class Attendees extends Controller{
 
     }
 
-    
+    _clearFieldErrors(){
 
-
-
-    resetForm(){
-
-
-
-        this.attendeeFormTarget.reset()
+        [
+            this.copiderrorsTarget,
+            this.firstnameerrorsTarget,
+            this.middlenameerrorsTarget,
+            this.lastnameerrorsTarget,
+        ].forEach(target => target.replaceChildren());
 
     }
 
+    resetForm(){
 
+        this.attendeeFormTarget.reset();
+        this._clearFieldErrors();
 
+    }
 
+    prepareAddMember(){
+
+        this.resetForm()
+        this.formMessagesTarget.replaceChildren()
+
+    }
 
     async addAttendee(e){
 
         e.preventDefault()
-
-
+        this._clearFieldErrors();
+        this.formMessagesTarget.replaceChildren();
+        const form = e.currentTarget;
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
 
         const formData = {
 
-            cop_id: $('#id_cop_id').val() ,
+            cop_id: form.elements.cop_id.value,
 
-            first_name: $('#id_first_name').val(),
+            first_name: form.elements.first_name.value,
 
-            middle_name: $('#id_middle_name').val(),
+            middle_name: form.elements.middle_name.value,
 
-            last_name: $('#id_last_name').val(),
+            last_name: form.elements.last_name.value,
 
         }
-
-        
-
-       
 
         try{
 
@@ -106,59 +108,34 @@ class Attendees extends Controller{
 
                 body: JSON.stringify(formData)
 
-
-
             });
-
-
 
             if (response.ok){
 
                 this.getAttendees()
 
-              
-
             }
-
-
 
             const data = await response.json();
 
+            if (!response.ok) {
 
+                this._showMessage(data['message'] || 'Unable to add member.', 'danger');
+                return;
+
+            }
 
             if (data['Status'] == 'Success'){
 
-                
-
-                
-
                 this.resetForm();
+                this._showMessage(data['message'], 'success');
 
-                $(this.formMessagesTarget).append(`<div class="col-12" id="success-message">
-
-                                   <div class="alert alert-success" role="alert">
-
-                                        ${data['message']}
-
-                                    </div>
-
-                                </div>`);
-
-                setTimeout(() => $(this.formMessagesTarget).empty(), 1000)
-
-                
-
-                   
-
-             
-
-
+                const modal = window.bootstrap?.Modal.getInstance(
+                    this.element.querySelector('#addMemberModal')
+                );
+                modal?.hide();
 
                 this.getAttendees();
-
-               
-
-
 
             }
 
@@ -166,121 +143,44 @@ class Attendees extends Controller{
 
                 console.log(data['message'])
 
+                const errorFields = data['message'];
+                const errorTargets = {
+                    cop_id: this.copiderrorsTarget,
+                    first_name: this.firstnameerrorsTarget,
+                    middle_name: this.middlenameerrorsTarget,
+                    last_name: this.lastnameerrorsTarget,
+                };
 
-
-                const errorFields = data['message']
-
-                if (errorFields && errorFields['cop_id']){
-
-                    $(this.copiderrorsTarget).empty();
-
-                    
-
-                    errorFields['cop_id'].forEach((data, i) => {
-
-                        $(this.copiderrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
+                Object.entries(errorTargets).forEach(([field, target]) => {
+                    (errorFields?.[field] || []).forEach(error => {
+                        const item = document.createElement('li');
+                        item.textContent = error['message'];
+                        target.appendChild(item);
                     });
-
-                    setTimeout(()=>  $(this.copiderrorsTarget).empty() ,1000)
-
-                }
-
-
-
-                if (errorFields && errorFields['first_name']){
-
-                    $(this.firstnameerrorsTarget).empty()
-
-
-
-                    errorFields['first_name'].forEach((data, i) => {
-
-                        $(this.firstnameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
-                    });
-
-                    setTimeout(()=>  $(this.firstnameerrorsTarget).empty() ,1000)
-
-                }
-
-
-
-                if (errorFields && errorFields['middle_name']){
-
-                     $(this.middlenameerrorsTarget).empty()
-
-                    errorFields['middle_name'].forEach((data, i) => {
-
-                        $(this.middlenameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
-                    });
-
-                    setTimeout(()=>  $(this.middlenameerrorsTarget).empty() ,1000)
-
-                }
-
-
-
-                if (errorFields && errorFields['last_name']){
-
-                    $(this.lastnameerrorsTarget).empty()
-
-                    errorFields['last_name'].forEach((data, i) => {
-
-                        $(this.lastnameerrorsTarget).append(`<li style="color:red">${data['message']}</li>`)
-
-                    });
-
-                    setTimeout(()=>  $(this.lastnameerrorsTarget).empty() ,1000)
-
-                }
+                });
 
             }
 
             else if (data['Status'] == 'Error'){
 
-                
-
-
-
-                 $(this.formMessagesTarget).append(`<div class="col-12" id="success-message">
-
-                                   <div class="alert alert-danger" role="alert">
-
-                                        ${data['message']}
-
-                                    </div>
-
-                                </div>`);
-
-                setTimeout(() => $("#success-message").fadeOut(), 1000)
-
-
+                this._showMessage(data['message'] || 'Unable to add member.', 'danger');
 
             }
-
-           
 
         }
 
         catch(error){
 
-            console.log(error)
+            console.error('Unable to add member:', error);
+            this._showMessage('Could not add member. Please try again.', 'danger');
 
+        } finally {
 
+            if (submitButton) submitButton.disabled = false;
 
         }
 
-
-
     }
-
-
-
-
-
-
 
     async deleteAttendee(e){
 
@@ -288,11 +188,7 @@ class Attendees extends Controller{
 
         const id = e.currentTarget.dataset.id;
 
-
-
         try{
-
-
 
             const response = await fetch(`/attendees/${id}/delete/`,{
 
@@ -306,65 +202,351 @@ class Attendees extends Controller{
 
                     'X-CSRFToken': this._getCSRFToken(),
 
-                    
-
                 }
 
             });
 
-
-
             if (response.ok) {
-
-                    
 
                 }
 
-
-
             const data = await response.json()
-
-
 
             if (data['Status'] == 'Success'){
 
-
-
                 console.log(data['message'])
 
-                this.getAttendees(); 
+                this.getAttendees();
 
             }
 
             else if (data['Status'] == 'Error'){
 
-
-
                 console.log(data['message'])
 
             }
 
-
-
-
-
         }catch(error){
-
-
 
             console.log(error)
 
         }
 
+    }
 
+    // Emmanuel Callado 2026-10-30: ---- Invite link + pending invitees ----
+
+    _escape(value){
+
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
 
     }
 
+    async _request(url, method = 'GET'){
 
+        const response = await fetch(url, {
+
+            method: method,
+
+            headers: {
+
+                'X-Requested-With': 'XMLHttpRequest',
+
+                'X-CSRFToken': this._getCSRFToken(),
+
+            }
+
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+
+            const error = new Error(data['message'] || 'Request failed');
+
+            error.status = response.status;
+
+            error.data = data;
+
+            throw error;
+
+        }
+
+        return data;
+
+    }
+
+    _showMessage(text, kind, duration = 3000){
+
+        // text comes from the server but is escaped anyway; fades out after 3 seconds
+        const alert = $(`<div class="col-12"><div class="alert alert-${kind}" role="alert">${this._escape(text)}</div></div>`);
+
+        $(this.formMessagesTarget).append(alert);
+
+        setTimeout(() => alert.fadeOut(() => alert.remove()), duration);
+
+    }
+
+    async loadInviteLink(){
+
+        try{
+
+            const data = await this._request(this.inviteUrlValue);
+
+            if (data['Status'] == 'Success'){
+
+                this.inviteLinkTarget.value = data['url'];
+
+            }
+
+            else{
+
+                this.inviteLinkTarget.placeholder = data['message'] || 'Invite link unavailable';
+
+            }
+
+        }catch(error){
+
+            console.log(error)
+
+            // Handle specific error cases with helpful messages
+            if (error.status === 403) {
+
+                this.inviteLinkTarget.placeholder = 'Only approved leaders can generate invite links.';
+
+            } else if (error.data && error.data['message']) {
+
+                this.inviteLinkTarget.placeholder = this._escape(error.data['message']);
+
+            } else {
+
+                // Emmanuel Callado 2026-10-30: was silent; a server error (non-JSON response) left the box blank with no hint
+                this.inviteLinkTarget.placeholder = 'Could not load your link. Please refresh the page.';
+
+            }
+
+        }
+
+    }
+
+    async copyInviteLink(){
+
+        const input = this.inviteLinkTarget;
+
+        input.select();
+
+        input.setSelectionRange(0, 99999); // iOS needs the explicit range
+
+        try{
+
+            await navigator.clipboard.writeText(input.value);
+
+            this._flashInviteMessage('Copied!');
+
+        }catch(error){
+
+            // Clipboard API refused: the text is already selected, so Ctrl+C / the phone's Copy menu still works
+            this._flashInviteMessage('Press Ctrl+C to copy');
+
+        }
+
+    }
+
+    _flashInviteMessage(text){
+
+        this.inviteMessageTarget.textContent = text;
+
+        clearTimeout(this._inviteMessageTimer);
+
+        this._inviteMessageTimer = setTimeout(() => this.inviteMessageTarget.textContent = '', 2000);
+
+    }
+
+    async regenerateInviteLink(e){
+
+        e.preventDefault();
+
+        if (!confirm('Generate a new link? The current link will stop working.')) return;
+
+        try{
+
+            const data = await this._request(this.regenerateUrlValue, 'POST');
+
+            if (data['Status'] == 'Success'){
+
+                this.inviteLinkTarget.value = data['url'];
+
+                this._flashInviteMessage('New link ready');
+
+            } else {
+
+                this._showMessage(data['message'] || 'Failed to regenerate link', 'danger');
+
+            }
+
+        }catch(error){
+
+            console.log(error);
+
+            let errorMsg = 'Could not regenerate link. Please try again.';
+
+            if (error.status === 403) {
+
+                errorMsg = 'Only approved leaders can regenerate invite links.';
+
+            } else if (error.data && error.data['message']) {
+
+                errorMsg = this._escape(error.data['message']);
+
+            }
+
+            this._showMessage(errorMsg, 'danger');
+
+        }
+
+    }
+
+    async loadClaims(){
+
+        try{
+
+            const data = await this._request(this.claimsUrlValue);
+
+            if (data['Status'] != 'Success') return;
+
+            const claims = data['data_entries'];
+
+            this.claimsCardTarget.classList.toggle('d-none', claims.length === 0);
+
+            // Emmanuel Callado 2026-10-30: the button is optional. A missing target used to throw here and leave the list empty.
+
+            if (this.hasApproveAllButtonTarget){
+
+                this.approveAllButtonTarget.classList.toggle('d-none', claims.length < 2);
+
+            }
+
+            this.claimsListTarget.innerHTML = claims.map(claim => `
+
+                <li class="list-group-item px-0">
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+
+                        <div>
+
+                            <div class="fw-bold">${this._escape(claim.full_name)}</div>
+
+                            <div class="small text-muted">
+
+                                <span class="badge bg-light text-dark border">ID: ${this._escape(claim.cop_id)}</span>
+
+                                <a href="tel:${this._escape(claim.mobile)}">${this._escape(claim.mobile)}</a> &middot;
+
+                                <a href="mailto:${this._escape(claim.email)}">${this._escape(claim.email)}</a>
+
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex gap-2">
+
+                            <button class="btn btn-sm btn-success" data-id="${claim.id}" data-decision="approve" data-action="click->attendees#reviewClaim">Approve</button>
+
+                            <button class="btn btn-sm btn-outline-secondary" data-id="${claim.id}" data-decision="decline" data-action="click->attendees#reviewClaim">Decline</button>
+
+                        </div>
+
+                    </div>
+
+                </li>`).join('');
+
+        }catch(error){
+
+            console.log(error)
+
+        }
+
+    }
+
+    async approveAll(e){
+
+        e.preventDefault();
+
+        const count = this.claimsListTarget.children.length;
+
+        if (!confirm(`Approve all ${count} pending invitees?`)) return;
+
+        const button = e.currentTarget;
+
+        button.disabled = true; // no double clicks
+
+        try{
+
+            const data = await this._request(this.approveAllUrlValue, 'POST');
+
+            // Skipped people are listed in the message, so keep it up longer than a normal toast
+            this._showMessage(data['message'] || 'Something went wrong.', data['Status'] == 'Success' ? 'success' : 'danger', data['skipped'] ? 10000 : 3000);
+
+            this.loadClaims();
+
+            if (data['approved']){
+
+                this.getAttendees();
+
+            }
+
+        }catch(error){
+
+            console.log(error)
+
+        }finally{
+
+            button.disabled = false;
+
+        }
+
+    }
+
+    async reviewClaim(e){
+
+        e.preventDefault();
+
+        const button = e.currentTarget;
+
+        const {id, decision} = button.dataset;
+
+        button.disabled = true; // no double clicks
+
+        try{
+
+            const data = await this._request(`/attendees/claims/${id}/${decision}/`, 'POST');
+
+            this._showMessage(data['message'] || 'Something went wrong.', data['Status'] == 'Success' ? 'success' : 'danger');
+
+            this.loadClaims();
+
+            if (data['Status'] == 'Success' && decision == 'approve'){
+
+                this.getAttendees();
+
+            }
+
+        }catch(error){
+
+            console.log(error)
+
+            button.disabled = false;
+
+        }
+
+    }
 
     async getAttendees(){
-
-
 
         try{
 
@@ -382,15 +564,9 @@ class Attendees extends Controller{
 
                 }
 
-
-
             });
 
-
-
             const data = await response.json()
-
-
 
             if (data['Status'] == 'Success'){
 
@@ -402,19 +578,11 @@ class Attendees extends Controller{
 
                 $(this.mobileContainerTarget).empty()
 
-
-
                 if (data['data_entries'] && data['data_entries'].length > 0){
 
                         $(this.tableContainerTarget).find('p').remove()
 
                         $(this.tableTarget).css('display','table');
-
-                
-
-                    
-
-
 
                         $(this.tableTarget).DataTable({
 
@@ -444,19 +612,9 @@ class Attendees extends Controller{
 
                             ]
 
-
-
                         })
 
-
-
-                    
-
-
-
                     if (data['data_entries'] && data['data_entries'].length > 0){
-
-                        
 
                         data['data_entries'].forEach(person => {
 
@@ -538,29 +696,13 @@ class Attendees extends Controller{
 
                     }
 
-
-
-
-
             }
 
             else if (data['Status'] == 'Error') {
 
-
-
-
-
             }
 
-
-
-
-
-
-
         }catch(error){
-
-
 
             console.log(error)
 
@@ -569,9 +711,5 @@ class Attendees extends Controller{
     }
 
 }
-
-
-
-
 
 app.register('attendees', Attendees)

@@ -1,4 +1,44 @@
 from django.shortcuts import render
+from ops_reports.maintenance import current_maintenance_state
+
+
+class MaintenanceModeMiddleware:
+    """Return a 503 page when maintenance mode is on, except for System Admins (superusers).
+
+    - Only superusers bypass maintenance mode; other staff, Admin and Management users see the page
+    - All other users see the 503 maintenance page
+    - Static files and admin are still accessible
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        # Only the System Admin (superuser) bypasses maintenance mode
+        if request.user.is_authenticated and request.user.is_superuser:
+            return self.get_response(request)
+
+        # Skip for admin URLs
+        if request.path.startswith('/admin/'):
+            return self.get_response(request)
+
+        # Skip for static/media files
+        if request.path.startswith('/static/') or request.path.startswith('/media/'):
+            return self.get_response(request)
+
+        # Skip for health check endpoints
+        if request.path in ('/health/', '/ready/', '/healthz/'):
+            return self.get_response(request)
+
+        # Check maintenance mode (switched on the Django admin page, or by MAINTENANCE_MODE in settings.py)
+        maintenance_state = current_maintenance_state()
+        if maintenance_state['enabled']:
+            return render(request, 'error_pages/503_page.html', {
+                'maintenance_message': maintenance_state['message'],
+                'maintenance_expected_back': maintenance_state['expected_back'],
+            }, status=503)
+
+        return self.get_response(request)
 
 
 class HideJsonFromBrowserMiddleware:

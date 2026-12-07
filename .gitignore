@@ -15,6 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!ops_reports/frontend/src/lib/
 lib64/
 parts/
 sdist/
@@ -221,6 +222,8 @@ __marimo__/
 /media/cashier_photos
 
 migrations/
+!**/migrations/
+!**/migrations/*.py
 *.bat
 /backup
 /backups
@@ -233,3 +236,6 @@ remarks_list_tracker.xlsx
 *.sqlite3
 ops_reports/package-lock.json
 ops_reports/frontend/tsconfig.tsbuildinfo
+/Screenshots
+db.*.sqlite3
+*.tsbuildinfo

@@ -1,22 +1,12 @@
 import {Application, Controller} from './stimulus.js'
 
-
-
-
-
 const app = Application.start()
-
-
 
 const $ = window.$;
 
 class Register extends Controller{
 
-
-
     static targets = ['gogroupidErrors', 'emailErrors', 'firstnameErrors','lastnameErrors', 'password1Errors', 'password2Errors', 'container']
-
-
 
     connect() {
 
@@ -24,17 +14,11 @@ class Register extends Controller{
 
     }
 
-
-
     _getCSRFToken() {
 
         return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
 
     }
-
-
-
-
 
     addSuccess(message) {
 
@@ -44,8 +28,6 @@ class Register extends Controller{
 
     }
 
-
-
     addError(message) {
 
         const title = "Error!"
@@ -54,19 +36,13 @@ class Register extends Controller{
 
     }
 
-
-
     addToast(type, title, message) {
 
         const id = Math.random().toString(36).substring(2, 9)
 
         const toast = this.createToastElement(id, type, title, message)
 
-        
-
         this.containerTarget.appendChild(toast)
-
-        
 
         // Trigger entrance animation
 
@@ -80,8 +56,6 @@ class Register extends Controller{
 
         })
 
-
-
         // Auto-dismiss after duration
 
         const timer = setTimeout(() => {
@@ -90,15 +64,9 @@ class Register extends Controller{
 
         }, this.durationValue)
 
-
-
         this.toasts.push({ id, element: toast, timer })
 
     }
-
-
-
-
 
     removeToast(id) {
 
@@ -106,23 +74,15 @@ class Register extends Controller{
 
         if (!toastData) return
 
-
-
         const { element, timer } = toastData
-
-        
 
         // Clear the auto-dismiss timer
 
         clearTimeout(timer)
 
-
-
         // Trigger exit animation
 
         element.classList.remove("toast-visible")
-
-
 
         // Remove from DOM after animation
 
@@ -136,10 +96,6 @@ class Register extends Controller{
 
     }
 
-
-
-
-
     createToastElement(id, type, title, message) {
 
         const isSuccess = type === "success"
@@ -150,8 +106,6 @@ class Register extends Controller{
 
         const bgClass = isSuccess ? "bg-success-subtle" : "bg-danger-subtle"
 
-
-
         const toast = document.createElement("div")
 
         toast.className = `toast-item alert ${bgClass} border-start border-4 ${borderClass} shadow-sm mb-3`
@@ -159,8 +113,6 @@ class Register extends Controller{
         toast.setAttribute("role", "alert")
 
         toast.setAttribute("data-register-id", id)
-
-
 
         const iconSvg = isSuccess
 
@@ -175,8 +127,6 @@ class Register extends Controller{
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
 
             </svg>`
-
-
 
         toast.innerHTML = `
 
@@ -218,10 +168,6 @@ class Register extends Controller{
 
     }
 
-
-
-
-
     closeToast(event) {
 
         const id = event.params.id
@@ -229,8 +175,6 @@ class Register extends Controller{
         this.removeToast(id)
 
       }
-
-
 
     escapeHtml(text) {
 
@@ -242,13 +186,9 @@ class Register extends Controller{
 
     }
 
-
-
     async registerLeader(e){
 
         e.preventDefault()
-
-
 
         const data = {
 
@@ -266,10 +206,6 @@ class Register extends Controller{
 
         }
 
-
-
-
-
         try{
 
             const response = await fetch('/register/',{
@@ -284,35 +220,19 @@ class Register extends Controller{
 
                     'Content-Type':'application/json',
 
-
-
                 },
 
                 body:JSON.stringify(data),
 
             })
 
-
-
             if (!response.ok){
-
-               
-
-              
 
             }
 
-
-
             const result = await response.json();
 
-
-
             if (result['status'] == 'success'){
-
-
-
-                
 
                 this.addSuccess(result['message'])
 
@@ -322,8 +242,6 @@ class Register extends Controller{
 
             else if (result['status'] == 'error forms'){
 
-
-
                 const errorFields = result['messages']
 
                 if (errorFields && errorFields['go_group_id']){
@@ -332,7 +250,7 @@ class Register extends Controller{
 
                          $(this.gogroupidErrorsTarget).append(`<div class="small text-decoration-none text-danger">${error['message']}</div>`)
 
-                    });   
+                    });
 
                     setTimeout(()=> $(this.gogroupidErrorsTarget).children().fadeOut(), 1000)
 
@@ -402,34 +320,18 @@ class Register extends Controller{
 
             else if(result['status'] == 'error'){
 
-               
-
                 this.addError(result['message'])
 
-
-
             }
-
-
 
         }catch(errors){
 
             console.log(errors)
 
-
-
         }
 
     }
 
-
-
-
-
 }
-
-
-
-
 
 app.register('register', Register)

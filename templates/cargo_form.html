@@ -1,7 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
 
-
 {% block title %}COP Cargo{% endblock%}
 {% block styles %}
 <link rel="stylesheet" href="{% static 'css/cargo_form.css' %}">
@@ -12,13 +11,41 @@
     <div class="container mt-4">
         <form method="post" enctype="multipart/form-data" data-controller="trip-form" data-trip-form-user-value="{{ request.user.pk }}" data-action="submit->trip-form#handleSubmit" action="{% url 'cashier_entry' %}">
             {% csrf_token %}
-            
+
             <div class="row g-4">
-                <div class="col-lg-7 order-1">
+                <!-- CarGO Members (appears first on mobile) -->
+                <div class="col-12 col-lg-5 order-lg-2" data-controller="passengers" data-passengers-initial-value="{{ passengers_json|default:'[]' }}">
+                    <div class="main-card d-flex flex-column h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="section-header-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                                </div>
+                                <h2 class="h5 mb-0 fw-bold">CarGO Members</h2>
+                            </div>
+                            <button type="button" class="btn btn-emerald py-2 px-3 small d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#passengerModal">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                                <span class="small fw-bold">Add</span>
+                            </button>
+                        </div>
+
+                        <div class="flex-grow-1">
+                            <div id="manifest-list"></div>
+                        </div>
+
+                        <div class="pt-4 mt-4 border-top d-flex align-items-center justify-content-between">
+                            <span class="small text-muted fw-semibold">Members Count</span>
+                            <span class="badge rounded-pill px-3 py-2 fw-bold" style="background-color: var(--emerald-50); color: var(--emerald-700);" data-passengers-target="count">0 Persons</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trip Details (appears second on mobile, first on desktop) -->
+                <div class="col-12 col-lg-7 order-lg-1">
                     <div class="main-card">
                         <div class="d-flex align-items-center gap-2 mb-4">
                             <div class="section-header-icon">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553-2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
                             </div>
                             <h2 class="h5 mb-0 fw-bold">Trip Details</h2>
                         </div>
@@ -29,10 +56,10 @@
                             </div>
                             <div>
                                 <p class="text-muted small fw-bold mb-0 text-uppercase" style="font-size: 9px; letter-spacing: 0.05em;">Go Group ID: {% if request.user.go_group_id %}
-                                                                                                                                                            {{ request.user.go_group_id }}
-                                                                                                                                                    {% else %}
-                                                                                                                                                            N/A
-                                                                                                                                                   {% endif %}</p>
+                                            {{ request.user.go_group_id }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}</p>
                                 <h6 class="fw-black mb-0 text-dark">Group Leader: {{ request.user.first_name }} {{ request.user.last_name }}</h6>
                             </div>
                         </div>
@@ -90,37 +117,11 @@
                     </div>
                 </div>
 
-                <div class="col-lg-5 order-2" data-controller="passengers" data-passengers-initial-value="{{ passengers_json|default:'[]' }}">
-                    <div class="main-card d-flex flex-column h-100">
-                        <div class="d-flex align-items-center justify-content-between mb-4">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="section-header-icon">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                                </div>
-                                <h2 class="h5 mb-0 fw-bold">CarGo Members</h2>
-                            </div>
-                            <button type="button" class="btn btn-emerald py-2 px-3 small d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#passengerModal">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                                <span class="small fw-bold">Add</span>
-                            </button>
-                        </div>
-
-                        <div class="flex-grow-1">
-                            <div id="manifest-list"></div>
-                        </div>
-
-                        <div class="pt-4 mt-4 border-top d-flex align-items-center justify-content-between">
-                            <span class="small text-muted fw-semibold">Members Count</span>
-                            <span class="badge rounded-pill px-3 py-2 fw-bold" style="background-color: var(--emerald-50); color: var(--emerald-700);" data-passengers-target="count">0 Persons</span>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="col-12 order-3">
                     <input type="hidden" name="passengers_data" id="id_passengers_data" data-trip-form-target="manifestInput" value="{{ passengers_json|default:'[]' }}">
                     <script id="matrix-data" type="application/json">{{ matrix_prices_json|safe }}</script>
                     <script id="attendees-data" type="application/json">{{ leader_attendees_json|safe }}</script>
-                    
+
                     <div class="main-card p-3">
                         <button type="submit" class="btn btn-emerald btn-lg w-100 py-3" data-trip-form-target="submitBtn" disabled>
                             Complete Entry
@@ -131,7 +132,6 @@
         </form>
     </div>
 
-  
     <div class="modal fade" id="passengerModal" tabindex="-1" data-controller="passenger-form">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content border-0 shadow-lg rounded-4">
@@ -182,10 +182,10 @@
 
                             <div class="mb-3">
                                 <label class="form-label" for="id_cop_id">Authorized ID (COP ID)</label>
-                                <input type="number" 
-                                    class="form-control" 
-                                    name="cop_id" 
-                                    id="id_cop_id" 
+                                <input type="number"
+                                    class="form-control"
+                                    name="cop_id"
+                                    id="id_cop_id"
                                     min="100000"
                                     max="999999"
                                     placeholder="COP ID (6-digit)"
@@ -261,7 +261,7 @@
             show(message, type = "success") {
                 const alert = document.createElement('div');
                 const typeClass = type === 'error' || type === 'danger' ? 'danger' : 'emerald';
-                
+
                 let icon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="me-2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>`;
                 if (typeClass === 'danger') {
                     icon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="me-2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`;
@@ -270,7 +270,7 @@
                 alert.className = `alert-custom alert-${typeClass} animate-slide-in d-flex align-items-center justify-content-between p-3 mb-2 shadow-sm rounded-3`;
                 alert.style.backgroundColor = typeClass === 'emerald' ? '#ecfdf5' : '#fef2f2';
                 alert.style.borderLeft = `4px solid ${typeClass === 'emerald' ? '#059669' : '#dc2626'}`;
-                
+
                 alert.innerHTML = `
                     <div class="d-flex align-items-center">
                         ${icon}
@@ -278,7 +278,7 @@
                     </div>
                     <button type="button" class="btn-close" style="font-size: 0.6rem" data-action="click->notification#close"></button>
                 `;
-                
+
                 this.element.appendChild(alert);
                 setTimeout(() => this.removeAlert(alert), 5000);
             }
@@ -296,7 +296,6 @@
             }
         });
 
-      
         Stimulus.register("trip-form", class extends Controller {
             static targets = ["submitBtn", "manifestInput"];
             static values = { user: String };
@@ -429,24 +428,22 @@
                     this.updateSubmitButton();
                 }
 
-                
-
             }
 
     async handleSubmit(event) {
     event.preventDefault();
-    
+
     const form = event.target;
     const formData = new FormData(form);
-    
+
     // Remove the original photos field
     formData.delete('photos');
-    
+
     // Add only the selected files that haven't been deleted
     this.selectedFiles.forEach((file, index) => {
         formData.append('photos', file);
     });
-    
+
     const notify = this.application.getControllerForElementAndIdentifier(
         document.getElementById('notification-container'), "notification"
     );
@@ -471,7 +468,7 @@
             setTimeout(() => {
                 window.location.href = "{% url 'cashier_entry' %}";
             }, 2000);
-            
+
         } else {
             notify?.show(data.message || "Error saving entry", "danger");
             this.submitBtnTarget.disabled = false;
@@ -500,8 +497,6 @@
                 if (schedule) schedule.disabled = !campus;
             }
 
-          
-
             handlePhotoPreview(event) {
                 const files = Array.from(event.target.files);
 
@@ -525,12 +520,12 @@
 
                 this.selectedFiles.forEach((file, index) => {
                     const reader = new FileReader();
-                    
+
                     reader.onload = (e) => {
                         const listItem = document.createElement('div');
                         listItem.className = 'photo-list-item';
                         listItem.dataset.fileIndex = index;
-                        
+
                         listItem.innerHTML = `
                             <div class="d-flex align-items-center gap-3">
                                 <img src="${e.target.result}" class="photo-preview-sm shadow-sm">
@@ -547,10 +542,10 @@
                                 </svg>
                             </button>
                         `;
-                        
+
                         previewContainer.appendChild(listItem);
                     };
-                    
+
                     reader.readAsDataURL(file);
                 });
 
@@ -559,13 +554,13 @@
 
             deletePhoto(event) {
                 const index = parseInt(event.currentTarget.dataset.index);
-                
+
                 // Remove file from selectedFiles array
                 this.selectedFiles.splice(index, 1);
-                
+
                 // Re-render previews
                 this.renderPhotoPreviews();
-                
+
                 const notify = this.application.getControllerForElementAndIdentifier(document.getElementById('notification-container'), "notification");
                 notify?.show("Photo removed", "danger");
             }
@@ -604,12 +599,12 @@
 
                 this.updatePriceDisplay();
 
-                const isValid = 
-                    passengerCount > 0 && 
-                    startLocation !== "" && 
-                    campus !== "" && 
-                    schedule !== "" && 
-                    plateNum !== "" && 
+                const isValid =
+                    passengerCount > 0 &&
+                    startLocation !== "" &&
+                    campus !== "" &&
+                    schedule !== "" &&
+                    plateNum !== "" &&
                     subsidyType !== "" &&
                     vehicleId !== "" &&
                     hasPhotos;
@@ -622,7 +617,6 @@
                 this.saveDraft();
             }
 
-           
             syncManifestData() {
                 const passengers = [];
                 document.querySelectorAll('.passenger-card').forEach(card => {
@@ -656,24 +650,24 @@ Stimulus.register("passengers", class extends Controller {
     // Check if passenger already exists
     passengerExists(copId, firstName, lastName) {
         const existingCards = document.querySelectorAll('.passenger-card');
-        
+
         for (const card of existingCards) {
             const existingCopId = card.dataset.copId;
             const existingFirstName = card.dataset.firstName;
             const existingLastName = card.dataset.lastName;
-            
+
             // Check by COP ID if both have it
             if (copId && existingCopId && copId === existingCopId) {
                 return true;
             }
-            
+
             // Check by name match (case-insensitive)
-            if (firstName.toLowerCase() === existingFirstName.toLowerCase() && 
+            if (firstName.toLowerCase() === existingFirstName.toLowerCase() &&
                 lastName.toLowerCase() === existingLastName.toLowerCase()) {
                 return true;
             }
         }
-        
+
         return false;
     }
 
@@ -694,7 +688,7 @@ Stimulus.register("passengers", class extends Controller {
         const count = document.querySelectorAll('.passenger-card').length + 1;
         const card = document.createElement('div');
         card.className = 'passenger-card d-flex align-items-center justify-content-between p-3 mb-2 animate-slide-in';
-        
+
         card.dataset.firstName = first;
         card.dataset.middleName = middle;
         card.dataset.lastName = last;
@@ -711,7 +705,7 @@ Stimulus.register("passengers", class extends Controller {
             <button type="button" class="btn btn-link text-danger p-0" data-action="click->passengers#remove">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>
             </button>`;
-        
+
         list.appendChild(card);
         this.updateUI();
         return true; // Return true to indicate success
@@ -720,7 +714,7 @@ Stimulus.register("passengers", class extends Controller {
     remove(event) {
         event.currentTarget.closest('.passenger-card').remove();
         this.updateUI();
-        
+
         const notify = this.application.getControllerForElementAndIdentifier(document.getElementById('notification-container'), "notification");
         notify?.show("Passenger removed", "danger");
     }
@@ -730,13 +724,11 @@ Stimulus.register("passengers", class extends Controller {
         if (this.hasCountTarget) {
             this.countTarget.textContent = `${count} Person${count !== 1 ? 's' : ''}`;
         }
-        
+
         const tripCtrl = this.application.getControllerForElementAndIdentifier(document.querySelector('[data-controller="trip-form"]'), "trip-form");
         tripCtrl?.updateSubmitButton();
     }
 });
-
-
 
 // --- Passenger Modal Form Controller (UPDATED) ---
 Stimulus.register("passenger-form", class extends Controller {
@@ -877,7 +869,7 @@ Stimulus.register("passenger-form", class extends Controller {
                     attendee.last_name,
                     attendee.cop_id ? attendee.cop_id.toString() : ""
                 );
-                
+
                 if (success) {
                     addedCount++;
                 } else {
@@ -900,13 +892,12 @@ Stimulus.register("passenger-form", class extends Controller {
             notify?.show(`${addedCount} passenger${addedCount !== 1 ? 's' : ''} added${skippedCount > 0 ? `, ${skippedCount} skipped (duplicates)` : ''}`, "success");
         }
     }
-    
 
     submitManual() {
         const firstInput = this.element.querySelector('[name*="first_name"]');
         const middleInput = this.element.querySelector('[name*="middle_name"]');
         const lastInput = this.element.querySelector('[name*="last_name"]');
-        const copIdInput = this.element.querySelector('#id_cop_id'); 
+        const copIdInput = this.element.querySelector('#id_cop_id');
 
         const first = firstInput?.value.trim();
         const middle = middleInput?.value.trim();
@@ -930,13 +921,13 @@ Stimulus.register("passenger-form", class extends Controller {
         const passengersCtrl = this.application.getControllerForElementAndIdentifier(
             document.querySelector('[data-controller="passengers"]'), "passengers"
         );
-        
+
         const success = passengersCtrl.renderPassengerCard(first, middle, last, displayCopId);
-        
+
         if (success) {
             const modalInstance = bootstrap.Modal.getInstance(document.getElementById('passengerModal'));
             if (modalInstance) modalInstance.hide();
-            
+
             [firstInput, middleInput, lastInput, copIdInput].forEach(input => {
                 if (input) input.value = '';
             });
@@ -948,7 +939,7 @@ Stimulus.register("passenger-form", class extends Controller {
 
     showTab(event) {
         const targetTab = event.currentTarget.dataset.tab;
-        
+
         document.querySelectorAll('.tab-pill').forEach(pill => pill.classList.remove('active'));
         event.currentTarget.classList.add('active');
 
@@ -962,5 +953,185 @@ Stimulus.register("passenger-form", class extends Controller {
     }
 });
 
+        // --- Passenger Modal Form Controller (UPDATED) ---
+        Stimulus.register("passenger-form", class extends Controller {
+            static targets = ["form", "selectTab", "manualTab", "attendeeList", "searchInput", "selectedCount"];
+
+            connect() {
+                this.attendeesData = [];
+                this.selectedAttendees = new Set();
+                this.loadAttendees();
+            }
+
+            loadAttendees() {
+                const attendeesDataElem = document.getElementById('attendees-data');
+                if (attendeesDataElem) {
+                    this.attendeesData = JSON.parse(attendeesDataElem.textContent);
+                    this.renderAttendeeList(this.attendeesData);
+                }
+            }
+
+            renderAttendeeList(attendees) {
+                if (!this.hasAttendeeListTarget) return;
+
+                if (attendees.length === 0) {
+                    this.attendeeListTarget.innerHTML = `
+                        <div class="text-center py-5 text-muted">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" class="mb-3 mx-auto" style="opacity: 0.3;">
+                                <path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                            </svg>
+                            <p class="fw-bold">No previous passengers found</p>
+                            <p class="small">Add new passengers manually</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                this.attendeeListTarget.innerHTML = attendees.map(attendee => `
+                    <div class="attendee-item mb-2" data-attendee-id="${attendee.id}" data-action="click->passenger-form#toggleAttendee">
+                        <div class="attendee-checkbox">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                                <path d="M20 6L9 17l-5-5"/>
+                            </svg>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="fw-bold text-dark" style="font-size: 14px;">
+                                ${attendee.first_name} ${attendee.middle_name} ${attendee.last_name}
+                            </div>
+                            <div class="text-muted" style="font-size: 11px; font-weight: 600;">
+                                Previous Passenger
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            toggleAttendee(event) {
+                const item = event.currentTarget;
+                const attendeeId = item.dataset.attendeeId;
+                const checkbox = item.querySelector('.attendee-checkbox svg');
+
+                if (this.selectedAttendees.has(attendeeId)) {
+                    this.selectedAttendees.delete(attendeeId);
+                    item.classList.remove('selected');
+                    checkbox.style.display = 'none';
+                } else {
+                    this.selectedAttendees.add(attendeeId);
+                    item.classList.add('selected');
+                    checkbox.style.display = 'block';
+                }
+
+                this.updateSelectedCount();
+            }
+
+            updateSelectedCount() {
+                if (this.hasSelectedCountTarget) {
+                    this.selectedCountTarget.textContent = this.selectedAttendees.size;
+                }
+            }
+
+            filterAttendees(event) {
+                const searchTerm = event.target.value.toLowerCase();
+                const filtered = this.attendeesData.filter(attendee => {
+                    const fullName = `${attendee.first_name} ${attendee.middle_name} ${attendee.last_name}`.toLowerCase();
+                    return fullName.includes(searchTerm);
+                });
+                this.renderAttendeeList(filtered);
+            }
+
+            addSelectedAttendees() {
+                const notify = this.application.getControllerForElementAndIdentifier(
+                    document.getElementById('notification-container'), "notification"
+                );
+
+                if (this.selectedAttendees.size === 0) {
+                    return notify?.show("Please select at least one passenger", "danger");
+                }
+
+                const passengersCtrl = this.application.getControllerForElementAndIdentifier(
+                    document.querySelector('[data-controller="passengers"]'), "passengers"
+                );
+
+                this.selectedAttendees.forEach(attendeeId => {
+                    const attendee = this.attendeesData.find(a => a.id == attendeeId);
+                    if (attendee) {
+                        passengersCtrl.renderPassengerCard(
+                            attendee.first_name,
+                            attendee.middle_name,
+                            attendee.last_name,
+                             attendee.cop_id ? attendee.cop_id.toString() : ""
+                        );
+                    }
+                });
+
+                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('passengerModal'));
+                modalInstance.hide();
+
+                this.selectedAttendees.clear();
+                this.updateSelectedCount();
+                document.querySelectorAll('.attendee-item').forEach(item => {
+                    item.classList.remove('selected');
+                    item.querySelector('.attendee-checkbox svg').style.display = 'none';
+                });
+
+                notify?.show(`${this.selectedAttendees.size || 'Passengers'} added`, "success");
+            }
+
+            submitManual() {
+                const firstInput = this.element.querySelector('[name*="first_name"]');
+                const middleInput = this.element.querySelector('[name*="middle_name"]');
+                const lastInput = this.element.querySelector('[name*="last_name"]');
+                const copIdInput = this.element.querySelector('#id_cop_id');
+
+                const first = firstInput?.value.trim();
+                const middle = middleInput?.value.trim();
+                const last = lastInput?.value.trim();
+                const copId = copIdInput?.value ? copIdInput.value.toString().trim() : "";
+
+                const notify = this.application.getControllerForElementAndIdentifier(
+                    document.getElementById('notification-container'), "notification"
+                );
+
+                if (!first || !last) {
+                    return notify?.show("Please enter both first and last names", "danger");
+                }
+
+                if (copId !== "" && copId.length !== 6) {
+                    return notify?.show("COP ID must be exactly 6 digits", "danger");
+                }
+
+                // 4. Set display fallback for the UI card
+                const displayCopId = copId || "";
+
+                const passengersCtrl = this.application.getControllerForElementAndIdentifier(
+                    document.querySelector('[data-controller="passengers"]'), "passengers"
+                );
+                passengersCtrl.renderPassengerCard(first, middle, last, displayCopId);
+
+                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('passengerModal'));
+                if (modalInstance) modalInstance.hide();
+
+                [firstInput, middleInput, lastInput, copIdInput].forEach(input => {
+                    if (input) input.value = '';
+                });
+
+                notify?.show(`Passenger added`, "success");
+            }
+
+            showTab(event) {
+                const targetTab = event.currentTarget.dataset.tab;
+
+                document.querySelectorAll('.tab-pill').forEach(pill => pill.classList.remove('active'));
+                event.currentTarget.classList.add('active');
+
+                if (targetTab === 'select') {
+                    this.selectTabTarget.style.display = 'block';
+                    this.manualTabTarget.style.display = 'none';
+                } else {
+                    this.selectTabTarget.style.display = 'none';
+                    this.manualTabTarget.style.display = 'block';
+                }
+            }
+        });
     </script>
 {% endblock %}

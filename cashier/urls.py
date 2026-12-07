@@ -9,7 +9,6 @@ from Account.views import LoginCargoView, RegistrationView
 from . import views
 
 
-
 urlpatterns = [
     path('login/',LoginCargoView.as_view(),name='login-cargo'),
 
@@ -41,6 +40,22 @@ urlpatterns = [
 
     path('attendees/<int:id>/delete/', AttendeeView.as_view(), name='delete-attendees'),
 
+    # Emmanuel Callado 2026-10-30: Go Group invite link (invite/<uuid>/ is public; the rest are leader-only)
+    path('invite/<uuid:token>/', views.invite_view, name='invite'),
+    path('invite/continue/', views.validate_continue_token, name='validate-continue-token'),
+
+    path('attendees/invite-link/', views.my_invite_link, name='my-invite-link'),
+
+    path('attendees/invite-link/regenerate/', views.regenerate_invite, name='regenerate-invite'),
+
+    path('attendees/claims/', views.pending_claims, name='pending-claims'),
+
+    path('attendees/claims/approve-all/', views.approve_all_claims, name='approve-all-claims'),
+
+    path('attendees/claims/<int:claim_id>/approve/', views.approve_claim, name='approve-claim'),
+
+    path('attendees/claims/<int:claim_id>/decline/', views.decline_claim, name='decline-claim'),
+
     path('vouchers/', VoucherView.as_view(), name='vouchers-list'),
     path('history/', BookingHistoryView.as_view(), name='booking-history'),
 
@@ -56,8 +71,8 @@ urlpatterns = [
     path('api/list/<int:id>', views.PastorApprovals.as_view(), name='cashier_api_list_specific_campus'),
     path('api/getcampuses/', views.getcampuses, name='get-campuses'),
 
-    path('reports/', ReportsView.as_view(), name='reports-trip'),
-    path('reports/<str:week>', ReportsView.as_view(), name='reports-trip'),
+    path('approval-history/', ReportsView.as_view(), name='reports-trip'),
+    path('approval-history/<str:week>', ReportsView.as_view(), name='reports-trip'),
 
     path('<int:cashier_id>/approve/', views.approve_cashier, name='approve_cashier'),
 

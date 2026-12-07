@@ -1,0 +1,86 @@
+import { useEffect, useState } from 'react';
+import { VIEWER } from '../lib/api';
+import type { View } from '../lib/types';
+import { ROUTES, navItems } from '../routes';
+import { accountSubtitleFor, portalLinkFor, productNameFor, roleFromViewer } from '../lib/roles';
+import { viewUrl } from '../lib/url';
+import { buildAlerts } from '../lib/alerts';
+import { clearCachedRecords } from '../lib/recordsCache';
+import { useReports } from '../state/ReportsContext';
+
+/** One small outline icon per page, drawn as SVG path data on a 24-pixel grid. */
+const NAV_ICON_PATHS: Record<View, string> = {
+  overview: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  approvals: 'M12 8v4l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',
+  alerts: 'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0',
+  reconcile: 'M4 7h13l-3-3M20 17H7l3 3',
+  roster: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',
+  liveboard: 'M3 12h4l3-8 4 16 3-8h4',
+  issues: 'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z',
+  campuses: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',
+  payouts: 'M3 7h18v12H3zM3 11h18M16 15h2',
+  leaders: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  vehicles: 'M3 16V7a2 2 0 012-2h14a2 2 0 012 2v9M3 16h18M3 16v2h3v-2M18 16v2h3v-2M7 11h10',
+  records: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
+  fares: 'M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6',
+  audit: 'M9 12h6M9 16h6M8 3h8l3 3v15H5V3zM16 3v3h3',
+  health: 'M22 12h-4l-3 9L9 3l-3 9H2',
+  backups: 'M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7',
+  settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
+  email: 'M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1zM22 6l-10 7L2 6',
+  definitions: 'M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5zM4 19.5V21h16',
+  releases: 'M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.8 5.5 21l2-7.5L2 9h7z',
+};
+
+/** Initials for the avatar: the first letters of the first two words of the name. */
+const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join('');
+
+export function Sidebar({ active, isAdmin }: { active: View; isAdmin: boolean }) {
+  const { source, ds, ui } = useReports();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  /** Escape closes the phone menu, as people expect from a drawer. */
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsMenuOpen(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isMenuOpen]);
+  const alertCount = buildAlerts(ds, roleFromViewer(VIEWER)).length;
+  const portalPages = navItems('portal', isAdmin);
+  const classicView = portalPages.length ? portalLinkFor(VIEWER) : null;
+  const link = (v: View) => (
+    <a key={v} href={viewUrl(v, { period: ui.period, campus: ui.campus, service: ui.service })} className={active === v ? 'on' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[v]} /></svg>{v === 'records' && portalPages.includes(v) ? `${roleFromViewer(VIEWER) === 'pastor' ? 'Pastor' : 'Cashier'} view` : ROUTES[v].label}{v === 'alerts' && alertCount ? <span className="badge" aria-label={`${alertCount} alerts`}>{alertCount}</span> : null}</a>
+  );
+  return (
+    <nav className={`side${isMenuOpen ? ' menu-open' : ''}`} aria-label="Workspace">
+      <div className="logo"><img src="/static/img/cargo_logo.png" alt="CarGo" className="logo-image" /><span>{productNameFor(VIEWER)}</span>
+        <button type="button" className="menu-toggle" aria-label={isMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={isMenuOpen} aria-controls="workspace-menu" onClick={() => setIsMenuOpen(open => !open)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={isMenuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 6h16M4 12h16M4 18h16'} /></svg>
+        </button>
+      </div>
+      <div className="side-menu" id="workspace-menu">
+      <div className="nav">
+        {portalPages.length ? <>
+          <h6>Portal</h6>
+          {portalPages.map(link)}
+          {classicView ? <a href={classicView.url}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg>Classic view</a> : null}
+          <hr />
+        </> : null}
+        <h6>Workspace</h6>
+        {navItems('workspace', isAdmin).map(link)}
+        {navItems('foryou', isAdmin).length ? <><hr /><h6>Just for you</h6>{navItems('foryou', isAdmin).map(link)}</> : null}
+        <hr />
+        {navItems('bottom', isAdmin).map(link)}
+      </div>
+      <div className="demo"><b>{source === 'api' ? 'LIVE' : 'EXPORT'}</b><br />{source === 'api' ? 'Live from the CarGo portal.' : 'Built from an uploaded cashier export.'}</div>
+      {VIEWER ? (
+        <form method="post" action={VIEWER.logout_url || '/logout'} className="me" onSubmit={clearCachedRecords}>
+          <input type="hidden" name="csrfmiddlewaretoken" value={VIEWER.csrf || ''} />
+          <div className="who"><i className="avatar" aria-hidden="true">{initialsOf(VIEWER.name || VIEWER.email)}</i><div><b title={VIEWER.email}>{VIEWER.name || VIEWER.email}</b><span>{accountSubtitleFor(VIEWER)}</span></div></div>
+          <button type="submit" className="btn ghost">Log out</button>
+        </form>
+      ) : null}
+      </div>
+    </nav>
+  );
+}

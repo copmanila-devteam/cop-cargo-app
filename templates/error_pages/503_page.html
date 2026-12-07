@@ -1,0 +1,64 @@
+{% load static %}
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Cargo - Under Maintenance</title>
+
+    <link rel="stylesheet" href="{% static 'bs/css/bootstrap.min.css' %}" type="text/css">
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .maintenance-card {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+        .maintenance-icon {
+            font-size: 4rem;
+            color: #ffc107;
+            margin-bottom: 1rem;
+        }
+        .retry-btn {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+        .retry-btn:hover {
+            background-color: #0b5ed7;
+            border-color: #0b5ed7;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container-fluid vh-100 d-flex align-items-center justify-content-center">
+        <div class="maintenance-card text-center">
+            <div class="maintenance-icon">
+                <img src="{% static 'img/cargo_logo.png' %}" alt="CarGO Logo" style="height: 40px; width: auto;">
+            </div>
+            <h2 class="fw-bold text-dark mb-2">Under Maintenance</h2>
+            <p class="text-muted mb-4">{% if maintenance_message %}{{ maintenance_message|linebreaksbr }}{% else %}We're currently performing scheduled maintenance to improve your experience. Please check back in a few minutes.{% endif %}</p>
+            {% if maintenance_expected_back %}<p class="fw-semibold text-dark mb-4">Expected back: {{ maintenance_expected_back }}</p>{% endif %}
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                <button class="btn retry-btn btn-lg px-4" onclick="location.reload()">
+                    Try Again
+                </button>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

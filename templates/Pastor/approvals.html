@@ -142,8 +142,6 @@
 
         }
 
-
-
         // Header Refresh button: reload with the current filters (an action would pass the click event as the campus id)
         refresh() {
             this.filterCargoData();
@@ -162,7 +160,6 @@
                 this.loadCashiers(campus_data)
             }
         }
-
 
         // "regular" / "special" -> ?service_type=, "event:<id>" -> ?event=<id>
         serviceTypeQuery() {
@@ -188,10 +185,7 @@
 
                         $('#campuses').append(`<option selected value="${data['id']}">${data['campus']}</option>`)
 
-
                         this.loadCashiers(data['id']);
-
-
 
                     }
 
@@ -294,14 +288,12 @@
     let pendingApprovalId = null;
     let pendingRejectionId = null;
 
-
     function formatDate(dateString) {
         if (!dateString) return 'N/A';
         const date = new Date(dateString);
         const options = { year: 'numeric', month: 'long', day: 'numeric' };
         return date.toLocaleDateString('en-US', options);
     }
-
 
     function formatDateTime(datetimeString) {
         if (!datetimeString) return 'N/A';
@@ -480,7 +472,6 @@
 
                 }
 
-
                 instance.loadCashiers();
 
                 pendingApprovalId = null;
@@ -553,8 +544,6 @@
                     instance.loadCashiers();
 
                 }
-
-
 
                 instance.loadCashiers();
             } else {

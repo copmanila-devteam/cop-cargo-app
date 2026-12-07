@@ -1,0 +1,158 @@
+COP CARGO DEPLOYMENT SCRIPTS
+for Debian 11 (Bullseye)
+
+Comprehensive deployment package for the COP CarGO Django application
+Generated: December 3, 2026
+
+
+PACKAGE OVERVIEW
+
+This deployment package contains all the scripts needed to deploy the COP CarGO Django application on a fresh Debian 11 server. The scripts handle system dependencies, Python environment, database configuration, application deployment, service configuration, SSL certificates, and post-deployment verification.
+
+SCRIPTS INCLUDED
+01-install-system_dependencies.sh - Installs all system packages: Python 3.11, PostgreSQL 13, Redis, MongoDB 6.0, Nginx, Certbot, Supervisor, build tools - Run as: root
+
+02-setup_python_environment.sh - Creates virtual environment, installs Python dependencies from requirements-final.txt, verifies critical packages - Run as: app user
+
+03-configure_database.sh - Sets up PostgreSQL database with optimized configuration, creates dedicated user, configures authentication - Run as: root
+
+04-setup_application.sh - Deploys Django application, runs migrations, collects static files, creates production settings and .env.production - Run as: app user
+
+05-configure_services.sh - Configures Nginx reverse proxy, Gunicorn systemd service, Supervisor, logrotate - Run as: root
+
+06-configure_ssl.sh - Obtains Let's Encrypt SSL certificates, configures HTTPS with HSTS, security headers, rate limiting - Run as: root
+
+07_post_deployment_checks.sh - Comprehensive verification: services, ports, database, HTTP/HTTPS, SSL, Django, performance (50+ checks) - Run as: root/app user
+
+08_backup_and_maintenance.sh - Backup/restore, maintenance tasks, health checks, SSL renewal, log rotation, cron integration - Run as: root
+
+deploy-all.sh - Master script that runs all 8 phases in sequence with confirmation prompts - Run as: root
+
+README.md - Complete documentation with usage instructions, troubleshooting, customization - Run as: N/A
+
+
+QUICK START
+
+On your fresh Debian 11 server as root:
+
+apt-get update && apt-get install -y git curl
+
+git clone https://github.com/your-org/cop-cargo-app.git /opt/cop-cargo-app
+cd /opt/cop-cargo-app/deploy
+
+export DOMAIN="cop-cargo.com"
+export EMAIL="admin@cop-cargo.com"
+
+chmod +x deploy-all.sh
+
+./deploy-all.sh
+
+For unattended deployment:
+AUTO_YES=true ./deploy-all.sh
+
+
+MANUAL STEP-BY-STEP DEPLOYMENT
+
+If you prefer to run each phase manually:
+
+1. Phase 1: Install system dependencies (as root)
+./01-install_system_dependencies.sh
+
+2. Phase 2: Create application user
+useradd -r -s /bin/bash -d /opt/cop-cargo-app -m cargo
+
+3. Phase 3: Configure database (as root)
+./03-configure_database.sh
+
+4. Phase 4: Setup Python environment (as app user)
+sudo -u cargo ./02-setup_python_environment.sh
+
+5. Phase 5: Deploy application (as app user)
+sudo -u cargo ./04_setup_application.sh
+
+6. Phase 6: Configure services (as root)
+./05_configure_services.sh
+
+7. Phase 7: Configure SSL (as root)
+./06_configure_ssl.sh
+
+8. Phase 8: Run post-deployment checks (as root)
+./07_post_deployment_checks.sh
+
+
+POST-DEPLOYMENT
+
+Access the application: https://cop-cargo.com
+Admin panel: https://cop-cargo.com/admin
+
+SERVICE MANAGEMENT
+systemctl status cop-cargo-gunicorn
+systemctl status nginx
+systemctl status postgresql
+systemctl status redis
+systemctl status mongod
+
+systemctl restart cop-cargo-gunicorn
+
+journalctl -u cop-cargo-gunicorn -f
+tail -f /var/log/cop-cargo/gunicorn-error.log
+tail -f /var/log/nginx/error.log
+
+BACKUP AND MAINTENANCE
+./08_backup_and_maintenance.sh backup
+./08_backup_and_maintenance.sh health
+./08_backup_and_maintenance.sh maintenance
+./08_backup_and_maintenance.sh renew_ssl
+
+
+ARCHITECTURE
+
+Internet -> Nginx (80/443) -> Gunicorn (unix socket) -> Django App
+              ↓
+            Static/Media Files
+              ↓
+        PostgreSQL (Primary Database)
+        Redis (Cache & Sessions)
+        MongoDB (Sessions & Logs)
+
+
+SERVICES SUMMARY
+
+Service             Port        Description                    Managed By
+PostgreSQL          5432        Primary Database              systemd
+Redis               6379        Cache & Sessions              systemd
+MongoDB            27017        Sessions & Logs               systemd
+Nginx               80/443      Reverse Proxy & SSL          systemd
+Gunicorn            Unix Socket App Server                      systemd
+Supervisor          N/A         Process Monitoring            systemd
+Certbot             N/A         SSL Certificate Mgmt          systemd/timer
+
+
+SECURITY FEATURES
+
+SSL/TLS: Let's Encrypt certificates with auto-renewal
+HSTS: Strict Transport Security headers
+Security Headers: X-Frame-Options, Content-Type-Options, Referrer-Policy
+Rate Limiting: Login and API endpoint protection
+Database: Dedicated user with minimal privileges
+File Permissions: Proper ownership and permissions
+
+
+PREREQUISITES
+
+Fresh Debian 11 (Bullseye) server
+Root/sudo administrative access
+Domain name with DNS A record pointing to server
+Minimum 2GB RAM (4GB+ recommended)
+Minimum 20GB disk space
+Ports 80, 443, 22 open
+Django project files in /opt/cop-cargo-app
+
+
+FOOTER
+
+COP CarGO Deployment Scripts for Debian 11
+
+All scripts located in: cop-cargo-app/deploy/
+
+Generated: December 3, 2026

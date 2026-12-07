@@ -1,189 +1,168 @@
 {% extends 'base.html' %}
-
 {% load static %}
-
 {% block title %}Cargo Attendees{% endblock%}
-
 {% block styles %}
-
 <link rel="stylesheet" href="{% static 'css/cargo_form.css' %}">
-
 <link rel="stylesheet" href="{% static 'css/mobile_data_views.css' %}">
-
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 {% endblock %}
-
-
-
 {% block main %}
-
      <!-- Hero Section -->
-
-    <div data-controller="attendees" data-attendees-entries-url-value="{% url 'manage-attendees' %}">
-
-        <section class="hero-section py-5">
-
+    <div data-controller="attendees" data-attendees-entries-url-value="{% url 'manage-attendees' %}"
+         data-attendees-invite-url-value="{% url 'my-invite-link' %}"
+         data-attendees-regenerate-url-value="{% url 'regenerate-invite' %}"
+         data-attendees-claims-url-value="{% url 'pending-claims' %}"
+         data-attendees-approve-all-url-value="{% url 'approve-all-claims' %}">
+        <section class="hero-section py-3 py-md-5">
             <div class="container-xxl">
-
                 <div class="mb-5">
-
-                
-
-                
-
-                    <!-- Form -->
-
-                        <div class="card mx-auto mb-4" style="max-width: 56rem;">
-
-                        <div class="card-body p-4">
-
-                            <form id="searchForm" method="POST" data-action="submit->attendees#addAttendee" data-attendees-target="attendeeForm">
-
-                                {% csrf_token %}
-
-                                <div class="row g-3">
-
-                                    <div class="col-md-6">
-
-                                        {{ form.cop_id.label}}
-
-                                        {{ form.cop_id }}
-
-                                        <ul data-attendees-target="copiderrors"></ul>
-
-                                    </div>
-
-                                    <div class="col-md-6">
-
-                                        {{ form.first_name.label }}
-
-                                        {{ form.first_name }}
-
-                                        <ul data-attendees-target="firstnameerrors"></ul>
-
-                                    </div>
-
-                                    <div class="col-md-6">
-
-                                        {{ form.middle_name.label }}
-
-                                        {{ form.middle_name }}
-
-                                        <ul data-attendees-target="middlenameerrors"></ul>
-
-                                    </div>
-
-                                    <div class="col-md-6">
-
-                                        {{ form.last_name.label }}
-
-                                        {{ form.last_name }}
-
-                                        <ul data-attendees-target="lastnameerrors"></ul>
-
-                                    </div>
-
-                                
-
-                                </div>
-
-                            <div data-attendees-target="formMessages" class="mt-3"></div>
-
-                            <div class="row g-3">
-
-                                <div class="col-12 py-4">
-
-                                    <div class="d-flex gap-2 justify-content-end">
-
-                                        <button type="submit"  class="btn btn-success">Add Attendee</button>
-
-                                        <button type="reset" class="btn btn-outline-secondary" data-action="click->attendees#resetForm">Reset</button>
-
-                                    </div>
-
-                                </div>
-
-                                
-
+                    <div class="row align-items-center g-3 mb-4">
+                        <div class="col">
+                            <h1 class="h3 fw-bold mb-1">CarGO Members</h1>
+                            <p class="text-muted mb-0">Manage the members in your Go Group.</p>
+                        </div>
+                        <div class="col-12 col-sm-auto">
+                            <div class="d-grid d-sm-block">
+                                <button type="button" class="btn btn-success btn-lg"
+                                        data-bs-toggle="modal" data-bs-target="#addMemberModal"
+                                        data-action="click->attendees#prepareAddMember">
+                                    <i class="bi bi-person-plus me-2" aria-hidden="true"></i>Add Member
+                                </button>
                             </div>
+                        </div>
+                    </div>
 
-                                
+                    <div data-attendees-target="formMessages" aria-live="polite" aria-atomic="true"></div>
 
-                            </form>
+                    <div class="modal fade" id="addMemberModal" tabindex="-1"
+                         aria-labelledby="addMemberModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <form id="addMemberForm" method="POST"
+                                      data-action="submit->attendees#addAttendee"
+                                      data-attendees-target="attendeeForm">
+                                    {% csrf_token %}
+                                    <div class="modal-header">
+                                        <h2 class="modal-title fs-5" id="addMemberModalLabel">Add a CarGO Member</h2>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                                aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label" for="{{ form.cop_id.id_for_label }}">
+                                                COP ID <span class="text-muted fw-normal">(optional)</span>
+                                            </label>
+                                            {{ form.cop_id }}
+                                            <div class="form-text">Leave blank if the member does not have a COP ID.</div>
+                                            <ul class="text-danger small mb-0" data-attendees-target="copiderrors"
+                                                aria-live="polite"></ul>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" for="{{ form.first_name.id_for_label }}">First name</label>
+                                            {{ form.first_name }}
+                                            <ul class="text-danger small mb-0" data-attendees-target="firstnameerrors"
+                                                aria-live="polite"></ul>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" for="{{ form.middle_name.id_for_label }}">
+                                                Middle name <span class="text-muted fw-normal">(optional)</span>
+                                            </label>
+                                            {{ form.middle_name }}
+                                            <ul class="text-danger small mb-0" data-attendees-target="middlenameerrors"
+                                                aria-live="polite"></ul>
+                                        </div>
+                                        <div>
+                                            <label class="form-label" for="{{ form.last_name.id_for_label }}">Last name</label>
+                                            {{ form.last_name }}
+                                            <ul class="text-danger small mb-0" data-attendees-target="lastnameerrors"
+                                                aria-live="polite"></ul>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" for="{{ form.mobile.id_for_label }}">Mobile number</label>
+                                            {{ form.mobile }}
+                                            <ul class="text-danger small mb-0" data-attendees-target="mobileerrors"
+                                                aria-live="polite"></ul>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>
+                                            {{ form.email }}
+                                            <ul class="text-danger small mb-0" data-attendees-target="emaierrors"
+                                                aria-live="polite"></ul>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Add Member
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
 
+                    <!-- For the invitation link -->
+
+                    <div class="card mx-auto mb-4" style="max-width: 56rem;">
+                        <div class="card-body p-4 bg-success text-white">
+                            <div >
+                                <p>
+                                Invite your Go Group Members in the CarGO by sharing this link:
+                            </p>
+                            <input id="input-link" type="text" class="form-control text-center" readonly
+                                   style="cursor: pointer;" placeholder="Loading your link..."
+                                   aria-label="Copy invite link" title="Click to copy"
+                                   data-attendees-target="inviteLink" data-action="click->attendees#copyInviteLink">
+                            <!-- Emmanuel Callado 2026-10-30: click the box to copy; "Copied!" confirms it -->
+                            <div class="d-flex justify-content-between mt-2 small">
+                                <span data-attendees-target="inviteMessage" aria-live="polite"></span>
+                                <a href="#" class="link-light" data-action="click->attendees#regenerateInviteLink">Generate a new link</a>
+                            </div>
+                            <!-- Expiration period display -->
+                            <div class="mt-2 small text-white-1" data-attendees-target="inviteExpiry">
+                                Link expires: <span data-attendees-target="expiresAt">Never</span>
+                            </div>
+                            </div>
+                            </div>
                         </div>
 
+                    <!-- Emmanuel Callado 2026-10-30: People who used the invite link wait here until the leader approves them -->
+                    <div class="card mx-auto mb-4 d-none" style="max-width: 56rem;" data-attendees-target="claimsCard">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <h2 class="h6 fw-bold mb-0">Pending invitees</h2>
+                                <!-- Emmanuel Callado 2026-10-30: shown only when 2+ people are waiting -->
+                                <button type="button" class="btn btn-sm btn-success d-none" data-attendees-target="approveAllButton" data-action="click->attendees#approveAll">Approve all</button>
+                            </div>
+                            <p class="text-muted small">These people used your invite link. Approve to add them to your members.</p>
+                            <ul class="list-group list-group-flush" data-attendees-target="claimsList"></ul>
+                        </div>
                     </div>
-
-
 
                     <div class="card p-4 mx-auto d-none d-md-block" style="max-width: 56rem;" data-attendees-target="tableContainer">
-
-                        <table class="table" data-attendees-target="table"  >
-
+                        <table class="table w-100" data-attendees-target="table">
                             <thead>
-
                                 <tr>
-
                                     <th>COP ID</th>
-
                                     <th>First Name</th>
-
                                     <th>Middle Name</th>
-
                                     <th>Last Name</th>
-
                                     <th>Action</th>
-
                                 </tr>
-
                             </thead>
-
                             <tbody></tbody>
-
                         </table>
-
                     </div>
-
-
-
                     <div class="d-block d-md-none mt-4" data-attendees-target="mobileContainer">
-
-
-
-
-
                     </div>
-
-
-
-                
-
-
-
                 </div>
-
             </div>
-
         </section>
-
-                
-
     </div>
-
-
-
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-
     <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
     <script src="{% static 'js/attendees.js' %}" type="module"></script>
-
-
-
 {% endblock %}

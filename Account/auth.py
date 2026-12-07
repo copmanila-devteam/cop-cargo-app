@@ -2,15 +2,17 @@
 #TODO: Make it into a table: FIELDS - ['name', 'code', 'url']
 Usertype = {
 
-    'PTR':'/approvals_list/',
+    'PTR':'/reports/records/',
 
-    'FI':'/',
+    'FI':'/reports/records/',
 
     'LE':'/trip',
 
-    'ACNT':'/accounting/',
+    'ACNT':'/reports/',
+
+    'ADMIN':'/reports/',
+
+    'MGMT':'/reports/',
 
 }
-
-
 

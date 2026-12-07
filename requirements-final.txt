@@ -12,7 +12,7 @@ et_xmlfile==2.0.0
 jwt==1.4.0
 mongoengine==0.29.1
 openpyxl==3.1.5
-pillow==13.0.0
+pillow==12.3.0
 psycopg==3.3.6
 psycopg-binary==3.3.6
 psycopg2-binary==2.9.13
@@ -21,3 +21,6 @@ PyJWT==2.10.1
 pymongo==4.14.0
 sqlparse==0.5.3
 tzdata==2025.2
+numpy==2.5.5
+scikit-learn==1.9.1
+scipy==1.18.1

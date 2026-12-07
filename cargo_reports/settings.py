@@ -72,6 +72,9 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
+# Maintenance mode - when True, non-staff users see a 503 page
+MAINTENANCE_MODE = False
+
 INSTALLED_APPS = [
 
     'django.contrib.admin',
@@ -90,6 +93,8 @@ INSTALLED_APPS = [
 
     'Account',
 
+    'ops_reports',  # CarGo Operations Reports (/reports/)
+
 ]
 
 AUTH_USER_MODEL ='Account.UserType'
@@ -102,6 +107,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'cashier.middleware.MaintenanceModeMiddleware',
     'cashier.middleware.HideJsonFromBrowserMiddleware',
 ]
 
@@ -158,17 +164,14 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 
 
-
-
 LOGIN_URL = 'login-cargo'
 LOGOUT_REDIRECT_URL = 'login-cargo'
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 STATIC_ROOT = os.environ.get('STATIC_ROOT', '/opt/bitnami/apache/htdocs/cargo_reports/static')
 STATIC_URL = 'static/'
-STATICFILES_DIRS = [BASE_DIR / "cashier/static",]
-
-
+#STATICFILES_DIRS = [BASE_DIR / "cashier/static",]
+STATICFILES_DIRS = [BASE_DIR / "static",]
 
 
 MEDIA_URL = '/media/'
@@ -176,13 +179,10 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 
-
 # settings.py
 
 
-
 LANGUAGE_CODE = 'en-us'
-
 
 
 # Set this to Manila
@@ -190,11 +190,12 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Manila'
 
 
-
 USE_I18N = True
-
 
 
 # USE_TZ must be True for Django to handle daylight savings/offsets properly
 
 USE_TZ = True
+
+# The Operations Intelligence dashboard embeds portal pages (approvals, cashier, accounting) from the same site.
+X_FRAME_OPTIONS = 'SAMEORIGIN'

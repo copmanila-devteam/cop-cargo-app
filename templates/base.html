@@ -16,45 +16,28 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
 
-    
-
     {% block styles %} {% endblock %}
 
 </head>
 
 <body>
 
-
-
     <div class="alert-container" id="notification-container" data-controller="notification"></div>
-
-
 
     <nav class="navbar navbar-expand-lg navbar-light sticky-top">
 
         <div class="container">
 
             <a class="navbar-brand d-flex align-items-center gap-2" href="#">
-
-                <div>
-
-                    <h1 class="h6 mb-0 fw-black text-dark">COP Cargo</h1>
-
-                    <span style="font-size: 9px;" class="text-muted fw-bold text-uppercase">Leaders Portal</span>
-
-                </div>
-
+                <img src="{% static 'img/cargo_logo.png' %}" alt="CarGO Logo" style="height: 40px; width: auto;">
             </a>
-
-
+            <span style="font-size: 9px;" class="text-muted fw-bold text-uppercase">Leaders Portal</span>
 
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
 
                 <span class="navbar-toggler-icon"></span>
 
             </button>
-
-
 
             <div class="collapse navbar-collapse" id="navbarNav">
 
@@ -152,8 +135,6 @@
 
                 </ul>
 
-
-
                 <div style="max-width: 120px;">
 
                     <form action="{% url 'logout-cargo' %}" method="post" class="m-0" id="logout-form">
@@ -189,19 +170,11 @@
 
             </div>
 
-
-
         </div>
 
     </nav>
 
     {% block main %}
-
-
-
-
-
-
 
     {% endblock %}
 

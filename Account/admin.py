@@ -18,7 +18,7 @@ class UserTypeAdmin(admin.ModelAdmin):
 
         if 'password' in form.changed_data:
             obj.set_password(obj.password)
-            
+
         return super().save_model(request, obj, form, change)
 
 @admin.register(AuthRoute)

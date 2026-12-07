@@ -1,3 +1,4 @@
+import re
 from django.utils import timezone
 
 from django import forms
@@ -18,7 +19,7 @@ from django.core.exceptions import ValidationError
 
 from django.db.models import Q, F
 
-from .models import Cashier, Attendees, SubsidyType,Campus, Vehicle, ServiceSchedule, City
+from .models import Cashier, Attendees, SubsidyType,Campus, Vehicle, ServiceSchedule, City, LeadersAttendees, InviteClaim
 
 from .utils import schedules_for_campus
 
@@ -48,20 +49,9 @@ def city_is(area):
     return Q(name__iexact=area) | Q(name__istartswith=f'{area} (')
 
 
-
-
-
-
-
-
-
-
-
-
 class MultipleFileInput(forms.ClearableFileInput):
 
     allow_multiple_selected = True
-
 
 
 class CashierEntryForm(forms.ModelForm):
@@ -99,7 +89,6 @@ class CashierEntryForm(forms.ModelForm):
     )
 
 
-
     subsidy_type = forms.ModelChoiceField(
         required=True,
         empty_label='Select Subsidy type',
@@ -127,13 +116,12 @@ class CashierEntryForm(forms.ModelForm):
     )
 
 
-
     # Field 3: "Dummy" field to handle the UI for photos
 
     # Using CharField with required=False prevents "No file submitted" errors
 
     photos = forms.CharField(
-        required=False, 
+        required=False,
         label="Upload Receipts/Photos*",
         widget=MultipleFileInput(attrs={
             'class': 'form-control',
@@ -143,7 +131,6 @@ class CashierEntryForm(forms.ModelForm):
             'required':'required',
         })
     )
-
 
 
     class Meta:
@@ -174,14 +161,7 @@ class CashierEntryForm(forms.ModelForm):
             self.fields['service_schedule'].queryset = schedules_for_campus(campus_id)
 
 
-
-
-
-
-
-
-class PassengerForm(forms.Form):  
-
+class PassengerForm(forms.Form):
 
 
     cop_id = forms.IntegerField(
@@ -213,7 +193,6 @@ class PassengerForm(forms.Form):
         'max_value': 'COP ID cannot exceed 6 digits.',
 
     })
-
 
 
     first_name = forms.CharField(
@@ -266,11 +245,49 @@ class PassengerForm(forms.Form):
 
     )
 
+
+    mobile = forms.CharField(
+
+        max_length=20,
+
+        required=False,
+
+        widget=forms.TextInput(attrs={
+
+            'class': 'form-control',
+
+            'placeholder': '09171234567',
+
+            'id': 'id_mobile',
+
+            'inputmode': 'tel'
+
+        })
+
+    )
+
+    email = forms.EmailField(
+
+        max_length=254,
+
+        required=False,
+
+        widget=forms.EmailInput(attrs={
+
+            'class': 'form-control',
+
+            'placeholder': 'name@example.com',
+
+            'id': 'id_email'
+
+        })
+
+    )
+
     def clean_cop_id(self):
 
         cop_id = self.cleaned_data.get('cop_id')
 
-        
 
         # Only check if a value was actually entered
 
@@ -288,9 +305,6 @@ class PassengerForm(forms.Form):
 
         return cop_id
 
-    
-
-
 
 class ReportFilterForm(forms.Form):
 
@@ -298,18 +312,11 @@ class ReportFilterForm(forms.Form):
 
     week_choices = []
 
-    
 
     #month = forms.ChoiceField(choices=month_choices, widget=forms.Select(attrs={'data-cashier-table-target':'month','data-action':'change->cashier-table#getWeekandMonth'}))
 
 
-
     week = forms.ChoiceField(choices=week_choices, widget=forms.Select(attrs={'data-cashier-table-target':'week','data-action':'change->cashier-table#getWeekandMonth'}))
-
-    
-
-   
-
 
 
     def __init__(self, *args, **kwargs):
@@ -317,11 +324,7 @@ class ReportFilterForm(forms.Form):
         super().__init__(*args, **kwargs)
 
 
-
        # months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-
-
 
 
         #self.month_choices = []
@@ -331,9 +334,7 @@ class ReportFilterForm(forms.Form):
            # self.month_choices.append([month, month])
 
 
-
         #self.fields['month'].choices = self.month_choices
-
 
 
         self.week_choices = []
@@ -345,15 +346,11 @@ class ReportFilterForm(forms.Form):
         self.fields['week'].choices = self.week_choices
 
 
-
 class ReportDateRangeFilterForm(forms.Form):
 
     start_date = forms.DateField(label='Start Date', widget=forms.DateInput(attrs={'type':'date', 'class':'form-control'}))
 
     end_date = forms.DateField(label='End Date', widget=forms.DateInput(attrs={'type':'date', 'class':'form-control'}))
-
-
-
 
 
     def clean(self):
@@ -363,7 +360,6 @@ class ReportDateRangeFilterForm(forms.Form):
         start_date = cleaned_data.get('start_date')
 
         end_date = cleaned_data.get('end_date')
-
 
 
         if start_date and end_date:
@@ -377,9 +373,82 @@ class ReportDateRangeFilterForm(forms.Form):
             raise forms.ValidationError('Please enter start date and end date')
 
 
-
-
-
         return cleaned_data
 
 
+# Emmanuel Callado 2026-10-30: Public form on the Go Group invite link (no login). It saves a pending InviteClaim,
+# not an Attendees row. Errors never say whether a COP ID belongs to another leader, so the public can't probe IDs.
+class InviteClaimForm(forms.ModelForm):
+
+    cop_id = forms.IntegerField(
+        required=False,
+        label='COP ID',
+        min_value=10000,
+        max_value=999999,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': '6-digit COP ID. If None leave it blank',
+            'oninput': 'javascript: if (this.value.length > 6) this.value = this.value.slice(0, 6);',
+            'inputmode': 'numeric',
+        }),
+        error_messages={
+            'min_value': 'COP ID must be at least 6 digits.',
+            'max_value': 'COP ID cannot exceed 6 digits.',
+        },
+    )
+
+    class Meta:
+        model = InviteClaim
+        fields = ['cop_id', 'first_name', 'middle_name', 'last_name', 'mobile', 'email']
+        labels = {
+            'first_name': 'First name',
+            'middle_name': 'Middle name',
+            'last_name': 'Last name',
+            'mobile': 'Mobile number',
+            'email': 'Email',
+        }
+        widgets = {
+            # Emmanuel Callado 2026-10-30: autocomplete hints let phones/browsers fill the form in one tap
+            'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First Name', 'autocomplete': 'given-name'}),
+            'middle_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Middle Name', 'autocomplete': 'additional-name'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last Name', 'autocomplete': 'family-name'}),
+            'mobile': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '09171234567', 'inputmode': 'tel', 'autocomplete': 'tel'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'name@example.com', 'autocomplete': 'email'}),
+        }
+
+    def __init__(self, *args, invite=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.invite = invite
+
+    def clean_mobile(self):
+        mobile = re.sub(r'[\s\-()]', '', self.cleaned_data['mobile'])
+        # PH mobile: 09XXXXXXXXX or +639XXXXXXXXX
+        if not re.fullmatch(r'(\+63|0)9\d{9}', mobile):
+            raise forms.ValidationError('Enter a valid mobile number, e.g. 09171234567.')
+        return mobile
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.invite is None:
+            return cleaned
+
+        cop_id = cleaned.get('cop_id')
+        mobile = cleaned.get('mobile')
+        first_name = cleaned.get('first_name')
+        last_name = cleaned.get('last_name')
+        pending = self.invite.claims.filter(status=InviteClaim.Status.PENDING)
+
+        # Emmanuel Callado 2026-10-30: a family can share one mobile/email, so a shared mobile alone is fine.
+        # It's a duplicate only when the same COP ID, or the same name with the same mobile, is already waiting.
+        same_cop_id = cop_id is not None and pending.filter(cop_id=cop_id).exists()
+        same_person = bool(mobile and first_name and last_name) and pending.filter(
+            first_name__iexact=first_name, middle_name__iexact=cleaned.get('middle_name') or '',
+            last_name__iexact=last_name, mobile=mobile).exists()
+        if same_cop_id or same_person:
+            raise forms.ValidationError('This person has already been submitted. Please wait for your leader to confirm.')
+
+        if cop_id is not None and LeadersAttendees.objects.filter(
+                leader=self.invite.leader, attendee__cop_id=cop_id).exists():
+            raise forms.ValidationError('You are already a member of this group.')
+
+        return cleaned

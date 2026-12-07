@@ -1,6 +1,5 @@
 import {Application, Controller} from'./stimulus.js'
 
-
 const app = Application.start();
 
 const $ = window.$;
@@ -20,7 +19,6 @@ class BookingHistory extends Controller{
         this.getHistoryData()
 
     }
-
 
     async getHistoryData(){
 
@@ -42,13 +40,10 @@ class BookingHistory extends Controller{
                     $(this.tableTarget).DataTable().clear().destroy();
                 }
                 $(this.mobileContainerTarget).empty()
-                
 
                 if (data['data_entries'] && data['data_entries'].length > 0){
                         $(this.tableContainerTarget).find('p').remove()
                         $(this.tableTarget).css('display','table');
-                
-                    
 
                         $(this.tableTarget).DataTable({
                             data: data['data_entries'],
@@ -79,7 +74,7 @@ class BookingHistory extends Controller{
                         })
 
                     if (data['data_entries'] && data['data_entries'].length > 0){
-                        
+
                         data['data_entries'].forEach(booking => {
                             const cardHtml = `
                                 <div class="card mb-3 shadow-sm border-start border-success border-4">
@@ -106,11 +101,11 @@ class BookingHistory extends Controller{
                     }
                     }
                     else{
-                    
+
                         $(this.tableTarget).css('display','none');
                         $(this.tableContainerTarget).addClass('text-center')
                         $(this.tableContainerTarget).append('<p>No data available</p>')
-                    
+
                     }
             }
             else if (data['status'] == 'error') {
@@ -123,6 +118,5 @@ class BookingHistory extends Controller{
         }
     }
 }
-
 
 app.register('history', BookingHistory)

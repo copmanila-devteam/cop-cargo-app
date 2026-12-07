@@ -16,21 +16,61 @@ import os
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def load_env_file(env_file_path):
+    """Read KEY=VALUE lines from a .env file into os.environ (real environment variables win)."""
+    if not env_file_path.exists():
+        return
+    for raw_line in env_file_path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        variable_name, variable_value = line.split('=', 1)
+        os.environ.setdefault(variable_name.strip(), variable_value.strip().strip('"').strip("'"))
+
+
+def read_required_env(variable_name):
+    """Return an environment variable, or stop startup with a clear message if it is missing."""
+    variable_value = os.environ.get(variable_name)
+    if not variable_value:
+        raise RuntimeError(f"Missing required setting '{variable_name}'. Add it to the .env file (see .env.example).")
+    return variable_value
+
+
+def read_bool_env(variable_name, default_value=False):
+    """Return an environment variable as True/False."""
+    variable_value = os.environ.get(variable_name)
+    if variable_value is None:
+        return default_value
+    return variable_value.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def read_list_env(variable_name):
+    """Return a comma-separated environment variable as a list."""
+    return [item.strip() for item in os.environ.get(variable_name, '').split(',') if item.strip()]
+
+
+load_env_file(BASE_DIR / '.env')
+
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-_go-_4o+1mqa31_*)xxs2*1f=hi8t9om@j_mby8cojq#39jybp'
+SECRET_KEY = read_required_env('DJANGO_SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+# Missing value means False, so production is safe by default.
+DEBUG = read_bool_env('DJANGO_DEBUG', default_value=False)
 
-ALLOWED_HOSTS = ['cop-cargo.com','127.0.0.1','13.228.172.204']
+ALLOWED_HOSTS = read_list_env('DJANGO_ALLOWED_HOSTS')
 
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# HTTPS protections: on in production, off when DEBUG=True so http://localhost still works.
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 INSTALLED_APPS = [
 
@@ -124,7 +164,7 @@ LOGIN_URL = 'login-cargo'
 LOGOUT_REDIRECT_URL = 'login-cargo'
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
-STATIC_ROOT = '/opt/bitnami/apache/htdocs/cargo_reports/static'
+STATIC_ROOT = os.environ.get('STATIC_ROOT', '/opt/bitnami/apache/htdocs/cargo_reports/static')
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / "cashier/static",]
 

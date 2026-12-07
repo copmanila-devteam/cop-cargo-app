@@ -228,3 +228,8 @@ migrations/
 /db_archive
 cashier/cargo_list.xlsx
 remarks_list_tracker.xlsx
+/ops_reports/frontend/node_modules
+/cashier/test_reports
+*.sqlite3
+ops_reports/package-lock.json
+ops_reports/frontend/tsconfig.tsbuildinfo

@@ -69,6 +69,16 @@ def release_notes(request):
     # Hardcoded release notes for now - could be moved to a model or markdown file later
     releases = [
         {
+            'version': '1.10.0',
+            'date': date(2026, 12, 8),
+            'title': 'Brevo email delivery',
+            'changes': [
+                'Password reset emails are now sent through the Brevo Transactional Email API, with a branded message and a 1-hour link.',
+                'New reusable `send_notification_email` helper for sending notification emails to users.',
+                'Add BREVO_API_KEY and DEFAULT_FROM_EMAIL to the .env file (see .env.example).',
+            ]
+        },
+        {
             'version': '1.9.1',
             'date': date(2026, 12, 4),
             'title': 'Maintenance mode',

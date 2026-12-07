@@ -95,7 +95,7 @@ vim /opt/cop-cargo-app/.env.production
 
 Required updates:
 - `DJANGO_SECRET_KEY` - Generate with: `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`
-- `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` - SMTP credentials
+- `BREVO_API_KEY` - Brevo v3 API key; `DEFAULT_FROM_EMAIL` - a sender verified in Brevo (password reset and notification emails)
 - Any other service-specific credentials
 
 ### Service Management

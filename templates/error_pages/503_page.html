@@ -45,11 +45,7 @@
     <div class="container-fluid vh-100 d-flex align-items-center justify-content-center">
         <div class="maintenance-card text-center">
             <div class="maintenance-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0z"/>
-                    <path d="M5.5 8a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H6a.5.5 0 0 1-.5-.5z"/>
-                    <path d="M8 5.5a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5z"/>
-                </svg>
+                <img src="{% static 'img/cargo_logo.png' %}" alt="CarGO Logo" style="height: 40px; width: auto;">
             </div>
             <h2 class="fw-bold text-dark mb-2">Under Maintenance</h2>
             <p class="text-muted mb-4">{% if maintenance_message %}{{ maintenance_message|linebreaksbr }}{% else %}We're currently performing scheduled maintenance to improve your experience. Please check back in a few minutes.{% endif %}</p>
@@ -57,14 +53,9 @@
 
             <div class="d-grid gap-2 d-md-flex justify-content-md-center">
                 <button class="btn retry-btn btn-lg px-4" onclick="location.reload()">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16" aria-hidden="true">
-                        <path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41l-1.966-2.36a.25.25 0 0 0-.384 0l-1.966 2.36a.25.25 0 0 0 .192.41zm7.466-3.618a.25.25 0 0 1 0 .418l1.966 2.36a.25.25 0 0 1-.192.41h-3.932a.25.25 0 0 1-.192-.41l1.966-2.36a.25.25 0 0 1 .384 0zm-11 2a.25.25 0 0 0 0 .418l1.966 2.36a.25.25 0 0 0 .384 0h3.932a.25.25 0 0 0 .192-.41l-1.966-2.36a.25.25 0 0 0-.384 0z"/>
-                    </svg>
                     Try Again
                 </button>
             </div>
-
-            <p class="text-muted small mt-4">If you're an administrator, please <a href="{% url 'admin:index' %}">sign in to the admin panel</a> to access the system.</p>
         </div>
     </div>
 

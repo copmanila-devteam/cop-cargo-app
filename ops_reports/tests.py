@@ -377,6 +377,10 @@ class MaintenanceModeAdminTests(TestCase):
         self.superuser = user_model.objects.create_superuser(email="root@example.org", password="x", type="ADMIN", campus_id=1)
         self.accountant = user_model.objects.create_user(email="acnt3@example.org", password="x", type="ACNT", campus_id=1)
 
+    def tearDown(self):
+        from django.core.cache import cache
+        cache.clear()  # the maintenance state is cached for a few seconds; do not leak it into other tests
+
     def turn_maintenance(self, enabled, message="", expected_back=""):
         """Save the admin change form exactly as the browser would."""
         from .models import MaintenanceSetting
@@ -408,7 +412,18 @@ class MaintenanceModeAdminTests(TestCase):
         self.assertContains(response, "Upgrading the dashboard.", status_code=503)
         self.assertContains(response, "around 4:30 PM", status_code=503)
 
-    def test_staff_and_admin_site_still_work_during_maintenance(self):
+    def test_only_the_system_admin_is_exempt(self):
+        user_model = get_user_model()
+        staff_admin = user_model.objects.create_user(email="staff@example.org", password="x", type="ADMIN", campus_id=1, is_staff=True)
+        management = user_model.objects.create_user(email="mgmt@example.org", password="x", type="MGMT", campus_id=1)
+        self.turn_maintenance(True)
+        for blocked_user in (staff_admin, management):
+            self.client.force_login(blocked_user)
+            self.assertEqual(self.client.get(self.LEADER_PAGE).status_code, 503, blocked_user.email)
+        self.client.force_login(self.superuser)
+        self.assertEqual(self.client.get(self.LEADER_PAGE).status_code, 200)
+
+    def test_system_admin_and_admin_site_still_work_during_maintenance(self):
         self.turn_maintenance(True)
         self.client.force_login(self.superuser)
         self.assertEqual(self.client.get(self.LEADER_PAGE).status_code, 200)

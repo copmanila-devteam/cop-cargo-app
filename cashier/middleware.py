@@ -3,9 +3,9 @@ from ops_reports.maintenance import current_maintenance_state
 
 
 class MaintenanceModeMiddleware:
-    """Return a 503 page when MAINTENANCE_MODE is True, except for staff users.
+    """Return a 503 page when maintenance mode is on, except for System Admins (superusers).
 
-    - Staff/superusers bypass maintenance mode
+    - Only superusers bypass maintenance mode; other staff, Admin and Management users see the page
     - All other users see the 503 maintenance page
     - Static files and admin are still accessible
     """
@@ -14,8 +14,8 @@ class MaintenanceModeMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        # Skip maintenance mode for staff users
-        if request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser):
+        # Only the System Admin (superuser) bypasses maintenance mode
+        if request.user.is_authenticated and request.user.is_superuser:
             return self.get_response(request)
 
         # Skip for admin URLs

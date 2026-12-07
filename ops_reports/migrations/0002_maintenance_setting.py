@@ -17,7 +17,7 @@ class Migration(migrations.Migration):
             name='MaintenanceSetting',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('is_enabled', models.BooleanField(default=False, help_text='When ticked, everyone except staff and superusers sees the maintenance page.')),
+                ('is_enabled', models.BooleanField(default=False, help_text='When ticked, everyone except the System Admin (superuser) sees the maintenance page.')),
                 ('message', models.TextField(blank=True, help_text='Shown on the maintenance page. Leave blank to use the standard wording.')),
                 ('expected_back', models.CharField(blank=True, help_text="Optional, for example 'around 4:30 PM'. Shown on the maintenance page.", max_length=100)),
                 ('updated_at', models.DateTimeField(auto_now=True)),

@@ -147,7 +147,7 @@ class MaintenanceSetting(models.Model):
 
     is_enabled = models.BooleanField(
         default=False,
-        help_text="When ticked, everyone except staff and superusers sees the maintenance page.",
+        help_text="When ticked, everyone except the System Admin (superuser) sees the maintenance page.",
     )
     message = models.TextField(
         blank=True,

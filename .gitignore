@@ -15,6 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!ops_reports/frontend/src/lib/
 lib64/
 parts/
 sdist/
@@ -234,3 +235,6 @@ remarks_list_tracker.xlsx
 db.*.sqlite3
 *.tsbuildinfo
 /ops_reports/frontend/node_modules
+
+# Generated test reports
+cashier/test_reports/

@@ -4,8 +4,8 @@ Drill-down reports on CarGo trips, attendees, leaders and subsidy, built into th
 
 | URL | What |
 |---|---|
-| `/ops-reports/` | The reports app (React). Accountant, Finance and Pastor accounts; leaders are redirected |
-| `/ops-reports/api/records/?start_date=&end_date=` | JSON the app reads. Same records as the Accountant **Export** (approved trips; non-Main users see only their campus) |
+| `/reports/` | The reports app (React). Accountant, Finance and Pastor accounts; leaders are redirected |
+| `/reports/api/records/?start_date=&end_date=` | JSON the app reads. Same records as the Accountant **Export** (approved trips; non-Main users see only their campus) |
 
 Data is live: every page load reads the database, and **Refresh** reloads. The claude.ai prototype and its Sunday sync are no longer needed once this is deployed.
 

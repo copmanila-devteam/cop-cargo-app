@@ -1,0 +1,22 @@
+import { Children, useRef, type ReactNode } from 'react';
+
+/**
+ * Rule of thirds: three items at a time, scrolling sideways when there are more.
+ * Arrow buttons appear only when something is hidden; the row also scrolls by touch, wheel and keyboard.
+ */
+export function Carousel({ children, label }: { children: ReactNode; label: string }) {
+  const n = Children.toArray(children).length;
+  const ref = useRef<HTMLDivElement>(null);
+  const move = (dir: 1 | -1) => { const el = ref.current; if (el) el.scrollBy({ left: dir * el.clientWidth, behavior: 'smooth' }); };
+  return (
+    <div className="carousel-wrap">
+      <div ref={ref} className="carousel" role="region" aria-label={label} tabIndex={n > 3 ? 0 : undefined}>{children}</div>
+      {n > 3 ? (
+        <div className="car-nav">
+          <button type="button" aria-label={`${label}: previous`} onClick={() => move(-1)}>‹</button>
+          <button type="button" aria-label={`${label}: next`} onClick={() => move(1)}>›</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

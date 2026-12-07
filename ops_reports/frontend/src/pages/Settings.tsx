@@ -1,34 +1,31 @@
 import { TableSkeleton } from '../components/Skeleton';
-import { useSort } from '../lib/useSort';
+import { useTable } from '../lib/useTable';
 import { useEffect, useState } from 'react';
 import { useReports } from '../state/ReportsContext';
 import { fetchUsers, type UsersResponse } from '../lib/api';
 import { MON, dateLabel, num, wkLabel } from '../lib/format';
 import type { UnpaidRule } from '../lib/types';
 
-/** Settings & permissions: real portal accounts (read-only, from /ops-reports/api/users/) and the access rules the API enforces. */
+/** Settings & permissions: real portal accounts (read-only, from /reports/api/users/) and the access rules the API enforces. */
 export function Settings() {
   const { ds, settings, setSettings, setUi, source, reload, replaceData } = useReports();
   const [data, setData] = useState<UsersResponse | null>(null);
   const [err, setErr] = useState('');
-  const [q, setQ] = useState('');
   const [role, setRole] = useState('All');
   const [campus, setCampus] = useState('All');
-  const [limit, setLimit] = useState(50);
   useEffect(() => {
     const c = new AbortController();
     fetchUsers(c.signal).then(setData).catch(e => { if ((e as Error).name !== 'AbortError') setErr((e as Error).message); });
     return () => c.abort();
   }, []);
 
-  const { apply, Th } = useSort();
   const users = data?.users ?? [];
   const roles = [...new Set(users.map(u => u.role))].sort();
   const campuses = [...new Set(users.map(u => u.campus).filter(Boolean))].sort();
-  const ql = q.trim().toLowerCase();
-  const list = apply(users.filter(u => (role === 'All' || u.role === role) && (campus === 'All' || u.campus === campus)
-    && (!ql || (u.name + ' ' + u.email).toLowerCase().includes(ql))),
-    (u, k) => (u as unknown as Record<string, unknown>)[k === 'access' ? 'reports_access' : k]);
+  const table = useTable(users.filter(u => (role === 'All' || u.role === role) && (campus === 'All' || u.campus === campus)), {
+    pageSize: 8, text: account => `${account.name} ${account.email}`, placeholder: 'Name or email',
+    get: (account, columnKey) => (account as unknown as Record<string, unknown>)[columnKey === 'access' ? 'reports_access' : columnKey] });
+  const Th = table.Th;
   const count = (r: string) => users.filter(u => u.role === r).length;
   const roleName = (code: string) => data?.access.roles.find(r => r.code === code)?.name ?? code;
 
@@ -42,25 +39,24 @@ export function Settings() {
           : !data ? <TableSkeleton rows={5} cols={6} />
           : <>
             <div className="filters" style={{ padding: '0 22px 14px' }}>
-              <label>Search<input type="search" placeholder="Name or email" value={q} onChange={e => { setQ(e.target.value); setLimit(50); }} style={{ minWidth: 220 }} /></label>
-              <label>Role<select value={role} onChange={e => { setRole(e.target.value); setLimit(50); }}><option value="All">All roles</option>{roles.map(r => <option key={r}>{r}</option>)}</select></label>
-              <label>Campus<select value={campus} onChange={e => { setCampus(e.target.value); setLimit(50); }}><option value="All">All campuses</option>{campuses.map(c => <option key={c}>{c}</option>)}</select></label>
+              <label>Search{table.search}</label>
+              <label>Role<select value={role} onChange={e => { setRole(e.target.value); table.reset(); }}><option value="All">All roles</option>{roles.map(r => <option key={r}>{r}</option>)}</select></label>
+              <label>Campus<select value={campus} onChange={e => { setCampus(e.target.value); table.reset(); }}><option value="All">All campuses</option>{campuses.map(c => <option key={c}>{c}</option>)}</select></label>
             </div>
             <div className="scroll"><table><thead><tr><Th k="name">Name</Th><Th k="email" className="l">Email</Th><Th k="role" className="l">Role</Th><Th k="campus" className="l">Campus</Th><Th k="access" className="l">Reports access</Th><Th k="last_login" className="l" first={-1}>Last sign-in</Th><th className="l" /></tr></thead><tbody>
-              {list.slice(0, limit).map(u => (
-                <tr key={u.id}>
-                  <td><b>{u.name}</b>{u.email === data.me ? <> <span className="pill">You</span></> : null}{u.active ? null : <> <span className="pill w">Inactive</span></>}</td>
-                  <td className="l">{u.email}</td>
-                  <td className="l">{u.role}</td>
-                  <td className="l">{u.campus || '–'}</td>
-                  <td className="l">{u.reports_access ? (u.all_campuses ? 'All campuses' : 'Own campus') : <span className="na">No access</span>}</td>
-                  <td className="l">{u.last_login ? dateLabel(u.last_login) : <span className="na">Never</span>}</td>
-                  <td className="l">{u.admin_url ? <a className="go" href={u.admin_url}>Edit</a> : null}</td>
+              {table.items.map(account => (
+                <tr key={account.id}>
+                  <td><b>{account.name}</b>{account.email === data.me ? <> <span className="pill">You</span></> : null}{account.active ? null : <> <span className="pill w">Inactive</span></>}</td>
+                  <td className="l">{account.email}</td>
+                  <td className="l">{account.role}</td>
+                  <td className="l">{account.campus || '–'}</td>
+                  <td className="l">{account.reports_access ? (account.all_campuses ? 'All campuses' : 'Own campus') : <span className="na">No access</span>}</td>
+                  <td className="l">{account.last_login ? dateLabel(account.last_login) : <span className="na">Never</span>}</td>
+                  <td className="l">{account.admin_url ? <a className="go" href={account.admin_url}>Edit</a> : null}</td>
                 </tr>
               ))}
             </tbody></table></div>
-            <div className="pager"><span>Showing {Math.min(limit, list.length)} of {list.length} accounts</span>
-              {list.length > limit ? <button className="go plain" onClick={() => setLimit(limit + 100)}>Show more</button> : null}</div>
+            {table.pager}
           </>}
       </div>
       <div className="card flush">
@@ -68,7 +64,7 @@ export function Settings() {
         <div className="scroll"><table><thead><tr><th>Permission</th>{(data?.access.roles ?? []).map(r => <th key={r.code} className="c">{r.name}</th>)}<th className="c">Superuser</th></tr></thead><tbody>
           {data ? [
             ['Open the reports and cashier records', (c: string) => data.access.allowed_types.includes(c)],
-            ['See all campuses (Admin and Management always; others when assigned to Campus Main)', (c: string) => data.access.allowed_types.includes(c)],
+            ['See all campuses (Admin and Ops Admin always; others when assigned to Campus Main)', (c: string) => data.access.allowed_types.includes(c)],
             ['Export records to Excel', (c: string) => data.access.allowed_types.includes(c)],
             ['Open Settings & permissions (user list)', (c: string) => data.access.user_admin_types.includes(c)],
           ].map(([label, ok]) => (
@@ -77,7 +73,7 @@ export function Settings() {
               <td className="c"><span className="ck">✓</span></td></tr>
           )) : null}
         </tbody></table></div>
-        <div className="pager"><span>Admin and Management see every campus. Other roles outside Campus Main see only their own campus's records, the same as the Accountant Export. {data ? `Roles: ${data.access.roles.map(r => `${r.code} = ${roleName(r.code)}`).join(', ')}.` : ''}</span></div>
+        <div className="pager"><span>Admin and Ops Admin see every campus. Other roles outside Campus Main see only their own campus's records, the same as the Accountant Export. {data ? `Roles: ${data.access.roles.map(r => `${r.code} = ${roleName(r.code)}`).join(', ')}.` : ''}</span></div>
       </div>
       <div className="grid g2">
         <div className="card">

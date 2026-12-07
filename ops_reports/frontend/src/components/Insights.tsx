@@ -3,7 +3,8 @@ import { useInsights } from '../lib/useInsights';
 import { Bar } from './Skeleton';
 
 const PILL = { high: 'Needs attention', medium: 'Worth checking', info: 'For planning' } as const;
-const KIND = { anomaly: 'Unusual week', forecast: 'Forecast', rightsize: 'Right-size', risk: 'Unpaid risk' } as const;
+const KIND = { anomaly: 'Unusual week', forecast: 'Forecast', rightsize: 'Right-size', risk: 'Unpaid risk',
+  noshow: 'Attendance', allocation: 'Subsidy plan', membership: 'Membership', quality: 'Data quality' } as const;
 
 /**
  * Recommendations from the server-side models (anomaly detection, trend forecast, unpaid risk).

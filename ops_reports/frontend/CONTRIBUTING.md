@@ -6,7 +6,7 @@ React 18 + TypeScript (`.tsx` for components, `.ts` for logic), built with Vite.
 
 ```bash
 npm ci
-npm run dev          # local dev server; /ops-reports/api/* needs the Django server running
+npm run dev          # local dev server; /reports/api/* needs the Django server running
 npm run typecheck    # type-check (the build runs this too)
 npm run build        # writes dist/ — then copy it into the portal (see ../README.md)
 ```

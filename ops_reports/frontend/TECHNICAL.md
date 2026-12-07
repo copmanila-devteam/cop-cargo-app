@@ -222,3 +222,22 @@ The scheduled task "CarGo report refresh – end of service days" runs at `CRON_
 | 15 Nov 2026 | Scheduled sync from the portal (after each service, then end of each service day) |
 | 16 Nov 2026 | React + TypeScript port with a Django API stub |
 | 17 Nov 2026 | Weekly view hides MoM; 3-week WoW export sheet; chart drill-down (month → week → day); sync hardened (account check, data-line-only edits, no-shrink guard) |
+
+---
+
+## 7. Recommendation models (server side, scikit-learn and SciPy)
+
+`/reports/api/insights/` reads a year of approved records (`MODEL_HISTORY_WEEKS`), cached for 5 minutes per user, and runs these models. All of them live in `ops_reports/insights.py` and `ops_reports/insights_models.py`, run on the server only, and return counts and campus names, never a member's name. No database change is needed.
+
+| Card | Model | Guard before it speaks | Shown to |
+|---|---|---|---|
+| Forecast (headcount, bookings, vehicles) | Ridge or Random Forest on lagged weekly attendance | at least 16 active weeks, and it must beat the 3-week average in a rolling 4-week test; otherwise the linear trend is used | everyone |
+| Attendance (who may miss next week) | Logistic Regression or Gradient Boosting per member | cross-validated AUC of at least 0.6 | Pastor, Cashier, Ops Admin, Admin |
+| Subsidy plan | Linear programming (SciPy `linprog`): most members settled within the budget, each campus guaranteed half its proportional share | needs unpaid bookings and a budget | Accounting, Cashier, Ops Admin, Admin |
+| Membership (active, seasonal, lapsing, drifting) | K-Means groups, Random Forest for drift | at least 30 repeat riders, AUC of at least 0.6 for the drift part | Pastor, Ops Admin, Admin |
+| Data quality | Rule checks (duplicates, release above subsidy, unknown tier), Isolation Forest, Kolmogorov-Smirnov drift test | at least 60 paid records for the statistical checks | Accounting, Cashier, Ops Admin, Admin |
+
+- **Budget:** set `OPS_REPORTS_SUBSIDY_BUDGET` (pesos per week) in Django settings. Without it the plan uses the recent weekly average released.
+- **Pastors:** the API drops the subsidy plan, data quality and unpaid-risk cards for them, and the screen filters them again.
+- **Engagement signal:** member groups and attendance come from CarGo ridership only. Cancellations are not recorded, so "may miss" means "likely not to ride", not a cancelled booking.
+- **Pandera or Great Expectations:** neither is installed. The data-quality rules are plain functions in `_record_problems`, written so they can move to either one later.

@@ -1,9 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Agg, DateRange, Period, RecordFilter, Trip, UnpaidRule, View } from '../lib/types';
-import { VIEWS } from '../lib/types';
 import type { Dataset } from '../lib/dataset';
 import { prevPeriod } from '../lib/dataset';
+import { VIEWER } from '../lib/api';
+import { canFilterByCampus } from '../lib/roles';
+import { addDays, mondayIndex } from '../lib/format';
 import { agg, base, compare, type Comparison, type Scope } from '../lib/metrics';
+import { setDefaultPeriod, stateFromLocation, viewFromLocation, viewUrl } from '../lib/url';
 
 export type SortKey = keyof Trip;
 export interface UiState {
@@ -51,11 +54,6 @@ const initialSettings: Settings = {
   saved: '',
 };
 
-const viewFromHash = (): View => {
-  const h = window.location.hash.slice(1) as View;
-  return VIEWS.includes(h) ? h : 'overview';
-};
-
 interface Ctx {
   ds: Dataset;
   source: 'api' | 'upload';
@@ -79,30 +77,46 @@ export function useReports() {
   return c;
 }
 
+/** Every role opens on the current calendar week (Monday to Sunday). If that week has no records yet, on the newest week that does. */
+function openingPeriod(ds: Dataset): Period {
+  const now = new Date();
+  const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const currentWeekMonday = addDays(todayLocal, -mondayIndex(todayLocal));
+  if (ds.weeks.includes(currentWeekMonday)) return 'w' + currentWeekMonday;
+  return ds.weeks[0] ? 'w' + ds.weeks[0] : 'all';
+}
+
+/** Cashier and Pastor are tied to their own campus, so a campus in the address or a click never narrows their view further. */
+function withoutCampusFilter(state: UiState, campusFilterAllowed: boolean): UiState {
+  if (campusFilterAllowed) return state;
+  return { ...state, campus: 'All', f: { ...state.f, campus: undefined } };
+}
+
 export function ReportsProvider(props: { ds: Dataset; source: 'api' | 'upload'; reload: () => void; replaceData: () => void; children: ReactNode }) {
   const { ds } = props;
-  const [settings, setSettingsState] = useState<Settings>(initialSettings);
-  const [ui, setUiState] = useState<UiState>(() => ({
-    view: viewFromHash(), period: 'all', campus: 'All', service: 'All', f: {}, d0: '', d1: '', q: '',
-    sort: { k: 'ts', d: -1 }, page: 1, per: 12, open: null, mode: 'view', lq: '', ls: { k: 'trips', d: -1 },
-  }));
+  const [openingPeriodChoice] = useState<Period>(() => { const choice = openingPeriod(ds); setDefaultPeriod(choice); return choice; });
+  const [settings, setSettingsState] = useState<Settings>({ ...initialSettings, period: openingPeriodChoice });
+  const campusFilterAllowed = canFilterByCampus(VIEWER);
+  const [ui, setUiState] = useState<UiState>(() => withoutCampusFilter({
+    view: viewFromLocation(), ...stateFromLocation(), q: '',
+    sort: { k: 'timestamp', d: -1 }, page: 1, per: 12, open: null, mode: 'view', lq: '', ls: { k: 'trips', d: -1 },
+  }, campusFilterAllowed));
 
   const setUi = useCallback<Ctx['setUi']>(patch => {
-    setUiState(s => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
-  }, []);
+    setUiState(s => withoutCampusFilter({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }, campusFilterAllowed));
+  }, [campusFilterAllowed]);
   const setSettings = useCallback((patch: Partial<Settings>) => setSettingsState(s => ({ ...s, ...patch })), []);
 
+  // Keep the address in step with the filters so a reload or a copied link shows the same selection.
   useEffect(() => {
-    const on = () => setUi({ view: viewFromHash() });
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, [setUi]);
+    const url = viewUrl(ui.view, { period: ui.period, campus: ui.campus, service: ui.service, f: ui.f, d0: ui.d0, d1: ui.d1 });
+    if (url !== window.location.pathname + window.location.search) window.history.replaceState(null, '', url);
+  }, [ui.view, ui.period, ui.campus, ui.service, ui.f, ui.d0, ui.d1]);
 
+  /** Opening another page is a normal page load at that page's own address; the selection travels with it. */
   const go = useCallback<Ctx['go']>((view, f, dr) => {
-    setUi({ view, f: f ?? {}, d0: dr?.d0 ?? '', d1: dr?.d1 ?? '', page: 1, q: '', open: null });
-    if (window.location.hash.slice(1) !== view) window.location.hash = view;
-    window.scrollTo(0, 0);
-  }, [setUi]);
+    window.location.assign(viewUrl(view, { period: ui.period, campus: ui.campus, service: ui.service, f, d0: dr?.d0, d1: dr?.d1 }));
+  }, [ui.period, ui.campus, ui.service]);
 
   const scope = useMemo(() => ({ campus: ui.campus, service: ui.service }), [ui.campus, ui.service]);
   const derived = useMemo(() => {

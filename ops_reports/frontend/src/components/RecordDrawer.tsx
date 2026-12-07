@@ -3,11 +3,14 @@ import { createPortal } from 'react-dom';
 import { ProofModal } from './ProofModal';
 import { useReports } from '../state/ReportsContext';
 import { dateLabel, peso, peso2, timeLabel } from '../lib/format';
+import { VIEWER } from '../lib/api';
+import { canSeeAmounts, portalLinkFor } from '../lib/roles';
 import type { RoleRemark, RoleRemarks } from '../lib/types';
 
 const NA = <span className="na">Not recorded</span>;
 
 export function RecordDrawer() {
+  const portalLink = portalLinkFor(VIEWER);
   const { ds, ui, setUi, go } = useReports();
   const t = ui.open != null ? ds.rows.find(x => x.id === ui.open) : undefined;
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -40,8 +43,8 @@ export function RecordDrawer() {
       <aside role="dialog" aria-label={rem ? 'Remarks' : 'Cashier record'}>
         <button ref={closeRef} className="btn ghost x" onClick={close}>Close</button>
         <div>
-          <p className="sub">{rem ? 'Remarks' : 'Cashier record'} · {dateLabel(t.date)}, {timeLabel(t.ts)}</p>
-          <h2 style={{ fontSize: 20, marginTop: 4 }}>{t.name}</h2>
+          <p className="sub">{rem ? 'Remarks' : 'Cashier record'} · {dateLabel(t.date)}, {timeLabel(t.timestamp)}</p>
+          <h2 style={{ fontSize: 20, marginTop: 4 }}>{t.driverName}</h2>
           <p className="route"><span>{t.origin}</span><b>→</b><span>Campus {t.campus}</span></p>
         </div>
         <div className="tabs">
@@ -72,27 +75,28 @@ export function RecordDrawer() {
                 View {t.images.length ? `${t.images.length} photo${t.images.length > 1 ? 's' : ''} and ` : ''}{t.passengers.length} passenger{t.passengers.length === 1 ? '' : 's'}
               </button>
               {proofOpen ? createPortal(
-                <ProofModal leader={t.name} subtitle={`${t.origin} → Campus ${t.campus} · ${dateLabel(t.date)} ${timeLabel(t.ts)}`} photos={t.images} passengers={t.passengers} onClose={() => setProofOpen(false)} />,
+                <ProofModal leader={t.driverName} subtitle={`${t.origin} → Campus ${t.campus} · ${dateLabel(t.date)} ${timeLabel(t.timestamp)}`} photos={t.images} passengers={t.passengers} onClose={() => setProofOpen(false)} />,
                 document.body,
               ) : null}
             </div>
             <div>
-              {t.released ? <span className="pill">{peso(t.released)} released</span> : <span className="pill w">Nothing released</span>}{' '}
-              {t.late != null ? <span className="pill w">Late remark · {t.late} mins</span> : null}
+              {canSeeAmounts(VIEWER) ? (t.releasedAmount ? <span className="pill">{peso(t.releasedAmount)} released</span> : <span className="pill w">Nothing released</span>) : null}{' '}
+              {t.lateMinutes != null ? <span className="pill w">Late remark · {t.lateMinutes} mins</span> : null}
             </div>
             <div className="arr">
               <div><span>Date arrived</span><b>{dateLabel(t.date)}</b></div>
-              <div><span>Time arrived</span><b>{timeLabel(t.ts)}</b></div>
-              <div><span>Service schedule</span><b>{t.sday.slice(0, 3)} {t.stime}</b></div>
-              <div><span>Passengers</span><b>{t.members}</b></div>
+              <div><span>Time arrived</span><b>{timeLabel(t.timestamp)}</b></div>
+              <div><span>Service schedule</span><b>{t.serviceDay.slice(0, 3)} {t.serviceTime}</b></div>
+              <div><span>Passengers</span><b>{t.memberCount}</b></div>
             </div>
             <dl>
               <dt>Vehicle</dt><dd>{t.vehicle}</dd><dt>Plate number</dt><dd>{t.plate || NA}</dd><dt>Subsidy type</dt><dd>{t.subsidyType || NA}</dd>
-              <dt>Subsidy amount</dt><dd>{peso2(t.subsidy)}</dd><dt>Amount released</dt><dd>{peso2(t.released)}</dd>
+              {canSeeAmounts(VIEWER) ? <><dt>Subsidy amount</dt><dd>{peso2(t.subsidyAmount)}</dd><dt>Amount released</dt><dd>{peso2(t.releasedAmount)}</dd></> : null}
             </dl>
           </>
         )}
-        <button className="go" style={{ alignSelf: 'flex-start' }} onClick={() => go('records', { leader: t.name })}>All records for {t.name}</button>
+        <button className="go" style={{ alignSelf: 'flex-start' }} onClick={() => go('records', { leader: t.driverName })}>All records for {t.driverName}</button>
+        {portalLink ? <a className="btn" style={{ alignSelf: 'flex-start' }} href={portalLink.url}>{portalLink.label}</a> : null}
       </aside>
     </div>
   );

@@ -3,6 +3,8 @@ import { Filters } from './components/Filters';
 import { RecordDrawer } from './components/RecordDrawer';
 import { Sidebar } from './components/Sidebar';
 import { VIEWER } from './lib/api';
+import { viewUrl } from './lib/url';
+import { canSeeAmounts, recordsLabel } from './lib/roles';
 import { dShort, dateLabel } from './lib/format';
 import { pLabel } from './lib/dataset';
 import { base } from './lib/metrics';
@@ -28,7 +30,7 @@ export function App() {
 
   const crumb = (
     <div className="crumb">Workspace / {page.underReports
-      ? <><a href="#overview" onClick={e => { e.preventDefault(); go('overview'); }}>Reports</a> / </> : null}{page.label}</div>
+      ? <><a href={viewUrl('overview', { period: ui.period, campus: ui.campus, service: ui.service })}>Reports</a> / </> : null}{v === 'records' ? recordsLabel(VIEWER) : page.label}</div>
   );
   const reporting = ui.period[0] === 'w' ? 'Weekly' : ui.period[0] === 'm' ? 'Monthly' : 'Year-to-date';
 
@@ -40,15 +42,15 @@ export function App() {
         {v === 'records' ? <>
           <div className="top"><div>{crumb}<p className="sub">Source records · {pLabel(ds, ui.period)}</p></div></div>
           <div className="top">
-            <div><h1 style={{ fontSize: 30 }}>{page.title}</h1><p className="sub" style={{ fontSize: 13 }}>Review arrivals, release amounts and keep each record's documentation in reach.</p></div>
-            <div style={{ display: 'flex', gap: 10 }}><button className="btn ghost" onClick={() => go('overview')}>← Operations overview</button><button className="btn" onClick={exportXlsx}>Export records</button></div>
+            <div><h1 style={{ fontSize: 30 }}>{v === 'records' ? recordsLabel(VIEWER).replace('records', 'dashboard') : page.title}</h1><p className="sub" style={{ fontSize: 13 }}>Review arrivals, release amounts and keep each record's documentation in reach.</p></div>
+            <div style={{ display: 'flex', gap: 10 }}><button className="btn ghost" onClick={() => go('overview')}>← Operations overview</button>{canSeeAmounts(VIEWER) ? <button className="btn" onClick={exportXlsx}>Export records</button> : null}</div>
           </div>
         </> : <>
           <div className="top">{crumb}<span className="tag">{source === 'api' ? 'Live' : 'Cashier export'} · {dShort(ds.dmin)}–{dateLabel(ds.dmax)}</span></div>
           <div className="top">
             <div><h1 style={{ fontSize: 30 }}>{page.title}</h1>
               <p className="sub">{pLabel(ds, ui.period)} snapshot · {source === 'api' ? 'Loaded' : 'Exported'} {dateLabel(ds.exported)} · {reporting} reporting</p></div>
-            {page.reportTools ? <button className="btn big" onClick={exportXlsx}>Export</button> : null}
+            {page.reportTools && canSeeAmounts(VIEWER) ? <button className="btn big" onClick={exportXlsx}>Export</button> : null}
           </div>
           {page.reportTools ? <Filters /> : null}
         </>}

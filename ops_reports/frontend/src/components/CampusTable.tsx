@@ -1,8 +1,10 @@
 import { useReports } from '../state/ReportsContext';
 import { agg, payRate, sumMembers, tone } from '../lib/metrics';
 import { num, pct, peso } from '../lib/format';
+import { VIEWER } from '../lib/api';
+import { canSeeAmounts } from '../lib/roles';
 import { isWeekly } from '../lib/dataset';
-import { useSort } from '../lib/useSort';
+import { useTable } from '../lib/useTable';
 import type { Agg, Trip } from '../lib/types';
 
 function Change({ campus, A, B }: { campus: string; A: Trip[]; B: Trip[] | null }) {
@@ -16,12 +18,16 @@ export function CampusTable() {
   const { ds, cur, C, settings, go, ui } = useReports();
   const weekly = isWeekly(ui.period);
   const rule = settings.unpaid;
-  const { apply, Th } = useSort();
+  const money = canSeeAmounts(VIEWER);
   const ranked = ds.campuses
     .map(c => [c, agg(cur.filter(t => t.campus === c), rule)] as const)
     .filter(x => x[1].trips).sort((a, b) => b[1].att - a[1].att);
-  const rows = apply([...ranked], ([c, a], k) => k === 'campus' ? c : k === 'rate' ? payRate(a) : (a as unknown as Record<string, number>)[k]);
+  const table = useTable([...ranked], { pageSize: 3, pageSizeChoices: [3, 6, 12], text: ([campusName]) => campusName, placeholder: 'Filter campuses',
+    get: ([campusName, campusTotals], columnKey) => (columnKey === 'campus' ? campusName : columnKey === 'rate' ? payRate(campusTotals) : (campusTotals as unknown as Record<string, number>)[columnKey]) });
+  const rows = ranked;
+  const Th = table.Th;
   const tot = agg(cur, rule);
+  const visibleRows = table.items;
 
   const Row = ({ label, a, campus, total }: { label: string; a: Agg; campus: string; total?: boolean }) => {
     const open = () => go('records', { campus });
@@ -30,28 +36,29 @@ export function CampusTable() {
         tabIndex: 0, role: 'button', onClick: open,
         onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
       })}>
-        <td><b>{label}</b></td><td>{a.trips}</td><td><b>{num(a.att)}</b></td><td>{a.paidN}</td><td>{peso(a.released)}</td>
-        <td className="w">{a.unpaidN}</td><td className="w">{peso(a.unpaidAmt)}</td>
+        <td><b>{label}</b></td><td>{a.trips}</td><td><b>{num(a.att)}</b></td>{money ? <><td>{a.paidN}</td><td>{peso(a.released)}</td>
+        <td className="w">{a.unpaidN}</td><td className="w">{peso(a.unpaidAmt)}</td></> : null}
         <td><Change campus={campus} A={C.W[0]} B={C.W[1]} /></td>
         {weekly ? null : <td><Change campus={campus} A={C.M[0]} B={C.M[1]} /></td>}
-        <td><span className={`rate t-${tone(payRate(a))}`}><i><b style={{ width: payRate(a) + '%' }} /></i>{pct(a.paidN, a.trips)}</span></td>
+        {money ? <td><span className={`rate t-${tone(payRate(a))}`}><i><b style={{ width: payRate(a) + '%' }} /></i>{pct(a.paidN, a.trips)}</span></td> : null}
       </tr>
     );
   };
 
   return (
     <div className="card flush">
-      <div className="hd"><div><h2>Campus performance</h2><p className="sub">{rows.length} campuses · click a heading to sort · each subsidy request belongs to one CarGo trip</p></div>
-        <button className="go up" onClick={() => go('campuses')}>Explore campuses</button></div>
+      <div className="hd"><div><h2>Campus performance</h2><p className="sub">{rows.length} campuses · click a heading to sort · each row is one campus</p></div>
+        <div className="hd-act">{table.search}<button className="go up" onClick={() => go('campuses')}>Explore campuses</button></div></div>
       <div className="scroll"><table><thead><tr>
-        <Th k="campus">Campus</Th><Th k="trips" first={-1}>Groups / trips</Th><Th k="att" first={-1}>Attendees</Th><Th k="paidN" first={-1}>Paid count</Th>
-        <Th k="released" first={-1}>Released</Th><Th k="unpaidN" first={-1}>Unpaid count</Th><Th k="unpaidAmt" first={-1}>Unpaid amount</Th>
-        <th title={C.wl}>Attendees WoW</th>{weekly ? null : <th title={C.ml}>Attendees MoM</th>}<Th k="rate" first={-1}>Payment rate</Th>
+        <Th k="campus">Campus</Th><Th k="trips" first={-1}>Groups / trips</Th><Th k="att" first={-1}>Attendees</Th>{money ? <><Th k="paidN" first={-1}>Paid count</Th>
+        <Th k="released" first={-1}>Released</Th><Th k="unpaidN" first={-1}>Unpaid count</Th><Th k="unpaidAmt" first={-1}>Unpaid amount</Th></> : null}
+        <th title={C.wl}>Attendees WoW</th>{weekly ? null : <th title={C.ml}>Attendees MoM</th>}{money ? <Th k="rate" first={-1}>Payment rate</Th> : null}
       </tr></thead><tbody>
-        {rows.map(([c, a]) => <Row key={c} label={c} a={a} campus={c} />)}
+        {visibleRows.map(([c, a]) => <Row key={c} label={c} a={a} campus={c} />)}
         <Row label={rows.length > 1 ? 'All campuses' : 'Total'} a={tot} campus="" total />
       </tbody></table></div>
-      <div className="pager"><span>Requested: {peso(tot.requested)} across {tot.trips} payout records · unpaid = subsidy amount not yet released</span><span>WoW {C.wl}{weekly ? '' : ' · MoM ' + C.ml}</span></div>
+      {table.pager}
+      <div className="pager"><span>{money ? `Requested: ${peso(tot.requested)} across ${tot.trips} payout records · unpaid = subsidy amount not yet released` : `${tot.trips} trips`}</span><span>WoW {C.wl}{weekly ? '' : ' · MoM ' + C.ml}</span></div>
     </div>
   );
 }

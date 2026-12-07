@@ -5,16 +5,21 @@
  * To add a release: copy the first entry, bump the version (minor for features, patch for fixes)
  * and describe each change in plain words for the people using the portal.
  */
+import type { RoleKey } from '../lib/roles';
+
 export interface Release {
   version: string;
   date: string;
   title: string;
   changes: string[];
+  /** Who the release matters to. Leave out for everyone. Leaders do not use Operations Intelligence. */
+  audience?: RoleKey[];
 }
 
 export const RELEASES: Release[] = [
   {
     version: '1.9.1', date: '2026-12-04', title: 'Maintenance mode',
+    audience: ['admin', 'management'],
     changes: [
       'New maintenance mode with middleware: enables a 503 page for non-staff users during deployments or incidents.',
       'Staff and superusers bypass maintenance mode; admin panel, static files, and health checks remain accessible.',
@@ -56,6 +61,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: '1.6.0', date: '2026-10-30', title: 'Go Group invite links',
+    audience: ['admin', 'management'],
     changes: [
       'Each leader gets one reusable invite link and can regenerate it to switch off an old one. Links only work for active, approved leaders and can expire.',
       'Sign-ups through a link wait for the leader’s approval before they count toward the group’s members.',
@@ -65,6 +71,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: '1.5.0', date: '2026-10-25', title: 'Service schedule and data tools',
+    audience: ['admin', 'management', 'cashier'],
     changes: [
       'Special Events merged into the Service Schedule field; the separate Type of Event or Service was removed and Vehicle Type moved.',
       'Fixed how the event schedule is shown.',
@@ -74,12 +81,14 @@ export const RELEASES: Release[] = [
   },
   {
     version: '1.4.1', date: '2026-10-24', title: 'Event dropdown improvements',
+    audience: ['admin'],
     changes: [
       'Events can be prioritised, and the Event dropdown filters and highlights the relevant event.',
     ],
   },
   {
     version: '1.4.0', date: '2026-10-23', title: 'Leader Portal updates',
+    audience: ['admin'],
     changes: [
       'Leaders choose the Event or Service in the Leader Portal.',
       'Removed the vehicle capacity limit in the Leader Portal.',
@@ -88,6 +97,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: '1.3.0', date: '2026-10-22', title: 'Approvals, security and the cashier list',
+    audience: ['admin', 'pastor', 'cashier'],
     changes: [
       'Booking approvals locked down, and the service schedule day is now checked.',
       'Data feeds can no longer be opened in the browser address bar, and data access was tightened.',
@@ -99,6 +109,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: '1.2.1', date: '2026-10-21', title: 'Accounting refinements',
+    audience: ['admin', 'management', 'accounting'],
     changes: [
       'Campus filters on the Accounting account, with clearer headers and labels.',
       'Default backup data for authorised routes.',
@@ -106,6 +117,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: '1.2.0', date: '2026-10-19', title: 'Accountant dashboard',
+    audience: ['admin', 'management', 'accounting'],
     changes: [
       'First version of the Accountant user and dashboard, with remarks.',
       'Events now belong to a campus; Special Service removed from the campus list.',

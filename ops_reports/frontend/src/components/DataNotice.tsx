@@ -24,6 +24,15 @@ export function DataNotice() {
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(key) === '1'; } catch { return false; } });
   if (hidden) return null;
   const dismiss = () => { setHidden(true); try { localStorage.setItem(key, '1'); } catch { /* storage blocked */ } };
+  if (ok) {
+    return (
+      <div className="fresh calm" role="note">
+        <span className="pill">Up to date</span>
+        <span>{source === 'api' ? 'Live data' : 'Uploaded export'} · loaded {dateLabel(ds.exported)} · newest arrival {dateLabel(ds.dmax)} · recent weeks can still change</span>
+        <button type="button" className="go plain fresh-ok" onClick={dismiss}>Dismiss</button>
+      </div>
+    );
+  }
   return (
     <div className="fresh" role="note">
       <span className={ok ? 'pill' : 'pill w'}>{ok ? 'Up to date' : 'May be out of date'}</span>

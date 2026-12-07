@@ -12,7 +12,7 @@ export function AttendanceChart() {
   const bk = buckets(ds, ui.period);
   const pp = prevPeriod(ds, ui.period);
   const pb = prev && pp ? buckets(ds, pp) : null;
-  const sum = (l: Trip[], test: (t: Trip) => boolean) => l.filter(test).reduce((s, t) => s + t.members, 0);
+  const sum = (l: Trip[], test: (t: Trip) => boolean) => l.filter(test).reduce((s, t) => s + t.memberCount, 0);
   const c = bk.map(b => sum(cur, b.test));
   const p = pb && prev ? bk.map((_, i) => (pb[i] ? sum(prev, pb[i].test) : 0)) : null;
   const mx = Math.max(1, ...c, ...(p ?? []));

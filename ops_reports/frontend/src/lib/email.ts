@@ -2,7 +2,7 @@
  * Builds the weekly management report email from the dataset.
  * Pure functions only (no React) so the wording and tables are easy to change and test.
  */
-import type { Dataset } from './dataset';
+import { monthWeeks, type Dataset } from './dataset';
 import { agg } from './metrics';
 import { addDays, MON, num, pct, peso, utc } from './format';
 import type { Agg, Insight, Trip, UnpaidRule } from './types';
@@ -17,6 +17,14 @@ export function isoWeek(monday: string): number {
   const d = utc(addDays(monday, 3)), jan4 = utc(d.getUTCFullYear() + '-01-04');
   return 1 + Math.round(((d.getTime() - jan4.getTime()) / 864e5 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
 }
+/** "CW 48" for a week, "CW 44–48" for a month or the whole year: the ISO calendar weeks a period covers. */
+export function calendarWeekLabel(ds: Dataset, period: string): string {
+  const mondays = period === 'all' ? ds.weeks : period[0] === 'm' ? monthWeeks(ds, +period.slice(1)) : [period.slice(1)];
+  if (!mondays.length) return '';
+  const oldestMonday = [...mondays].sort()[0], newestMonday = [...mondays].sort().reverse()[0];
+  const firstWeek = isoWeek(oldestMonday), lastWeek = isoWeek(newestMonday);
+  return firstWeek === lastWeek ? `CW ${firstWeek}` : `CW ${firstWeek}–${lastWeek}`;
+}
 const dLong = (s: string) => `${MONTHS[+s.slice(5, 7) - 1]} ${+s.slice(8)}`;
 const dShortMon = (s: string) => `${MON[+s.slice(5, 7) - 1]} ${+s.slice(8)}`;
 /** "November 16 – 22, 2026" */
@@ -25,7 +33,7 @@ export function weekRange(monday: string): string {
   return `${dLong(monday)} – ${monday.slice(5, 7) === end.slice(5, 7) ? +end.slice(8) : dLong(end)}, ${end.slice(0, 4)}`;
 }
 /** Mondays that have trips, newest first. */
-export const reportWeeks = (ds: Dataset) => [...new Set(ds.rows.map((t: Trip) => t.wk))].sort().reverse();
+export const reportWeeks = (ds: Dataset) => [...new Set(ds.rows.map((t: Trip) => t.weekStart))].sort().reverse();
 
 export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const change = (a: number, b: number) => (b ? `${a >= b ? '+' : '−'}${Math.abs(((a - b) / b) * 100).toFixed(1)}%` : '—');
@@ -41,11 +49,11 @@ function htmlTable(head: string[], rows: string[][]): string {
 
 export function buildManagementEmail(ds: Dataset, monday: string, rule: UnpaidRule, opt: MailOptions): Mail {
   const weeks = [addDays(monday, -14), addDays(monday, -7), monday];
-  const A: Agg[] = weeks.map(w => agg(ds.rows.filter((t: Trip) => t.wk === w), rule));
+  const A: Agg[] = weeks.map(w => agg(ds.rows.filter((t: Trip) => t.weekStart === w), rule));
   const [prev, cur] = [A[1], A[2]];
   const ytdRows = ds.rows.filter((t: Trip) => t.date <= addDays(monday, 6));
   const Y = agg(ytdRows, rule);
-  const activeWeeks = new Set(ytdRows.map((t: Trip) => t.wk)).size || 1;
+  const activeWeeks = new Set(ytdRows.map((t: Trip) => t.weekStart)).size || 1;
   const labels = weeks.map(w => `Week ${isoWeek(w)}`);
 
   const spend = cur.released < prev.released ? 'down' : cur.released > prev.released ? 'up' : 'flat';
@@ -57,8 +65,7 @@ export function buildManagementEmail(ds: Dataset, monday: string, rule: UnpaidRu
     `<p>Here is the CarGo Operational Performance Report for Week ${isoWeek(monday)} (${weekRange(monday)}). Summary: spending is ${spend} on last week (${peso(cur.released)} vs ${peso(prev.released)}), while attendance ${attendance} (${num(cur.att)} members vs ${num(prev.att)}).</p>`,
     `<p><b>Year-to-Date (Jan 1 – ${dLong(addDays(monday, 6))}):</b></p>`,
     `<ul><li><b>Total disbursed:</b> ${peso(Y.released)} across ${num(Y.trips)} trips (${num(Y.att)} members), average ${peso(per(Y.released, Y.att))} per member.</li>`,
-    `<li><b>Reimbursed to leaders:</b> ${peso(Y.reimbursed)} (${pct(Y.reimbursed, Y.released)} of disbursed).</li>`,
-    `<li><b>Not claimed (late or absent):</b> ${peso(Y.notClaimed)} (${pct(Y.notClaimed, Y.released)}): ${peso(Y.notClaimedLate)} from late trips and ${peso(Y.notClaimedShort)} from absences or partial releases.</li>`,
+    `<li><b>Not claimed (below the 50% entitlement):</b> ${peso(Y.notClaimed)} (${pct(Y.notClaimed, Y.reimbursed + Y.notClaimed)} of entitlement): ${peso(Y.notClaimedLate)} late (0%), ${peso(Y.notClaimedAbsent)} absent (0%) and ${peso(Y.notClaimedPartial)} partly released (30%).</li>`,
     `<li><b>Weekly average:</b> ~${peso(Y.released / activeWeeks)} over ${activeWeeks} weeks with trips.</li>`,
     `<li><b>Unpaid:</b> ${num(Y.unpaidN)} trips, ${peso(Y.unpaidAmt)} ${rule === 'short' ? 'below the subsidy amount' : 'with nothing released'}.</li></ul>`,
     `<p><b>Last 3 Weeks (${labels.join(' → ')}):</b></p>`,

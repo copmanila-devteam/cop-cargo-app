@@ -265,3 +265,234 @@ svg .bar{cursor:pointer} svg .bar rect.h{fill:transparent} svg .bar:hover rect.h
 @media (max-width:780px){.g6{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:440px){.g6{grid-template-columns:minmax(0,1fr)}}
 .kpi.flat{border-top-color:var(--line)}
+
+/* ---------- rule of thirds: three at a time, sideways scroll for the rest ---------- */
+.carousel{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 28px) / 3);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.carousel>*{scroll-snap-align:start;min-width:0}
+.carousel.more{padding-bottom:10px}
+@media (max-width:780px){.carousel{grid-auto-columns:calc((100% - 14px) / 2)}}
+@media (max-width:440px){.carousel{grid-auto-columns:88%}}
+.carousel.strip{grid-template-columns:none}
+.carousel.strip>div{padding:2px 4px}
+/* recommendations */
+.rec{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.rec h3{margin:0;font-size:15px;font-weight:600}
+.rec p{margin:0;color:var(--muted);font-size:12px}
+.rec .impact{color:var(--text,inherit);font-weight:600}
+.rec-foot{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;padding-top:6px}
+.rec .skip{background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+.btn.reload{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;padding:8px 16px}
+/* sidebar footer: who is signed in */
+.side .me{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.side .me b{font-size:13px;display:block}.side .me span{font-size:12px;color:var(--muted)}
+.side .me .btn{align-self:flex-start;padding:5px 10px;font-size:12px}
+
+/* stat entries: one card each */
+.card.stat{padding:14px 16px;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.card.stat span{display:block;font-size:11px;color:var(--muted)}
+.card.stat b{font-size:20px;font-weight:600}
+.card.stat em{font-style:normal;font-size:11px;color:var(--muted);margin-left:0}
+.card.stat .dd{margin-top:2px}
+.rec-more{display:flex;justify-content:flex-end;margin-top:12px}
+.rec-more .btn{background:var(--surface);color:var(--accent);border:1px solid var(--accent);font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer}
+.rec-more .btn:hover{background:var(--accent-soft)}
+.btn.reload{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;padding:8px 16px}
+
+/* carousel with arrows */
+.carousel-wrap{position:relative}
+.carousel{scrollbar-width:thin}
+.car-nav{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.car-nav button{width:30px;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--accent);font-size:18px;line-height:1;cursor:pointer}
+.car-nav button:hover{border-color:var(--accent)}
+.card.stat{text-align:left;font:inherit;color:inherit;cursor:pointer}
+.card.stat:hover{border-color:var(--accent)}
+/* last three weeks */
+.card.wk{display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.card.wk:hover{border-color:var(--accent)}
+.card.wk .l{display:flex;gap:8px;align-items:center;font-size:14px}
+.card.wk dl{margin:6px 0 0;display:grid;gap:8px}
+.card.wk dl>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card.wk dt{font-size:12px;color:var(--muted)}
+.card.wk dd{margin:0;display:flex;gap:8px;align-items:center}
+/* pending approvals at the front */
+.approvals-panel{display:grid;gap:12px;border-left:4px solid var(--line)}
+.approvals-panel.has{border-left-color:var(--warn,#c47f00)}
+.ap-main{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ap-main h2{margin:0}
+.ap-n{font-size:40px;font-weight:700;line-height:1}
+.ap-top{display:flex;gap:8px;flex-wrap:wrap}
+.ap-top button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 12px;font-size:12px;cursor:pointer}
+.ap-act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+/* ---------- spacing pass: one rhythm for every component ---------- */
+main{gap:20px}
+.sec{display:grid;gap:12px;align-content:start}
+.sec>.hd,.sec>.hd+*{margin:0}
+.sec>.hd{margin-bottom:0}
+.hd h2{margin:0}
+.hd .sub{margin:4px 0 0}
+.carousel{padding:0 0 2px}
+.carousel.more{padding-bottom:2px}
+.car-nav{margin-top:8px}
+.carousel-wrap+.car-nav{margin-top:8px}
+.grid{gap:16px}
+.carousel{gap:16px;grid-auto-columns:calc((100% - 32px) / 3)}
+.card{padding:18px 20px}
+.card.kpi,.card.stat,.card.wk{padding:16px 18px}
+.card.kpi .l{margin-bottom:6px}
+.card.kpi .n{margin-bottom:6px}
+.card.kpi .dd{margin-bottom:6px}
+.card.wk{gap:8px}
+.card.wk dl{margin-top:8px;gap:10px}
+.card .lg{margin:0 0 12px}
+.pager{padding:12px 20px}
+.card.flush .pager+.pager{padding-top:0}
+.card.rec{gap:10px;padding:18px 20px}
+.rec-more{margin-top:0}
+.note{margin:0}
+.approvals-panel{padding:18px 20px;gap:14px}
+.legend{margin-bottom:12px}
+.card.jump{padding:16px 20px}
+@media (max-width:780px){.carousel{grid-auto-columns:calc((100% - 16px) / 2)}}
+@media (max-width:440px){.carousel{grid-auto-columns:88%}}
+/* portal pages inside the dashboard */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.tabs button.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.portal-frame{width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid var(--line);border-radius:12px;background:#fff}
+
+/* sticky sidebar: stays in view while the page scrolls; the signed-in user is always the bottom-most item */
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto}
+.side .demo{margin-top:auto}
+.side .me{margin-top:0;position:sticky;bottom:0;background:var(--surface);padding:12px 6px 4px}
+.side .me b{font-size:14px}
+@media (max-width:780px){.side{position:static;height:auto;overflow:visible}.side .me{position:static}}
+
+/* disbursement breakdown for Accounting */
+.disb{display:grid;gap:14px}
+.disb .hd{margin:0}
+.disb-total{text-align:right}.disb-total span{display:block;font-size:11px;color:var(--muted)}.disb-total b{font-size:28px;font-weight:700}
+.disb-bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line)}
+.disb-bar i{display:block;height:100%}.disb-bar .r{background:var(--accent)}.disb-bar .l{background:#d9a441}.disb-bar .s{background:#e07a3f}
+.disb-rows{display:grid;gap:8px}
+.disb .row{display:grid;grid-template-columns:34px minmax(0,1fr) auto 64px;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);text-align:left;font:inherit;color:inherit}
+.disb .row b{display:block;font-size:14px}.disb .row em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.disb .row strong{font-size:18px}.disb .row .pc{text-align:right;color:var(--muted);font-size:12px}
+.disb .row .k{width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:12px}
+.disb .row.r strong{color:var(--accent)}
+.disb .row.n{border-color:#e9c98f}.disb .row.n strong{color:#b4691f}
+.disb .row.sub{margin-left:28px;cursor:pointer}.disb .row.sub:hover{border-color:var(--accent)}
+.disb .row.sub.l .k{background:#fbefd5;color:#a06d12}.disb .row.sub.s .k{background:#fbe3d3;color:#b4541f}
+.disb-note{margin:0;font-size:12px}
+@media (max-width:780px){.disb .row{grid-template-columns:30px minmax(0,1fr) auto}.disb .row .pc{display:none}.disb .row.sub{margin-left:12px}}
+
+.disb button.row.n{cursor:pointer}.disb button.row.n:hover{border-color:var(--accent)}
+.note.recon{background:var(--accent-soft)}
+
+.disb-bar .p{background:#e9a97f}
+.disb .row.sub.p .k{background:#fbeee3;color:#a35a2a}
+
+/* role-feature views */
+.needs{display:grid;gap:8px;border-style:dashed}.needs h3{margin:0;font-size:14px}
+.needs ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.needs li{display:grid;gap:2px}.needs li span{font-size:12px;color:var(--muted)}
+.alert-list{display:grid;gap:10px}
+.card.alert{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;font:inherit;color:inherit;cursor:pointer;border-left:4px solid var(--line)}
+.card.alert span{grid-column:1;font-size:12px;color:var(--muted)}.card.alert i{grid-row:1/3;grid-column:2;font-style:normal;align-self:center;font-size:20px;color:var(--muted)}
+.card.alert.bad{border-left-color:#c0392b}.card.alert.warn{border-left-color:#d9a441}.card.alert.info{border-left-color:var(--accent)}
+.card.alert:hover{border-color:var(--accent)}
+.nav .badge{margin-left:8px;min-width:18px;padding:0 6px;border-radius:99px;background:#c0392b;color:#fff;font-size:11px;line-height:18px;display:inline-block;text-align:center}
+.card.stat.on{border-color:var(--accent);background:var(--accent-soft)}
+.search{padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;max-width:360px}
+.filters{display:flex;gap:8px}.filters select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+
+/* feedback inside the recommendation cards */
+.rec .skip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.rec-fb{display:flex;gap:8px;margin-top:8px}.rec-fb input{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.rec-fb-done{margin:6px 0 0;font-size:12px}
+
+/* accordion in the disbursement panel */
+.disb .row .chev{margin-left:6px;color:var(--muted)}
+.disb .sub-wrap{display:grid;gap:8px}
+.disb .sub-wrap .row.sub{width:calc(100% - 28px)}
+.disb-list{margin-left:28px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+@media (max-width:780px){.disb .sub-wrap .row.sub{width:calc(100% - 12px)}.disb-list{margin-left:12px}}
+
+/* ---------- header and button spacing: a button never sits on a caption ---------- */
+.hd{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px 16px}
+.hd>div:first-child{flex:1 1 280px;min-width:0}
+.hd>.btn,.hd>button,.hd>a,.hd>input,.hd>.disb-total{flex:0 0 auto;align-self:flex-start}
+a.btn{display:inline-block;text-decoration:none;text-align:center}
+.btn,.go.up,.pager button{line-height:1.25}
+.sub+.btn,.sub+button,.sub+a.btn,.sub+.go{margin-top:10px}
+.sec>.hd{margin-bottom:2px}
+.sec>input.search{margin:0}
+.hd .sub,.sub{line-height:1.45}
+.card .hd h2,.card .hd h3{margin:0}
+.approvals-panel{display:flex;justify-content:space-between;align-items:center;gap:14px 24px;flex-wrap:wrap}
+.ap-l{flex:1 1 300px;display:grid;gap:10px;min-width:0}
+.ap-r{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-left:auto}
+.ap-act{margin:0}
+.more{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.more>summary{cursor:pointer;padding:14px 20px;font-weight:600;list-style:none}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:"▸";float:right;color:var(--muted)}
+.more[open]>summary::after{content:"▾"}
+.more>div{display:grid;gap:20px;padding:0 0 20px}
+.more>div>.card,.more>div>section{margin:0 20px}
+.more>div>.grid{margin:0 20px}
+.hd-act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hd-act .search,.hd>.search{margin:0;min-width:200px}
+.disb-list{display:grid;gap:10px}
+.disb-open{padding:0 0 4px}
+.pager-size{min-width:0;padding:5px 8px;margin:0 10px}
+/* ---------- sidebar: icons and avatar, as in the mockup ---------- */
+.nav a{display:flex;align-items:center;gap:10px}
+.nav a svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.nav a .badge{margin-left:auto}
+.side .me .who{display:flex;gap:10px;align-items:center}
+.side .me .avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+/* the account block stays pinned below; only the page list scrolls when the window is short */
+.side{overflow:hidden}
+.side .nav{flex:1 1 auto;min-height:0;overflow-y:auto}
+.side .demo,.side .me,.side .logo{flex:none}
+.side .me{position:static;background:transparent;padding:12px 6px 4px}
+@media (max-height:960px){.side .demo{display:none}}
+@media (max-width:780px){.side{overflow:visible}.side .nav{overflow-y:visible}}
+.fresh.calm{align-items:center;padding:8px 14px;gap:10px}
+.fresh.calm .go{margin-left:auto}
+.grid.attention{align-items:stretch}
+.grid.attention>.card{height:100%}
+.disb-how{margin-top:4px}
+.disb-how>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--accent);list-style:none}
+.disb-how>summary::-webkit-details-marker{display:none}
+.disb-how>summary::before{content:"▸ "}
+.disb-how[open]>summary::before{content:"▾ "}
+.disb-how p{margin-top:8px}
+
+/* Column filters beside a table's search box, and the calendar-week badge next to the reporting period. */
+.tbl-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.tbl-filters .search{margin:0;min-width:200px}
+.tf{display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tf select,.tf input{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);max-width:200px;background:var(--surface)}
+.filters .pill.cw{align-self:flex-end;margin-bottom:8px;padding:5px 11px;font-size:12px;white-space:nowrap}
+
+/* Where a recommendation's button leads. */
+.rec-goes{margin:0;font-size:12px;color:var(--muted)}
+
+/* Phones: keep the header short so the report starts near the top of the screen. */
+@media (max-width:780px){
+  .side .logo{padding-top:10px;padding-bottom:6px}
+  .side .me{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px}
+  .side .me .who{min-width:0}
+  .side .me .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw}
+  .side .me .btn{padding:6px 12px;white-space:nowrap}
+  .fresh{flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 12px;font-size:12px}
+  .fresh>span:not(.pill){flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .fresh .fresh-ok{flex:none;padding:4px 6px}
+  .tbl-filters,.filters{gap:8px}
+  .tbl-filters .search,.tf select,.tf input{min-width:0;max-width:100%;width:100%}
+  .tf{flex:1 1 140px}
+  .pager{flex-wrap:wrap;gap:8px}
+  .hd{flex-wrap:wrap;gap:8px}
+  .card.rec .rec-foot{flex-wrap:wrap}
+}

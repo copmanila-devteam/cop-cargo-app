@@ -97,7 +97,7 @@
 
             async loadCashiers(week) {
                 try {
-                    const response = await fetch(`/reports/${week}`,{
+                    const response = await fetch(`/approval-history/${week}`,{
                         method: 'GET',
                         headers:{
                             'Content-Type':'application/json',

@@ -188,8 +188,12 @@ def _fmt(metric, v):
     return f"{v * 100:.0f}%" if metric.endswith("_rate") else f"{v:.0f}"
 
 
-def build_insights(records, today=None):
-    """Recommendation cards (plus model notes) from approved booking records."""
+def build_insights(records, today=None, history=None, subsidy_budget=None):
+    """Recommendation cards (plus model notes) from approved booking records.
+
+    `records` is the recent window the original models use. `history` is a longer run of the same records
+    (a year) for the demand, attendance, membership, allocation and data-quality models; it defaults to `records`.
+    """
     try:
         import numpy  # noqa: F401
         import sklearn  # noqa: F401
@@ -219,17 +223,31 @@ def build_insights(records, today=None):
             "title": f"{a['campus']}: unusual {METRIC_LABEL[a['metric']]} last week",
             "detail": f"{_fmt(a['metric'], a['value'])} against a usual {_fmt(a['metric'], a['usual'])} for this campus "
                       f"({abs(a['z']):.1f}× its normal swing). Check the week of {a['week']} before it repeats.",
-            "action": {"label": "Open that campus's records", "view": "records", "filter": {"campus": a["campus"]}},
+            "action": {"label": "See that week's records", "view": "records", "filter": {"campus": a["campus"]},
+                       "range": {"d0": a["week"], "d1": (date.fromisoformat(a["week"]) + timedelta(days=6)).isoformat()}},
         })
     fc = forecasts(table, ordered)
+    from .insights_models import extra_insights  # imported here because that module imports helpers from this one
+    extra_cards, extra_notes, demand = extra_insights(history if history is not None else records, today, last_full, subsidy_budget)
+    for f in fc:
+        better = demand.get(f["campus"])
+        if better:
+            f.update(better, slope=better["next_attendees"] - f["last"])
     for f in fc[:2]:
         trend = "rising" if f["slope"] > 1 else "falling" if f["slope"] < -1 else "steady"
         insights.append({
             "id": f"forecast-{f['campus']}", "kind": "forecast", "severity": "info",
             "title": f"{f['campus']}: plan for about {f['next_attendees']} attendees next week",
             "detail": f"Trend is {trend}; expected range {f['low']}–{f['high']} (last week {f['last']}). "
-                      f"At the recent average of {f['avg_group']:.1f} per group, that is roughly {f['next_groups']} bookings.",
-            "action": {"label": "See this campus's bookings", "view": "records", "filter": {"campus": f["campus"]}},
+                      f"At the recent average of {f['avg_group']:.1f} per group, that is roughly {f['next_groups']} bookings"
+                      + (f" ({', '.join(str(v['count']) + ' ' + v['type'] for v in f['vehicles'])})." if f.get("vehicles") else ".")
+                      + (f" Model: {f['model']}, typically off by {f['typical_error']}." if f.get("model") else ""),
+            "action": {"label": "See the last 3 weeks behind this", "view": "records", "filter": {"campus": f["campus"]},
+                       "range": {"d0": (last_full - timedelta(weeks=FORECAST_WEEKS - 1)).isoformat(), "d1": (last_full + timedelta(days=6)).isoformat()}},
+            # Structured numbers so each role's dashboard can word the forecast for its own job.
+            "data": {"campus": f["campus"], "expected": f["next_attendees"], "low": f["low"], "high": f["high"], "last": f["last"],
+                     "avg_group": round(f["avg_group"], 1), "bookings": f["next_groups"], "trend": trend,
+                     "model": f.get("model", "Linear trend"), "vehicles": f.get("vehicles", [])},
         })
     for f in fc:
         if f["avg_group"] and f["avg_group"] < 10 and f["next_groups"] >= 3:
@@ -255,6 +273,8 @@ def build_insights(records, today=None):
                           f"Confirm release amounts for this slot first (model score {risk['auc']:.2f}).",
                 "action": {"label": "Review unpaid subsidies", "view": "records", "filter": {"campus": s["campus"], "flag": "short"}},
             })
+    insights.extend(extra_cards)
+    notes.extend(extra_notes)
     order = {"high": 0, "medium": 1, "info": 2}
     insights.sort(key=lambda i: order[i["severity"]])
     if not insights:

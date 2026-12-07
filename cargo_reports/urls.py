@@ -23,7 +23,7 @@ import cashier
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('ops-reports/', include('ops_reports.urls')),  # CarGo Operations Reports
+    path('reports/', include('ops_reports.urls')),  # CarGo Operations Reports
     path('', include('cashier.urls')),
     # Password reset URLs
     path('password-reset/', auth_views.PasswordResetView.as_view(template_name='Authentication/password_reset.html'), name='password_reset'),

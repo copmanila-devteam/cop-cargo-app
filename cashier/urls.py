@@ -67,8 +67,8 @@ urlpatterns = [
     path('api/list/<int:id>', views.PastorApprovals.as_view(), name='cashier_api_list_specific_campus'),
     path('api/getcampuses/', views.getcampuses, name='get-campuses'),
 
-    path('reports/', ReportsView.as_view(), name='reports-trip'),
-    path('reports/<str:week>', ReportsView.as_view(), name='reports-trip'),
+    path('approval-history/', ReportsView.as_view(), name='reports-trip'),
+    path('approval-history/<str:week>', ReportsView.as_view(), name='reports-trip'),
 
     path('<int:cashier_id>/approve/', views.approve_cashier, name='approve_cashier'),
 

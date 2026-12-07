@@ -1,38 +1,54 @@
 """
 CarGo Operations Reports.
 
-GET /ops-reports/                 -> the React app (built into static/ops_reports/ + templates/ops_reports/index.html)
-GET /ops-reports/api/records/     -> cashier records as JSON for the app
+GET /reports/                 -> the React app (built into static/ops_reports/ + templates/ops_reports/index.html)
+GET /reports/api/records/     -> cashier records as JSON for the app
     ?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD   (default: Jan 1 of this year .. today, Asia/Manila)
 
 The records come from the SAME queryset as the Accountant dashboard's Export button
 (cashier.views.AccountingView.post): approved trips only, and users outside Campus Main
-see only their own campus. Keep the two in step so the report and the .xlsx never disagree.
+see only their own campus, except Accounting, Management and Admin, who see every campus. Keep the two in step so the report and the .xlsx never disagree.
 """
 from datetime import date, timedelta
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.db.models import Count
 from django.middleware.csrf import get_token
 from django.urls import reverse
-from django.http import HttpResponseBadRequest, JsonResponse
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from Account.auth import Usertype
 from Account.models import UserType
-from cashier.models import CargoDetails, Cashier, RemarksList
+from cashier.models import CargoDetails, Cashier, Matrix, RemarksList
 
 from .insights import build_insights
 
 # Roles allowed to open the reports. ACNT = Accountant, FI = Finance, PTR = Pastor,
 # ADMIN = Admin, MGMT = Management. Leaders (LE) are sent back to their own landing page.
-INSIGHT_WEEKS = 3  # history the recommendation models learn from (WoW: 3 weeks)
+INSIGHT_WEEKS = 3  # recent window the original recommendation models use (WoW: 3 weeks)
+MODEL_HISTORY_WEEKS = 52  # a year of history for the demand, attendance, membership, allocation and data-quality models
+INSIGHT_CACHE_SECONDS = 300
+# Insight kinds that reveal subsidy amounts: never sent to Pastors.
+AMOUNT_INSIGHT_KINDS = {"risk", "allocation", "quality"}
 ALLOWED_TYPES = {"ACNT", "FI", "PTR", "ADMIN", "MGMT"}
 
-# Roles that always see every campus (others see all campuses only when assigned to Campus Main).
-ALL_CAMPUS_TYPES = {"ADMIN", "MGMT"}
+# Page ids of the React app (frontend/src/lib/types.ts VIEWS, minus the overview, which is /reports/ itself).
+# A test keeps the two lists equal.
+REPORT_VIEWS = {
+    "approvals", "campuses", "payouts", "leaders", "vehicles", "records", "settings", "definitions", "releases", "email",
+    "alerts", "reconcile", "roster", "liveboard", "issues", "fares", "audit", "health", "backups", "approval-pages",
+}
+
+# Pastor and Cashier (Finance) always see only their designated campus, even when it is Campus Main.
+CAMPUS_LOCKED_TYPES = {"PTR", "FI"}
+
+# Roles that always see every campus and may filter by any of them (others see all campuses only when assigned to Campus Main).
+ALL_CAMPUS_TYPES = {"ADMIN", "MGMT", "ACNT"}
 
 
 # Roles allowed to open Settings & permissions (account list = personal data).
@@ -69,10 +85,12 @@ def cashier_queryset(user, start, end):
 
 
 def _restrict_campus(qs, user):
-    """Users outside Campus Main (and not Admin/Management) only see their own campus."""
+    """Pastor and Cashier only see their designated campus. Other users outside Campus Main
+    (and not Admin/Management/Accounting) only see their own campus too."""
     campus = getattr(user, "campus", None)
-    if (not user.is_superuser and getattr(user, "type", None) not in ALL_CAMPUS_TYPES
-            and campus is not None and campus.name != "Campus Main"):
+    if user.is_superuser or getattr(user, "type", None) in ALL_CAMPUS_TYPES or campus is None:
+        return qs
+    if getattr(user, "type", None) in CAMPUS_LOCKED_TYPES or campus.name != "Campus Main":
         qs = qs.filter(campus=campus)
     return qs
 
@@ -183,8 +201,17 @@ def insights_api(request):
     if not _allowed(request.user):
         return JsonResponse({"error": "Not allowed"}, status=403)
     today = timezone.localdate()
-    records = collect_records(request, today - timedelta(weeks=INSIGHT_WEEKS), today)
-    return JsonResponse(build_insights(records, today))
+    cache_key = f"ops-insights:{request.user.pk}:{today.isoformat()}"
+    result = cache.get(cache_key)
+    if result is None:
+        history = collect_records(request, today - timedelta(weeks=MODEL_HISTORY_WEEKS), today)
+        recent_since = (today - timedelta(weeks=INSIGHT_WEEKS)).isoformat()
+        recent = [record for record in history if record["arrived_at"][:10] >= recent_since]
+        result = build_insights(recent, today, history=history, subsidy_budget=getattr(settings, "OPS_REPORTS_SUBSIDY_BUDGET", None))
+        cache.set(cache_key, result, INSIGHT_CACHE_SECONDS)
+    if _hides_amounts(request.user):
+        result = {**result, "insights": [i for i in result["insights"] if i["kind"] not in AMOUNT_INSIGHT_KINDS]}
+    return JsonResponse(result)
 
 
 @login_required(login_url="login-cargo")
@@ -202,13 +229,23 @@ def records_api(request):
         return HttpResponseBadRequest("start_date is after end_date")
 
     records = collect_records(request, start, end)
+    if _hides_amounts(request.user):
+        for r in records:
+            r["subsidy_amount"] = 0
+            r["amount_released"] = 0
     return JsonResponse({"exported_at": today.isoformat(), "records": records, "approvals": approvals_queue(request.user, start, end), "viewer": {**_viewer(request.user), "csrf": get_token(request), "logout_url": reverse("logout-cargo")}})
+
+
+def _hides_amounts(user):
+    """Pastors do not see subsidy amounts; the API withholds them, not just the screens."""
+    return not user.is_superuser and getattr(user, "type", None) == "PTR"
 
 
 def _viewer(user):
     """Who is looking, so the app can hide pages this role may not open."""
     return {
         "email": user.email,
+        "name": (user.get_full_name() or "").strip() or user.email,
         "type": getattr(user, "type", ""),
         "role": "Admin" if user.is_superuser else dict(UserType.usertype_choices).get(getattr(user, "type", ""), ""),
         "can_settings": _can_list_users(user),
@@ -217,9 +254,12 @@ def _viewer(user):
 
 @login_required(login_url="login-cargo")
 @require_GET
-def reports_app(request):
+def reports_app(request, view=None):
+    """Every page has its own address (/reports/ and /reports/<view>/); each loads the same bundle, which opens that page."""
     if not _allowed(request.user):
         return redirect(Usertype.get(getattr(request.user, "type", ""), "/"))
+    if view is not None and view not in REPORT_VIEWS:
+        raise Http404("No such report page")
     return render(request, "ops_reports/index.html")
 
 
@@ -254,6 +294,20 @@ def users_api(request):
             "admin_url": f"/admin/Account/usertype/{u.id}/change/" if me.is_staff else None,
         })
     return JsonResponse({"can_list": True, "me": me.email, "access": access, "users": users})
+
+
+@login_required(login_url="login-cargo")
+@require_GET
+def fares_api(request):
+    """Read-only fare matrix for the Fare matrix page. Prices are changed in Django admin."""
+    if not _can_list_users(request.user):
+        return JsonResponse({"error": "Not allowed"}, status=403)
+    fares = [
+        {"city": m.city.name if m.city else "", "campus": m.campus.name if m.campus else "",
+         "vehicle": str(m.vehicle) if m.vehicle else "", "price": float(m.peso_price)}
+        for m in Matrix.objects.select_related("city", "campus", "vehicle").order_by("campus__name", "city__name")
+    ]
+    return JsonResponse({"fares": fares})
 
 
 # ──────────────────────────────────────────────────────────────

@@ -14,7 +14,7 @@ FIELDS = {
     "vehicle_type", "members", "subsidy_amount", "amount_released", "remarks",
     "images", "passengers", "plate_num", "subsidy_type", "role_remarks",
 }
-URL = "/ops-reports/api/records/"
+URL = "/reports/api/records/"
 
 
 class OpsReportsApiTests(TestCase):
@@ -61,14 +61,14 @@ class OpsReportsUsersApiTests(TestCase):
     def test_admin_sees_users(self):
         self.client.force_login(self.make_user("admin@example.org", "ADMIN"))
         self.make_user("leader@example.org", "LE")
-        body = self.client.get("/ops-reports/api/users/").json()
+        body = self.client.get("/reports/api/users/").json()
         self.assertTrue(body["can_list"])
         self.assertEqual({u["email"] for u in body["users"]}, {"admin@example.org", "leader@example.org"})
         self.assertFalse(next(u for u in body["users"] if u["type"] == "LE")["reports_access"])
 
     def test_accountant_cannot_open_settings(self):
         self.client.force_login(self.make_user("acnt@example.org", "ACNT"))
-        self.assertEqual(self.client.get("/ops-reports/api/users/").status_code, 403)
+        self.assertEqual(self.client.get("/reports/api/users/").status_code, 403)
         viewer = self.client.get(URL).json()["viewer"]
         self.assertFalse(viewer["can_settings"])
 
@@ -77,11 +77,11 @@ class OpsReportsUsersApiTests(TestCase):
         res = self.client.get(URL)
         self.assertEqual(res.status_code, 200)
         self.assertFalse(res.json()["viewer"]["can_settings"])
-        self.assertEqual(self.client.get("/ops-reports/api/users/").status_code, 403)
+        self.assertEqual(self.client.get("/reports/api/users/").status_code, 403)
 
     def test_leader_forbidden(self):
         self.client.force_login(self.make_user("le2@example.org", "LE"))
-        self.assertEqual(self.client.get("/ops-reports/api/users/").status_code, 403)
+        self.assertEqual(self.client.get("/reports/api/users/").status_code, 403)
 
 
 class ToRecordTests(SimpleTestCase):
@@ -167,6 +167,24 @@ class ApprovalsQueueTests(TestCase):
         body = self.client.get(URL + "?start_date=2026-11-01&end_date=2026-11-30").json()
         self.assertEqual([a["campus"] for a in body["approvals"]], ["South"])
 
+    def test_pastor_and_cashier_at_main_only_see_main(self):
+        le = self.user("le3@example.org", "LE", self.main)
+        self.booking(le, self.main)    # pending at Main
+        self.booking(le, self.south)   # pending at South
+        for i, type_ in enumerate(("PTR", "FI")):
+            self.client.force_login(self.user(f"locked{i}@example.org", type_, self.main))
+            body = self.client.get(URL + "?start_date=2026-11-01&end_date=2026-11-30").json()
+            self.assertEqual([a["campus"] for a in body["approvals"]], ["Main"], type_)
+
+    def test_accounting_sees_every_campus_wherever_assigned(self):
+        le = self.user("le4@example.org", "LE", self.main)
+        self.booking(le, self.main)
+        self.booking(le, self.south)
+        for email, campus in (("acnt@example.org", self.main), ("acnt-south@example.org", self.south)):
+            self.client.force_login(self.user(email, "ACNT", campus))
+            body = self.client.get(URL + "?start_date=2026-11-01&end_date=2026-11-30").json()
+            self.assertEqual(sorted(a["campus"] for a in body["approvals"]), ["Main", "South"], email)
+
 
 try:
     import sklearn  # noqa: F401
@@ -210,12 +228,15 @@ class InsightsTests(SimpleTestCase):
         titles = " ".join(i["title"] for i in out["insights"])
         self.assertIn("South", titles)
         self.assertEqual(out["insights"][0]["kind"], "anomaly")
+        base = {"id", "kind", "severity", "title", "detail", "action"}
         for i in out["insights"]:
-            self.assertEqual(set(i), {"id", "kind", "severity", "title", "detail", "action"})
+            # Forecasts also carry structured numbers (`data`) so each role can word them for its own job.
+            self.assertEqual(set(i), base | ({"data"} if i["kind"] == "forecast" else set()))
 
     @skipUnless(HAS_SKLEARN, "scikit-learn not installed")
     def test_thin_history_makes_no_claims(self):
-        recs, today = self.history(weeks=3)
+        from .insights import MIN_WEEKS
+        recs, today = self.history(weeks=MIN_WEEKS - 1)  # one week short of what a campus needs
         out = build_insights(recs, today)
         self.assertEqual([i for i in out["insights"] if i["kind"] in ("anomaly", "forecast")], [])
 
@@ -230,3 +251,111 @@ class InsightsTests(SimpleTestCase):
         out = build_insights(recs, monday)
         f = [x for x in out["insights"] if x["kind"] == "forecast"]
         self.assertTrue(f and "rising" in f[0]["detail"])
+        # Structured numbers let each role word the forecast for its own job.
+        self.assertEqual(f[0]["data"]["trend"], "rising")
+        self.assertGreaterEqual(f[0]["data"]["expected"], f[0]["data"]["low"])
+
+
+class OpsReportsRoutesAndAmountsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from cashier.models import Campus
+        Campus.objects.get_or_create(id=1, defaults={"name": "Campus Main"})
+
+    def make_user(self, email, type_):
+        return get_user_model().objects.create_user(email=email, password="x", type=type_)
+
+    def test_each_page_has_its_own_route(self):
+        self.client.force_login(self.make_user("route@example.org", "ACNT"))
+        self.assertEqual(self.client.get("/reports/").status_code, 200)
+        self.assertEqual(self.client.get("/reports/approvals/").status_code, 200)
+        self.assertEqual(self.client.get("/reports/records/").status_code, 200)
+
+    def test_unknown_page_is_404(self):
+        self.client.force_login(self.make_user("route2@example.org", "ACNT"))
+        self.assertEqual(self.client.get("/reports/not-a-page/").status_code, 404)
+
+    def test_leader_cannot_open_a_page_route(self):
+        self.client.force_login(self.make_user("route3@example.org", "LE"))
+        self.assertEqual(self.client.get("/reports/records/").status_code, 302)
+
+    def test_route_list_matches_the_react_views(self):
+        import re
+        from pathlib import Path
+        from .views import REPORT_VIEWS
+        src = (Path(__file__).parent / "frontend" / "src" / "lib" / "types.ts").read_text(encoding="utf-8")
+        listed = re.search(r"export const VIEWS: View\[\] = \[(.*?)\];", src, re.S).group(1)
+        views = set(re.findall(r"'([a-z-]+)'", listed)) - {"overview"}
+        self.assertEqual(views, REPORT_VIEWS)
+
+    def test_pastor_gets_no_subsidy_amounts(self):
+        self.client.force_login(self.make_user("ptr@example.org", "PTR"))
+        body = self.client.get(URL + "?start_date=2026-01-01&end_date=2026-12-31").json()
+        for rec in body["records"]:
+            self.assertEqual(rec["subsidy_amount"], 0)
+            self.assertEqual(rec["amount_released"], 0)
+
+
+class ExtraInsightModelsTests(SimpleTestCase):
+    """Demand, attendance, membership, allocation and data-quality models, on synthetic records."""
+
+    def year_of_rides(self, weeks=40):
+        """Members 1-20 ride every week, 21-40 stop after week 25, 41-60 ride every other week."""
+        from datetime import timedelta
+        first_monday = date(2026, 11, 30) - timedelta(weeks=weeks)
+        records = []
+        for week in range(weeks):
+            day = first_monday + timedelta(weeks=week, days=6)
+            riders = [m for m in range(1, 61) if m <= 20 or (m <= 40 and week < 25) or (m > 40 and week % 2 == 0)]
+            for group_start in range(0, len(riders), 12):
+                group = riders[group_start:group_start + 12]
+                record = _rec(day, members=len(group))
+                record["passengers"] = [{"name": f"Member {m}", "cop_id": f"COP{m}"} for m in group]
+                record["vehicle_type"] = "Van"
+                record["leader_name"] = f"Leader {group_start}"
+                records.append(record)
+        return records
+
+    @skipUnless(HAS_SKLEARN, "scikit-learn not installed")
+    def test_year_of_history_adds_cards_without_names(self):
+        records = self.year_of_rides()
+        out = build_insights(records[-12:], date(2026, 11, 30), history=records)
+        kinds = {i["kind"] for i in out["insights"]}
+        self.assertTrue(kinds <= {"anomaly", "forecast", "rightsize", "risk", "noshow", "allocation", "membership", "quality"})
+        text = " ".join(i["title"] + i["detail"] for i in out["insights"])
+        self.assertNotIn("Member ", text)  # counts only, never a member's name
+        self.assertNotIn("Leader ", text)
+
+    @skipUnless(HAS_SKLEARN, "scikit-learn not installed")
+    def test_membership_finds_members_who_went_quiet(self):
+        from datetime import timedelta
+        from .insights_models import member_weeks, membership_outlook, _all_weeks
+        records = self.year_of_rides()
+        last_full = date(2026, 11, 23)
+        summary, _note = membership_outlook(member_weeks(records, last_full), _all_weeks(records, last_full))
+        self.assertTrue(summary)
+        self.assertGreaterEqual(summary[0]["lapsing"], 15)  # members 21-40 stopped riding months ago
+
+    def test_allocation_stays_inside_the_budget(self):
+        from datetime import timedelta
+        from .insights_models import subsidy_allocation
+        last_full = date(2026, 11, 23)
+        day = last_full + timedelta(days=6)
+        records = [_rec(day, campus=campus, members=members, subsidy=500, released=0)
+                   for campus, members in (("Main", 20), ("Main", 5), ("South", 12), ("South", 3), ("North", 9))]
+        result = subsidy_allocation(records, last_full, budget=1000)
+        self.assertFalse(result["covers_all"])
+        self.assertLessEqual(sum(c["amount"] for c in result["campuses"]), 1000 + 1e-6)
+        self.assertEqual({c["campus"] for c in result["campuses"]}, {"Main", "South", "North"})  # nobody is left out
+        self.assertTrue(subsidy_allocation(records, last_full, budget=5000)["covers_all"])
+
+    @skipUnless(HAS_SKLEARN, "scikit-learn not installed")
+    def test_quality_review_catches_duplicates_and_overpayment(self):
+        from .insights_models import quality_review
+        today = date(2026, 11, 30)
+        records = self.year_of_rides()
+        records.append(dict(records[-1]))  # the same booking twice
+        records.append({**records[-2], "subsidy_amount": 77, "leader_name": "Someone Else"})  # a subsidy amount no tier uses
+        problems, _outliers, _drift, _note = quality_review(records, today)
+        self.assertEqual(problems["duplicate_booking"], 1)
+        self.assertEqual(problems["unknown_tier"], 1)

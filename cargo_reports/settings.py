@@ -53,7 +53,7 @@ INSTALLED_APPS = [
 
     'Account',
 
-    'ops_reports',  # CarGo Operations Reports (/ops-reports/)
+    'ops_reports',  # CarGo Operations Reports (/reports/)
 
 ]
 
@@ -157,3 +157,6 @@ USE_I18N = True
 # USE_TZ must be True for Django to handle daylight savings/offsets properly
 
 USE_TZ = True
+
+# The Operations Intelligence dashboard embeds portal pages (approvals, cashier, accounting) from the same site.
+X_FRAME_OPTIONS = 'SAMEORIGIN'

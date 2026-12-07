@@ -1881,6 +1881,9 @@ class PastorApprovals(LoginRequiredMixin, View):
                     'leader'
                 ).prefetch_related('images', 'leader').all()
 
+            # A pastor only sees bookings of their own campus, whatever campus id the address asks for
+            all_cashiers = all_cashiers.filter(campus_id=request.user.campus_id)
+
             all_cashiers = filter_by_service_type(all_cashiers.select_related('service_schedule', 'event'), request)
 
             pending_cashiers = all_cashiers.filter(approved_by__isnull=True, rejected=False).order_by('-time_arrived')
@@ -2419,7 +2422,10 @@ def leaders_api_list(request):
 
     try:
 
-        pending_leaders = UserType.objects.filter(type='LE',is_active_leader=False,is_active=True)
+        # A pastor only sees the leader accounts of their own campus
+        campus_leaders = UserType.objects.filter(type='LE', campus_id=request.user.campus_id)
+
+        pending_leaders = campus_leaders.filter(is_active_leader=False,is_active=True)
 
 
         leaders_data = []
@@ -2442,7 +2448,7 @@ def leaders_api_list(request):
             })
 
 
-        counts = UserType.objects.filter(type='LE').aggregate(
+        counts = campus_leaders.aggregate(
 
         approved=Count('id', filter=Q(is_active_leader=True)),
 

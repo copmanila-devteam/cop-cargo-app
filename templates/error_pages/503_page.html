@@ -52,7 +52,8 @@
                 </svg>
             </div>
             <h2 class="fw-bold text-dark mb-2">Under Maintenance</h2>
-            <p class="text-muted mb-4">We're currently performing scheduled maintenance to improve your experience. Please check back in a few minutes.</p>
+            <p class="text-muted mb-4">{% if maintenance_message %}{{ maintenance_message|linebreaksbr }}{% else %}We're currently performing scheduled maintenance to improve your experience. Please check back in a few minutes.{% endif %}</p>
+            {% if maintenance_expected_back %}<p class="fw-semibold text-dark mb-4">Expected back: {{ maintenance_expected_back }}</p>{% endif %}
 
             <div class="d-grid gap-2 d-md-flex justify-content-md-center">
                 <button class="btn retry-btn btn-lg px-4" onclick="location.reload()">

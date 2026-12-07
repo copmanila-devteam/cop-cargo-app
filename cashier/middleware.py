@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from django.conf import settings
+from ops_reports.maintenance import current_maintenance_state
 
 
 class MaintenanceModeMiddleware:
@@ -30,9 +30,13 @@ class MaintenanceModeMiddleware:
         if request.path in ('/health/', '/ready/', '/healthz/'):
             return self.get_response(request)
 
-        # Check maintenance mode setting
-        if getattr(settings, 'MAINTENANCE_MODE', False):
-            return render(request, 'error_pages/503_page.html', status=503)
+        # Check maintenance mode (switched on the Django admin page, or by MAINTENANCE_MODE in settings.py)
+        maintenance_state = current_maintenance_state()
+        if maintenance_state['enabled']:
+            return render(request, 'error_pages/503_page.html', {
+                'maintenance_message': maintenance_state['message'],
+                'maintenance_expected_back': maintenance_state['expected_back'],
+            }, status=503)
 
         return self.get_response(request)
 

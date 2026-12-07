@@ -359,3 +359,83 @@ class ExtraInsightModelsTests(SimpleTestCase):
         problems, _outliers, _drift, _note = quality_review(records, today)
         self.assertEqual(problems["duplicate_booking"], 1)
         self.assertEqual(problems["unknown_tier"], 1)
+
+
+class MaintenanceModeAdminTests(TestCase):
+    """The switch lives on the Django admin page and must reach the middleware, for staff and non-staff alike."""
+    LEADER_PAGE = "/reports/"
+
+    @classmethod
+    def setUpTestData(cls):
+        from cashier.models import Campus
+        Campus.objects.get_or_create(id=1, defaults={"name": "Campus Main"})
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        user_model = get_user_model()
+        self.superuser = user_model.objects.create_superuser(email="root@example.org", password="x", type="ADMIN", campus_id=1)
+        self.accountant = user_model.objects.create_user(email="acnt3@example.org", password="x", type="ACNT", campus_id=1)
+
+    def turn_maintenance(self, enabled, message="", expected_back=""):
+        """Save the admin change form exactly as the browser would."""
+        from .models import MaintenanceSetting
+        MaintenanceSetting.objects.get_or_create(pk=MaintenanceSetting.SINGLE_ROW_ID)
+        self.client.force_login(self.superuser)
+        data = {"message": message, "expected_back": expected_back}
+        if enabled:
+            data["is_enabled"] = "on"
+        response = self.client.post(f"/admin/ops_reports/maintenancesetting/{MaintenanceSetting.SINGLE_ROW_ID}/change/", data)
+        self.assertEqual(response.status_code, 302, getattr(response, "context", None) and response.context["adminform"].form.errors)
+        self.client.logout()
+
+    def test_site_is_open_by_default(self):
+        self.client.force_login(self.accountant)
+        self.assertEqual(self.client.get(self.LEADER_PAGE).status_code, 200)
+
+    def test_admin_changelist_creates_the_single_row(self):
+        from .models import MaintenanceSetting
+        self.client.force_login(self.superuser)
+        self.assertEqual(self.client.get("/admin/ops_reports/maintenancesetting/").status_code, 200)
+        self.assertEqual(MaintenanceSetting.objects.count(), 1)
+        self.assertFalse(self.client.get("/admin/ops_reports/maintenancesetting/add/").status_code == 200)
+
+    def test_enabling_in_admin_blocks_non_staff_with_custom_message(self):
+        self.turn_maintenance(True, message="Upgrading the dashboard.", expected_back="around 4:30 PM")
+        self.client.force_login(self.accountant)
+        response = self.client.get(self.LEADER_PAGE)
+        self.assertEqual(response.status_code, 503)
+        self.assertContains(response, "Upgrading the dashboard.", status_code=503)
+        self.assertContains(response, "around 4:30 PM", status_code=503)
+
+    def test_staff_and_admin_site_still_work_during_maintenance(self):
+        self.turn_maintenance(True)
+        self.client.force_login(self.superuser)
+        self.assertEqual(self.client.get(self.LEADER_PAGE).status_code, 200)
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+
+    def test_disabling_in_admin_reopens_the_site_and_records_who_did_it(self):
+        from .models import MaintenanceSetting
+        self.turn_maintenance(True)
+        self.turn_maintenance(False)
+        self.client.force_login(self.accountant)
+        self.assertEqual(self.client.get(self.LEADER_PAGE).status_code, 200)
+        self.assertEqual(MaintenanceSetting.objects.get().updated_by, self.superuser)
+
+    def test_default_message_when_blank(self):
+        self.turn_maintenance(True)
+        self.client.force_login(self.accountant)
+        self.assertContains(self.client.get(self.LEADER_PAGE), "scheduled maintenance", status_code=503)
+
+    def test_settings_flag_still_forces_maintenance(self):
+        from django.test import override_settings
+        with override_settings(MAINTENANCE_MODE=True):
+            self.client.force_login(self.accountant)
+            self.assertEqual(self.client.get(self.LEADER_PAGE).status_code, 503)
+
+    def test_missing_table_does_not_take_the_site_down(self):
+        from unittest import mock
+        from .maintenance import current_maintenance_state
+        with mock.patch("ops_reports.models.MaintenanceSetting.objects") as manager:
+            manager.filter.side_effect = Exception("no such table")
+            self.assertFalse(current_maintenance_state()["enabled"])

@@ -139,3 +139,36 @@ class LoginAttempt(models.Model):
     class Meta:
         indexes = [models.Index(fields=["at"], name="opsrep_login_at")]
         ordering = ["-at"]
+
+
+class MaintenanceSetting(models.Model):
+    """The site-wide maintenance switch, edited on the Django admin page. There is only ever one row (id 1)."""
+    SINGLE_ROW_ID = 1
+
+    is_enabled = models.BooleanField(
+        default=False,
+        help_text="When ticked, everyone except staff and superusers sees the maintenance page.",
+    )
+    message = models.TextField(
+        blank=True,
+        help_text="Shown on the maintenance page. Leave blank to use the standard wording.",
+    )
+    expected_back = models.CharField(
+        max_length=100, blank=True,
+        help_text="Optional, for example 'around 4:30 PM'. Shown on the maintenance page.",
+    )
+    updated_by = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "maintenance mode"
+        verbose_name_plural = "maintenance mode"
+
+    def save(self, *args, **kwargs):
+        self.pk = self.SINGLE_ROW_ID
+        super().save(*args, **kwargs)
+        from .maintenance import forget_cached_state
+        forget_cached_state()
+
+    def __str__(self):
+        return "Maintenance mode: ON" if self.is_enabled else "Maintenance mode: OFF"

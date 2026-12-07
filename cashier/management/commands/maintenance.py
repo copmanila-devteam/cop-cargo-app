@@ -37,8 +37,8 @@ class Command(BaseCommand):
             settings.MAINTENANCE_MODE = True
             self.stdout.write(self.style.SUCCESS('Maintenance mode ENABLED'))
             self.stdout.write(self.style.WARNING(
-                'Note: This only affects the current process. '
-                'To make it persistent, set MAINTENANCE_MODE = True in settings.py'
+                'Note: This only affects this command\'s own process, not the running site. '
+                'To switch the live site, use Admin > Ops_Reports > Maintenance mode.'
             ))
             return
 
@@ -46,8 +46,8 @@ class Command(BaseCommand):
             settings.MAINTENANCE_MODE = False
             self.stdout.write(self.style.SUCCESS('Maintenance mode DISABLED'))
             self.stdout.write(self.style.WARNING(
-                'Note: This only affects the current process. '
-                'To make it persistent, set MAINTENANCE_MODE = False in settings.py'
+                'Note: This only affects this command\'s own process, not the running site. '
+                'To switch the live site, use Admin > Ops_Reports > Maintenance mode.'
             ))
             return
 

@@ -1,0 +1,141 @@
+"""
+Tables that back the dashboard features that cannot run on existing data (feedback, audit log, notifications,
+issues, fare history, backups, sign-in attempts).
+
+Production safety: every model is new, so the only migration is ops_reports/0001_initial and it only creates
+tables and indexes. Nothing in cashier or Account changes. User links use SET_NULL (or CASCADE for a user's own
+notifications) so removing a user never removes history. Nothing reads or writes these tables yet; see
+docs/DASHBOARD_FEATURES_MIGRATIONS.md for the rollout steps.
+"""
+from django.conf import settings
+from django.db import models
+
+USER = settings.AUTH_USER_MODEL
+
+
+class RecommendationFeedback(models.Model):
+    """Helpful / Not relevant on a recommendation card, with an optional note."""
+    KINDS = [("check", "Check"), ("forecast", "Forecast")]
+    VERDICTS = [("helpful", "Helpful"), ("not_relevant", "Not relevant")]
+
+    user = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    role = models.CharField(max_length=20, blank=True)
+    campus = models.CharField(max_length=100, blank=True)
+    rec_key = models.CharField(max_length=120)
+    rec_kind = models.CharField(max_length=10, choices=KINDS)
+    verdict = models.CharField(max_length=15, choices=VERDICTS)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["rec_key", "created_at"], name="opsrep_fb_key_created")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.rec_key}: {self.verdict}"
+
+
+class AuditLog(models.Model):
+    """Who changed what. Written after the main save, never inside the cashier transaction."""
+    actor = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    actor_email = models.CharField(max_length=254, blank=True)
+    action = models.CharField(max_length=60)
+    model = models.CharField(max_length=80)
+    object_id = models.CharField(max_length=64, blank=True)
+    old_value = models.JSONField(null=True, blank=True)
+    new_value = models.JSONField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["created_at"], name="opsrep_audit_created"),
+            models.Index(fields=["actor", "created_at"], name="opsrep_audit_actor"),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.created_at:%Y-%m-%d %H:%M} {self.actor_email} {self.action}"
+
+
+class Notification(models.Model):
+    """An alert delivered to one user, with read state."""
+    user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=40)
+    message = models.CharField(max_length=300)
+    link = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "read_at"], name="opsrep_notif_user_read")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.kind}: {self.message[:40]}"
+
+
+class Issue(models.Model):
+    """An issue or escalation for Ops Admin to resolve."""
+    STATUSES = [("open", "Open"), ("in_progress", "In progress"), ("resolved", "Resolved")]
+
+    campus = models.ForeignKey("cashier.Campus", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    raised_by = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    subject = models.CharField(max_length=200)
+    status = models.CharField(max_length=15, choices=STATUSES, default="open")
+    assigned_to = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["status", "created_at"], name="opsrep_issue_status")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.subject
+
+
+class IssueMessage(models.Model):
+    """One message in an issue's thread."""
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name="messages")
+    author = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+
+class MatrixHistory(models.Model):
+    """Old and new fare each time a Matrix price is changed."""
+    matrix = models.ForeignKey("cashier.Matrix", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    old_price = models.DecimalField(max_digits=10, decimal_places=2)
+    new_price = models.DecimalField(max_digits=10, decimal_places=2)
+    changed_by = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-changed_at"]
+        verbose_name_plural = "Matrix histories"
+
+
+class Backup(models.Model):
+    """One backup file, recorded by the backup script."""
+    file = models.CharField(max_length=255)
+    size = models.BigIntegerField(default=0)
+    taken_at = models.DateTimeField()
+    status = models.CharField(max_length=20, default="ok")
+
+    class Meta:
+        ordering = ["-taken_at"]
+
+
+class LoginAttempt(models.Model):
+    """A sign-in attempt, for the System health view. Skip this table if django-axes is adopted instead."""
+    email = models.CharField(max_length=254, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    success = models.BooleanField(default=False)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["at"], name="opsrep_login_at")]
+        ordering = ["-at"]

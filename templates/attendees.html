@@ -4,6 +4,7 @@
 {% block styles %}
 <link rel="stylesheet" href="{% static 'css/cargo_form.css' %}">
 <link rel="stylesheet" href="{% static 'css/mobile_data_views.css' %}">
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 {% endblock %}
 {% block main %}
      <!-- Hero Section -->
@@ -139,15 +140,13 @@
                     </div>
 
                     <div class="card p-4 mx-auto d-none d-md-block" style="max-width: 56rem;" data-attendees-target="tableContainer">
-                        <table class="table" data-attendees-target="table" >
+                        <table class="table w-100" data-attendees-target="table">
                             <thead>
                                 <tr>
                                     <th>COP ID</th>
                                     <th>First Name</th>
                                     <th>Middle Name</th>
                                     <th>Last Name</th>
-                                    <th>Mobile</th>
-                                    <th>Email</th>
                                     <th>Action</th>
                                 </tr>
                             </thead>

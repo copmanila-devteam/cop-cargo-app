@@ -110,8 +110,8 @@ class CashierEntryForm(forms.ModelForm):
     capacity=forms.IntegerField(
 	required=True,
 	label="Capacity",
-	initial=1,
-    min_value=0,
+	initial=0,
+	min_value=1,
 	widget=forms.NumberInput(attrs={'class':'form-control'})
     )
 
@@ -129,7 +129,6 @@ class CashierEntryForm(forms.ModelForm):
             'accept': 'image/*',
             'id': 'id_photos',
             'required':'required',
-            'data-action': 'change->trip-form#previewImages'
         })
     )
 

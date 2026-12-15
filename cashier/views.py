@@ -948,7 +948,7 @@ class CargoView(LoginRequiredMixin, TemplateView):
 
                             if is_exists:
 
-                                return JsonResponse({'status': 'error','message':'Duplicate Entry. You already submitted this entry'})
+                                return JsonResponse({'status': 'error','message':'Duplicate Entry. You already submitted this entry'}, status=400)
 
                             else:
 
@@ -968,7 +968,7 @@ class CargoView(LoginRequiredMixin, TemplateView):
                                 )
                             except MultipleObjectsReturned:
                                 error_msg = f"{passenger['first_name'].strip()} {passenger['last_name'].strip()} has a duplicate"
-                                return JsonResponse({'status':'error', 'message':error_msg})
+                                return JsonResponse({'status':'error', 'message':error_msg}, status=400)
 
 
                             cargo_details_to_create.append(

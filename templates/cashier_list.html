@@ -64,7 +64,7 @@
                 }
                 catch (error) {
                     console.error("Fetch error:", error);
-                    alert("Network error. Please check your connection.");
+                    showSupportError("Network error. Please check your connection.", error);
 
                 }
             }
@@ -494,7 +494,7 @@
                     const controller = document.querySelector('[data-controller="cashier"]');
                     window.Stimulus.getControllerForElementAndIdentifier(controller, "cashier").refresh();
                 } else {
-                    alert("Error: " + data.message);
+                    showSupportError("The action was not completed.", data.message);
                 }
             } catch (error) {
                 console.error("Failed to update amount:", error);
@@ -928,6 +928,7 @@
     </style>
 </head>
 <body>
+    {% include 'partials/support_error_banner.html' %}
     <!-- Remarks Modal -->
     {% include 'remarks_modal.html' %}
 

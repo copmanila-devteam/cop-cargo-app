@@ -428,7 +428,7 @@
                     const controller = document.querySelector('[data-controller="cashier"]');
                     window.Stimulus.getControllerForElementAndIdentifier(controller, "cashier").refresh();
                 } else {
-                    alert("Error: " + data.message);
+                    showSupportError("The action was not completed.", data.message);
                 }
             } catch (error) {
                 console.error("Failed to save remarks:", error);
@@ -456,7 +456,7 @@
                     const controller = document.querySelector('[data-controller="cashier"]');
                     window.Stimulus.getControllerForElementAndIdentifier(controller, "cashier").refresh();
                 } else {
-                    alert("Error: " + data.message);
+                    showSupportError("The action was not completed.", data.message);
                 }
             } catch (error) {
                 console.error("Failed to update amount:", error);
@@ -890,6 +890,7 @@
     </style>
 </head>
 <body>
+    {% include 'partials/support_error_banner.html' %}
     <!-- Remarks Modal -->
     <div id="remarksModal" class="modal">
         <div class="modal-content" style="max-width: 500px;">

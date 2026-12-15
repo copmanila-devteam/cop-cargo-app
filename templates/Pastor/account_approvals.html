@@ -135,11 +135,11 @@
                         this.renderTable(data.leaders);
                     } else {
                         console.error("API Error:", data);
-                        alert("Failed to load data. Please refresh the page.");
+                        showSupportError("Failed to load data. Please refresh the page.");
                     }
                 } catch (error) {
                     console.error("Fetch error:", error);
-                    alert("Network error. Please check your connection.");
+                    showSupportError("Network error. Please check your connection.", error);
                 }
             }
 
@@ -231,7 +231,7 @@
 
             if (!window.allCashierData) {
                 console.error("Data storage 'window.allCashierData' is empty.");
-                alert("Data is still loading, please try again in a second.");
+                showSupportError("Data is still loading, please try again in a second.");
                 return;
             }
 
@@ -239,7 +239,7 @@
 
             if (!d) {
                 console.error("Could not find record with ID:", targetId);
-                alert("Record not found. Please refresh the page.");
+                showSupportError("Record not found. Please refresh the page.");
                 return;
             }
 
@@ -367,11 +367,11 @@
 
                     // pendingApprovalId = null;
                 } else {
-                    alert("Approval failed. Please try again.");
+                    showSupportError("Approval failed. Please try again.");
                 }
             } catch (e) {
                 console.error(e);
-                alert("An error occurred. Please try again.");
+                showSupportError("An error occurred. Please try again.", e);
             }
         });
 
@@ -399,11 +399,11 @@
 
                     pendingRejectionId = null;
                 } else {
-                    alert("Rejection failed. Please try again.");
+                    showSupportError("Rejection failed. Please try again.");
                 }
             } catch (e) {
                 console.error(e);
-                alert("An error occurred. Please try again.");
+                showSupportError("An error occurred. Please try again.", e);
             }
         });
 
@@ -424,11 +424,11 @@
                     const instance = Stimulus.getControllerForElementAndIdentifier(ctrl, 'cashier-table');
                     instance.loadCashiers();
                 } else {
-                    alert("Approval failed. Please try again.");
+                    showSupportError("Approval failed. Please try again.");
                 }
             } catch (e) {
                 console.error(e);
-                alert("An error occurred. Please try again.");
+                showSupportError("An error occurred. Please try again.", e);
             }
         }
 
@@ -449,11 +449,11 @@
                     const instance = Stimulus.getControllerForElementAndIdentifier(ctrl, 'cashier-table');
                     instance.loadCashiers();
                 } else {
-                    alert("Rejection failed. Please try again.");
+                    showSupportError("Rejection failed. Please try again.");
                 }
             } catch (e) {
                 console.error(e);
-                alert("An error occurred. Please try again.");
+                showSupportError("An error occurred. Please try again.", e);
             }
         }
     </script>

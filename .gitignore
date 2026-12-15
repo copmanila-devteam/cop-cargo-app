@@ -247,3 +247,6 @@ media/report_briefs/
 /*.whl
 service_alerts_state.json
 /package-lock.json
+
+# graphify knowledge graph output
+graphify-out/

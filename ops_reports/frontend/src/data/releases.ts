@@ -23,6 +23,7 @@ export const RELEASES: Release[] = [
       'After Complete Entry, the trip form shows a Trip saved screen with the reference number and the trip details. It stays until you choose Book another trip.',
       'Complete Entry is always available. If something is missing, the page scrolls to the first gap and marks each missing field in red with a message.',
       'When a trip cannot be saved, a red banner shows the actual error and stays on screen. Copy details for IT support copies it for escalation.',
+      'Cashier, accountant and approval pages show errors in a banner that stays, with details to copy for IT support, instead of a pop-up.',
       'Weekly report email: To and Cc start empty and are typed for every send. Addresses are no longer remembered.',
     ],
   },

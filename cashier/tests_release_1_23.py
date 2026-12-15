@@ -2,7 +2,11 @@
 from datetime import date, datetime, time
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from pathlib import Path
+
+from django.conf import settings
+from django.template.loader import render_to_string
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -49,3 +53,24 @@ class TripFormFeedbackTests(TestCase):
         body = response.json()
         self.assertEqual(body["status"], "error")
         self.assertIn("campus", body["errors"])
+
+
+class SupportErrorBannerTests(SimpleTestCase):
+    """Classic pages show errors in the lasting banner instead of a browser alert()."""
+
+    def test_banner_carries_version_and_copy_button(self):
+        banner = render_to_string("partials/support_error_banner.html", {"app_version": "9.9.9", "it_request_form_url": "https://example.org/form"})
+        self.assertIn("window.showSupportError", banner)
+        self.assertIn("app_version: '9.9.9'", banner)
+        self.assertIn("Copy details for IT support", banner)
+
+    def test_every_page_that_reports_errors_includes_the_banner(self):
+        template_root = Path(settings.BASE_DIR) / "templates"
+        include_tag = "partials/support_error_banner.html"
+        for template_path in template_root.rglob("*.html"):
+            source = template_path.read_text(encoding="utf-8")
+            if "showSupportError(" not in source or template_path.name == "support_error_banner.html":
+                continue
+            has_banner = include_tag in source or ("extends 'Pastor/base.html'" in source and include_tag in (template_root / "Pastor/base.html").read_text(encoding="utf-8"))
+            self.assertTrue(has_banner, f"{template_path.name} calls showSupportError without the banner")
+            self.assertNotRegex(source, r"\balert\(", f"{template_path.name} still uses alert()")

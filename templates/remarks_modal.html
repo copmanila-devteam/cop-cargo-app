@@ -121,7 +121,7 @@
         connect() {
             this.cashierId = null
             this.roleRemarks = {}
-            this.canRemark = REMARK_ROLES.some(r => r.code === this.roleValue)
+            this.canRemark = REMARK_ROLES.some(role => role.code === this.roleValue)
             this.submitBtnTarget.classList.toggle('remarks-hidden', !this.canRemark)
         }
 
@@ -185,16 +185,16 @@
         }
 
         renderRoles(roleRemarks) {
-            this.rolesTarget.replaceChildren(...REMARK_ROLES.map(r => {
-                const remark = roleRemarks[r.code]
-                const editable = r.code === this.roleValue
+            this.rolesTarget.replaceChildren(...REMARK_ROLES.map(role => {
+                const remark = roleRemarks[role.code]
+                const editable = role.code === this.roleValue
 
                 const section = document.createElement('div')
                 section.className = 'remarks-section'
 
                 const title = document.createElement('h6')
                 title.className = 'remarks-role-title'
-                title.textContent = `${r.title}'s Remark`
+                title.textContent = `${role.title}'s Remark`
 
                 const meta = document.createElement('small')
                 meta.className = 'remarks-meta'
@@ -206,7 +206,7 @@
                 textarea.className = 'form-control'
                 textarea.rows = 3
                 textarea.maxLength = 300
-                textarea.dataset.role = r.code
+                textarea.dataset.role = role.code
                 textarea.readOnly = !editable
                 textarea.value = remark?.description ?? (editable ? '' : 'No remarks')
                 if (editable) textarea.placeholder = 'Write your remark (max 300 characters)'
@@ -219,7 +219,7 @@
         setLoading(loading) {
             this.loadingTarget.classList.toggle('remarks-hidden', !loading)
             this.submitBtnTarget.disabled = loading
-            this.rolesTarget.querySelectorAll('textarea').forEach(t => t.disabled = loading)
+            this.rolesTarget.querySelectorAll('textarea').forEach(textarea => textarea.disabled = loading)
         }
 
         setSaving(saving) {

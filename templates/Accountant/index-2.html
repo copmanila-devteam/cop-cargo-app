@@ -189,7 +189,7 @@
                 { code: 'FI', title: 'Cashier' },
                 { code: 'ACNT', title: 'Accountant' },
             ]
-            const canRemark = remarkRoles.some(r => r.code === currentUserRole)
+            const canRemark = remarkRoles.some(role => role.code === currentUserRole)
             const roleRemarks = ref({})
             const roleDrafts = ref({ PTR: '', FI: '', ACNT: '' })
 
@@ -207,7 +207,7 @@
             const campusOptions = [
                 { label: 'All', value: 'All' },
                 ...JSON.parse(document.getElementById('campuses-data').textContent)
-                    .map(c => ({ label: c.name, value: c.id }))
+                    .map(campus => ({ label: campus.name, value: campus.id }))
             ]
             const filteredRows = computed(() => selectedCampus.value === 'All'
                 ? rows.value
@@ -220,7 +220,7 @@
                 { label: 'Regular Services', value: 'regular' },
                 { label: 'Special Events (All)', value: 'special' },
                 ...JSON.parse(document.getElementById('service-events-data').textContent)
-                    .map(e => ({ label: e.name, value: `event:${e.id}` }))
+                    .map(event => ({ label: event.name, value: `event:${event.id}` }))
             ]
             const serviceTypeQuery = () => {
                 const value = selectedServiceType.value || ''
@@ -371,8 +371,8 @@
                 }
             }
 
-            function parseDate(r) {
-                return new Date(r.created_at).toISOString()
+            function parseDate(row) {
+                return new Date(row.created_at).toISOString()
             }
 
             function showError(message) {
@@ -389,10 +389,10 @@
             const amountReleased = computed(() => Number(selectedRow.value?.amount_released ?? 0))
 
             const status = computed(() => {
-                const d = selectedRow.value || {}
-                if (d.rejected) {
+                const details = selectedRow.value || {}
+                if (details.rejected) {
                     return { color: '#e53e3e', bg: '#fff5f5', text: 'REJECTED' }
-                } else if (d.is_late) {
+                } else if (details.is_late) {
                     return { color: '#718096', bg: '#f7fafc', text: 'LATE' }
                 } else if (amountReleased.value > 0) {
                     return { color: '#38a169', bg: '#f0fff4', text: 'APPROVED' }
@@ -401,11 +401,11 @@
             })
 
             const formattedSchedule = computed(() => {
-                const d = selectedRow.value || {}
-                const schedule = d.service_schedule
+                const details = selectedRow.value || {}
+                const schedule = details.service_schedule
                 if (!schedule) return ''
 
-                const campusName = d.campus ? d.campus.name : 'N/A'
+                const campusName = details.campus ? details.campus.name : 'N/A'
                 const scheduleDay = schedule.day || ''
 
                 let timeStr = schedule.time
@@ -418,7 +418,7 @@
                 }
 
                 const base = `${campusName} | ${scheduleDay} ${timeStr ?? ''}`.trim()
-                return d.event
+                return details.event
             })
 
             const statusColor = computed(() => status.value.color)

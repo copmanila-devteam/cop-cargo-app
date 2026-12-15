@@ -717,14 +717,14 @@
                 this.selectedFiles.forEach((file, index) => {
                     const reader = new FileReader();
 
-                    reader.onload = (e) => {
+                    reader.onload = (loadEvent) => {
                         const listItem = document.createElement('div');
                         listItem.className = 'photo-list-item';
                         listItem.dataset.fileIndex = index;
 
                         listItem.innerHTML = `
                             <div class="d-flex align-items-center gap-3">
-                                <img src="${e.target.result}" class="photo-preview-sm shadow-sm">
+                                <img src="${loadEvent.target.result}" class="photo-preview-sm shadow-sm">
                                 <div>
                                     <div class="file-name">${file.name}</div>
                                     <div class="text-muted" style="font-size: 10px; font-weight: 700;">
@@ -771,7 +771,7 @@
 
                 if (cityId && campusId && vehicleId) {
                     const matrixEntry = this.matrixPrices.find(
-                        m => m.city_id == cityId && m.campus_id == campusId && m.vehicle_id == vehicleId
+                        price => price.city_id == cityId && price.campus_id == campusId && price.vehicle_id == vehicleId
                     );
                     price = matrixEntry ? matrixEntry.peso_price : 0;
                 }
@@ -830,8 +830,8 @@ Stimulus.register("passengers", class extends Controller {
         if (this.hasInitialValue && this.initialValue !== '[]') {
             try {
                 const data = JSON.parse(this.initialValue);
-                data.forEach(p => this.renderPassengerCard(p.first_name, p.middle_name, p.last_name, p.cop_id));
-            } catch (e) { console.error("Initial error:", e); }
+                data.forEach(passenger => this.renderPassengerCard(passenger.first_name, passenger.middle_name, passenger.last_name, passenger.cop_id));
+            } catch (error) { console.error("Initial error:", error); }
         }
     }
 
@@ -1049,7 +1049,7 @@ Stimulus.register("passenger-form", class extends Controller {
         let skippedCount = 0;
 
         this.selectedAttendees.forEach(attendeeId => {
-            const attendee = this.attendeesData.find(a => a.id == attendeeId);
+            const attendee = this.attendeesData.find(person => person.id == attendeeId);
             if (attendee) {
                 const success = passengersCtrl.renderPassengerCard(
                     attendee.first_name,
@@ -1241,7 +1241,7 @@ Stimulus.register("passenger-form", class extends Controller {
                 );
 
                 this.selectedAttendees.forEach(attendeeId => {
-                    const attendee = this.attendeesData.find(a => a.id == attendeeId);
+                    const attendee = this.attendeesData.find(person => person.id == attendeeId);
                     if (attendee) {
                         passengersCtrl.renderPassengerCard(
                             attendee.first_name,

@@ -149,18 +149,18 @@
                 document.getElementById('loadingSpinner').style.display = 'none';
                 document.getElementById('cashierTable').style.display = 'table';
 
-                this.tbodyTarget.innerHTML = leaders.map(c => `
+                this.tbodyTarget.innerHTML = leaders.map(leader => `
                     <tr>
-                        <td>${c.go_group_id}</td>
-                        <td><strong>${c.first_name}</strong></td>
-                        <td>${c.last_name}</td>
-                        <td>${c.email}</td>
+                        <td>${leader.go_group_id}</td>
+                        <td><strong>${leader.first_name}</strong></td>
+                        <td>${leader.last_name}</td>
+                        <td>${leader.email}</td>
                         <td>
                             <div class="action-buttons">
-                                <button class="btn-approve" onclick="showApprovalConfirmation(${c.id})">
+                                <button class="btn-approve" onclick="showApprovalConfirmation(${leader.id})">
                                     <i class="bi bi-check-lg"></i> Approve
                                 </button>
-                                <button class="btn-reject" onclick="showRejectionConfirmation(${c.id})">
+                                <button class="btn-reject" onclick="showRejectionConfirmation(${leader.id})">
                                     <i class="bi bi-x-lg"></i> Reject
                                 </button>
                             </div>
@@ -235,9 +235,9 @@
                 return;
             }
 
-            const d = window.allCashierData.find(item => Number(item.id) === targetId);
+            const details = window.allCashierData.find(item => Number(item.id) === targetId);
 
-            if (!d) {
+            if (!details) {
                 console.error("Could not find record with ID:", targetId);
                 showSupportError("Record not found. Please refresh the page.");
                 return;
@@ -249,14 +249,14 @@
 
             // Generate image gallery HTML
             let imageGalleryHTML = '';
-            if (d.images && d.images.length > 0) {
+            if (details.images && details.images.length > 0) {
                 imageGalleryHTML = `
                     <div class="image-gallery">
-                        ${d.images.map((imgUrl, index) => `
+                        ${details.images.map((imgUrl, index) => `
                             <div class="image-gallery-item">
                                 <a href="${imgUrl}" target="_blank">
                                     <img src="${imgUrl}" alt="Voucher ${index + 1}">
-                                    <span class="image-counter">${index + 1}/${d.images.length}</span>
+                                    <span class="image-counter">${index + 1}/${details.images.length}</span>
                                 </a>
                             </div>
                         `).join('')}
@@ -271,10 +271,10 @@
 
             // Generate users list HTML
             let usersListHTML = '';
-            if (d.users && d.users.length > 0) {
+            if (details.users && details.users.length > 0) {
                 usersListHTML = `
                     <div class="users-list">
-                        ${d.users.map((user, index) => `
+                        ${details.users.map((user, index) => `
                             <div class="user-item">
                                 <span class="user-number">COP ID: ${user.cop_id}</span>
                                 <span><strong>${user.full_name}</strong></span>
@@ -291,27 +291,27 @@
                     <div class="col-md-7">
                         <h6 class="text-primary border-bottom pb-2 mb-3">Entry Information</h6>
                         <table class="table table-sm table-borderless">
-                            <tr><td class="text-muted" style="width: 40%">Leader:</td><td><strong>${d.leader_first_name} ${d.leader_last_name}</strong></td></tr>
-                            <tr><td class="text-muted">Origin:</td><td>${d.start_location || 'N/A'}</td></tr>
-                            <tr><td class="text-muted">Destination:</td><td>${d.campus || 'N/A'}</td></tr>
-                            <tr><td class="text-muted">Date:</td><td>${formatDate(d.date) || 'N/A'}</td></tr>
-                            <tr><td class="text-muted">Service Schedule:</td><td>${d.service_schedule || 'N/A'}</td></tr>
-                            <tr><td class="text-muted">Vehicle:</td><td>${d.vehicle || 'N/A'}</td></tr>
-                            <tr><td class="text-muted">Plate Number:</td><td>${d.plate_num || 'N/A'}</td></tr>
-                            <tr><td class="text-muted">Subsidy Type:</td><td>${d.subsidy_type || 'N/A'}</td></tr>
-                            <tr><td class="text-muted">Time Arrived:</td><td>${formatDateTime(d.time_arrived) || 'N/A'}</td></tr>
-                            <tr><td class="text-muted">Remarks:</td><td>${d.remarks || ''}</td></tr>
+                            <tr><td class="text-muted" style="width: 40%">Leader:</td><td><strong>${details.leader_first_name} ${details.leader_last_name}</strong></td></tr>
+                            <tr><td class="text-muted">Origin:</td><td>${details.start_location || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Destination:</td><td>${details.campus || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Date:</td><td>${formatDate(details.date) || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Service Schedule:</td><td>${details.service_schedule || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Vehicle:</td><td>${details.vehicle || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Plate Number:</td><td>${details.plate_num || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Subsidy Type:</td><td>${details.subsidy_type || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Time Arrived:</td><td>${formatDateTime(details.time_arrived) || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Remarks:</td><td>${details.remarks || ''}</td></tr>
                            
                         </table>
 
                         <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
-                            Attendees ${d.users && d.users.length > 0 ? `<span class="badge bg-primary">${d.users.length}</span>` : ''}
+                            Attendees ${details.users && details.users.length > 0 ? `<span class="badge bg-primary">${details.users.length}</span>` : ''}
                         </h6>
                         ${usersListHTML}
                     </div>
                     <div class="col-md-5 border-start">
                         <h6 class="text-primary border-bottom pb-2 mb-3">
-                            Photos ${d.images && d.images.length > 0 ? `<span class="badge bg-primary">${d.images.length}</span>` : ''}
+                            Photos ${details.images && details.images.length > 0 ? `<span class="badge bg-primary">${details.images.length}</span>` : ''}
                         </h6>
                         ${imageGalleryHTML}
                     </div>
@@ -320,10 +320,10 @@
                     <button class="btn btn-secondary" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle me-1"></i>Close
                     </button>
-                    <button class="btn btn-danger" onclick="rejectDirectly(${d.id})">
+                    <button class="btn btn-danger" onclick="rejectDirectly(${details.id})">
                         <i class="bi bi-x-lg me-1"></i> Reject
                     </button>
-                    <button class="btn btn-success" onclick="approveDirectly(${d.id})">
+                    <button class="btn btn-success" onclick="approveDirectly(${details.id})">
                         <i class="bi bi-check-lg me-1"></i> Approve Now
                     </button>
                 </div>`;
@@ -369,9 +369,9 @@
                 } else {
                     showSupportError("Approval failed. Please try again.");
                 }
-            } catch (e) {
-                console.error(e);
-                showSupportError("An error occurred. Please try again.", e);
+            } catch (error) {
+                console.error(error);
+                showSupportError("An error occurred. Please try again.", error);
             }
         });
 
@@ -401,9 +401,9 @@
                 } else {
                     showSupportError("Rejection failed. Please try again.");
                 }
-            } catch (e) {
-                console.error(e);
-                showSupportError("An error occurred. Please try again.", e);
+            } catch (error) {
+                console.error(error);
+                showSupportError("An error occurred. Please try again.", error);
             }
         });
 
@@ -426,9 +426,9 @@
                 } else {
                     showSupportError("Approval failed. Please try again.");
                 }
-            } catch (e) {
-                console.error(e);
-                showSupportError("An error occurred. Please try again.", e);
+            } catch (error) {
+                console.error(error);
+                showSupportError("An error occurred. Please try again.", error);
             }
         }
 
@@ -451,9 +451,9 @@
                 } else {
                     showSupportError("Rejection failed. Please try again.");
                 }
-            } catch (e) {
-                console.error(e);
-                showSupportError("An error occurred. Please try again.", e);
+            } catch (error) {
+                console.error(error);
+                showSupportError("An error occurred. Please try again.", error);
             }
         }
     </script>

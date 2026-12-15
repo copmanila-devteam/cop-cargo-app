@@ -29,8 +29,8 @@
                **/
                 this.getCampuses();
                 
-                this.tableTarget.addEventListener('click', (e) => {
-                    const btn = e.target.closest('.view-detail-btn');
+                this.tableTarget.addEventListener('click', (event) => {
+                    const btn = event.target.closest('.view-detail-btn');
                     if (btn) {
                         const id = btn.dataset.id;
                         this.showDetails(id);
@@ -562,8 +562,8 @@
         };
 
         // Allow Enter key to submit voucher
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && document.getElementById('voucherModal').classList.contains('show')) {
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && document.getElementById('voucherModal').classList.contains('show')) {
                 window.verifyVoucher();
             }
         });

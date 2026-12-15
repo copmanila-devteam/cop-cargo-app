@@ -56,6 +56,22 @@ class TripFormFeedbackTests(TestCase):
         self.assertEqual((rows[approved.pk]["status"], rows[approved.pk]["pastor_approver"], rows[approved.pk]["voucher_code"]), ("approved", "Paul Reyes", ""))
         self.assertEqual((rows[released.pk]["status"], rows[released.pk]["cashier_released"], rows[released.pk]["voucher_code"]), ("released", True, "ABC1234"))
 
+    def test_confirmation_opens_for_own_trip_only(self):
+        arrived = timezone.make_aware(datetime(2026, 12, 13, 9, 50))
+        own_trip = Cashier.objects.create(leader=self.leader, campus=self.campus, date=date(2026, 12, 13), time_arrived=arrived, plate_num="ABC1234")
+        other_leader = get_user_model().objects.create_user(email="other@example.org", password="correct-horse", type="LE", campus=self.campus)
+        other_trip = Cashier.objects.create(leader=other_leader, campus=self.campus, date=date(2026, 12, 13), time_arrived=arrived)
+        self.client.force_login(self.leader)
+        page = self.client.get(reverse("trip-confirmation", args=[own_trip.pk]))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "TRIP CONFIRMATION")
+        self.assertContains(page, "ABC1234")
+        self.assertContains(page, "Waiting for Campus Pastor approval")
+        self.assertContains(page, "Present this confirmation to your Campus Pastor for approval")
+        self.assertEqual(self.client.get(reverse("trip-confirmation", args=[other_trip.pk])).status_code, 404)
+        history = self.client.get(reverse("booking-history"), HTTP_X_REQUESTED_WITH="XMLHttpRequest").json()
+        self.assertEqual(history["data_entries"][0]["confirmation_url"], reverse("trip-confirmation", args=[own_trip.pk]))
+
     def test_trip_page_has_saved_panel_error_banner_and_usable_button(self):
         self.client.force_login(self.leader)
         page = self.client.get(reverse("cashier_entry")).content.decode()

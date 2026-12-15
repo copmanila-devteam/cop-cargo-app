@@ -58,6 +58,7 @@ urlpatterns = [
 
     path('vouchers/', VoucherView.as_view(), name='vouchers-list'),
     path('history/', BookingHistoryView.as_view(), name='booking-history'),
+    path('history/<int:trip_id>/', views.trip_confirmation, name='trip-confirmation'),
 
     path('trip/', views.CargoView.as_view(), name='cashier_entry'),
 

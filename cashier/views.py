@@ -352,6 +352,7 @@ def booking_history_row(booking, voucher_code):
     pastor_name = (booking.approved_by.get_full_name() or str(booking.approved_by)) if pastor_approved else ''
     return {
         'reference': booking.pk,
+        'confirmation_url': reverse('trip-confirmation', args=[booking.pk]),
         'origin': booking.start_location.name if booking.start_location else '',
         'destination': booking.campus.name if booking.campus else '',
         'service_schedule': str(booking.service_schedule) if booking.service_schedule else '',
@@ -367,6 +368,39 @@ def booking_history_row(booking, voucher_code):
         # The voucher is shown only once both the Campus Pastor and the cashier have approved the trip
         'voucher_code': voucher_code if released and voucher_code else '',
     }
+
+
+TRIP_STATUS_COLORS = {'pending': '#d97706', 'approved': '#2563eb', 'released': '#059669', 'rejected': '#dc2626'}
+
+
+@login_required(login_url='login-cargo')
+@require_GET
+def trip_confirmation(request, trip_id):
+    """The confirmation of one of the leader's own trips, opened from Trip History."""
+    booking = get_object_or_404(
+        Cashier.objects.select_related('start_location', 'campus', 'vehicle', 'service_schedule', 'approved_by', 'leader'),
+        pk=trip_id, leader=request.user)
+    voucher = Voucher.objects.filter(cashier=booking).first()
+    trip = booking_history_row(booking, voucher.voucher_code if voucher else None)
+    summary = saved_trip_summary(booking, CargoDetails.objects.filter(cashier=booking).count(), CashierImage.objects.filter(cashier=booking).count())
+    rows = [
+        ('Reference no.', summary['reference']),
+        ('Group leader', summary['leader']),
+        ('Origin', summary['origin']),
+        ('Campus', summary['campus']),
+        ('Service schedule', summary['schedule']),
+        ('Vehicle', summary['vehicle']),
+        ('Plate number', summary['plate_number']),
+        ('CarGO members', summary['member_count']),
+        ('Photos attached', summary['photo_count']),
+        ('Rental rate', f"P {summary['rental_rate']}"),
+        ('Remarks', summary['remarks']),
+        ('Campus Pastor', trip['pastor_approver'] or 'Pending'),
+        ('Cashier', 'Released' if trip['cashier_released'] else 'Pending'),
+        ('Voucher', trip['voucher_code'] or 'Not yet available'),
+    ]
+    return render(request, 'trip_confirmation.html', {
+        'trip': trip, 'summary': summary, 'rows': rows, 'status_color': TRIP_STATUS_COLORS[trip['status']]})
 
 
 class BookingHistoryView(LoginRequiredMixin, TemplateView):
@@ -796,13 +830,14 @@ def decline_claim(request, claim_id):
 def saved_trip_summary(cashier, member_count, photo_count):
     """Details shown on the "Trip saved" screen right after a booking is stored."""
     schedule = cashier.service_schedule
+    schedule_label = f"{schedule.get_days_display()} {schedule.time.strftime('%I:%M %p')}" if schedule else ''
     return {
         'reference': cashier.pk,
-        'saved_at': timezone.localtime(cashier.time_arrived).strftime('%b %d, %Y, %I:%M %p'),
+        'saved_at': timezone.localtime(cashier.time_arrived).strftime('%b %d, %Y, %I:%M %p') if cashier.time_arrived else '',
         'leader': cashier.leader.get_full_name() or str(cashier.leader),
         'origin': str(cashier.start_location or ''),
         'campus': str(cashier.campus or ''),
-        'schedule': f"{schedule.get_days_display()} {schedule.time.strftime('%I:%M %p')}",
+        'schedule': schedule_label,
         'vehicle': str(cashier.vehicle or ''),
         'plate_number': cashier.plate_num,
         'member_count': member_count,

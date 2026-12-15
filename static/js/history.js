@@ -60,8 +60,14 @@ class BookingHistory extends Controller{
                             searching: true,
                             info: true,
                             order: [],
+                            // The whole row opens the trip's confirmation
+                            createdRow: (row, booking) => {
+                                row.style.cursor = 'pointer';
+                                row.title = 'View trip confirmation';
+                                row.addEventListener('click', clickEvent => { if (!clickEvent.target.closest('a')) window.location.href = booking.confirmation_url; });
+                            },
                             columns: [
-                                { data: 'reference', render: plainText },
+                                { data: 'reference', render: (reference, type, booking) => type === 'display' ? `<a href="${escapeHtml(booking.confirmation_url)}" class="fw-bold">${escapeHtml(reference)}</a>` : reference },
                                 { data: 'status_label', render: (label, type, booking) => type === 'display' ? statusBadge(booking) : label },
                                 { data: 'pastor_approver', render: (name, type, booking) => type === 'display' ? approversHtml(booking) : approversText(booking) },
                                 { data: 'voucher_code', render: (code, type) => type === 'display' ? voucherHtml(code) : code },
@@ -80,7 +86,7 @@ class BookingHistory extends Controller{
 
                         data['data_entries'].forEach(booking => {
                             const cardHtml = `
-                                <div class="card mb-3 shadow-sm border-start border-4" style="border-color: ${STATUS_COLORS[booking.status] || '#64748b'} !important;">
+                                <a href="${escapeHtml(booking.confirmation_url)}" class="card mb-3 shadow-sm border-start border-4 text-decoration-none text-reset" style="border-color: ${STATUS_COLORS[booking.status] || '#64748b'} !important;">
                                     <div class="card-body p-3">
                                         <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
                                             <span class="badge bg-light text-dark border">Ref. No. ${escapeHtml(booking.reference)}</span>
@@ -96,7 +102,7 @@ class BookingHistory extends Controller{
                                         <p class="text-muted small mb-0">Time Arrived: ${escapeHtml(booking.date_time_arrived || 'N/A')}</p>
                                         <p class="text-muted small mb-0">Subsidy Amount: ${pesoAmount(booking.subsidy_amount)}</p>
                                         <p class="text-muted small mb-0">Amount Released: ${pesoAmount(booking.amount_released)}</p>
-                                    </div>
+                                    </a>
                                 </div>
                             `;
                             $(this.mobileContainerTarget).append(cardHtml);

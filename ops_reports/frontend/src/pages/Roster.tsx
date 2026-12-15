@@ -19,7 +19,7 @@ export function Roster() {
   const [svc, setSvc] = useState(ui.f?.service || 'All');
   const onDay = dataset.rows.filter(trip => trip.date === day && inScope(trip, scope));
   const services = [...new Set(onDay.map(trip => trip.serviceCode))].sort();
-  const rows = onDay.filter(trip => svc === 'All' || trip.serviceCode === svc).sort((trip, b) => (trip.timestamp < b.timestamp ? 1 : -1));
+  const rows = onDay.filter(trip => svc === 'All' || trip.serviceCode === svc).sort((trip, otherTrip) => (trip.timestamp < otherTrip.timestamp ? 1 : -1));
   const byCampus = new Map<string, typeof rows>();
   for (const trip of rows) byCampus.set(trip.campus, [...(byCampus.get(trip.campus) ?? []), trip]);
   const table = useTable(rows, {
@@ -30,14 +30,14 @@ export function Roster() {
   return (
     <section className="sec">
       <div className="hd"><div><h2>Service roster</h2><p className="sub">Leaders on duty and who has arrived.</p></div>
-        <span className="filters"><Combobox aria-label="Day" value={day} onChange={event => { setDay(event.target.value); setSvc('All'); }}>{days.map(d => <option key={d}>{d}</option>)}</Combobox>
-          <Combobox aria-label="Service" value={svc} onChange={event => { setSvc(event.target.value); }}><option>All</option>{services.map(s => <option key={s}>{s}</option>)}</Combobox></span></div>
+        <span className="filters"><Combobox aria-label="Day" value={day} onChange={event => { setDay(event.target.value); setSvc('All'); }}>{days.map(dayOption => <option key={dayOption}>{dayOption}</option>)}</Combobox>
+          <Combobox aria-label="Service" value={svc} onChange={event => { setSvc(event.target.value); }}><option>All</option>{services.map(serviceOption => <option key={serviceOption}>{serviceOption}</option>)}</Combobox></span></div>
       <DrillContext noun={rows.length === 1 ? 'leader' : 'leaders'} count={rows.length} amount={money ? rows.reduce((total, trip) => total + trip.releasedAmount, 0) : undefined}
         parts={svc !== 'All' || day !== dataset.dmax ? [dateLabel(day), ...(svc !== 'All' ? [`${svc} service`] : [])] : []}
         onClear={() => { setDay(dataset.dmax); setSvc('All'); }} />
-      {byCampus.size ? <Carousel label="Campuses on duty">{[...byCampus.entries()].map(([c, trips]) => (
-        <div key={c} className="card kpi"><div className="l">{c} campus</div><div className="n">{num(trips.length)} leader{trips.length === 1 ? '' : 's'}</div>
-          <div className="s">{num(trips.reduce((a, trip) => a + trip.memberCount, 0))} members{money ? ` · ${peso(trips.reduce((a, trip) => a + trip.releasedAmount, 0))} released` : ''}</div></div>))}</Carousel> : null}
+      {byCampus.size ? <Carousel label="Campuses on duty">{[...byCampus.entries()].map(([campus, trips]) => (
+        <div key={campus} className="card kpi"><div className="l">{campus} campus</div><div className="n">{num(trips.length)} leader{trips.length === 1 ? '' : 's'}</div>
+          <div className="s">{num(trips.reduce((total, trip) => total + trip.memberCount, 0))} members{money ? ` · ${peso(trips.reduce((total, trip) => total + trip.releasedAmount, 0))} released` : ''}</div></div>))}</Carousel> : null}
       {table.search}
       <div className="card flush">
         <div className="scroll"><table><thead><tr><table.Th k="leader">Leader</table.Th><table.Th k="campus">Campus</table.Th><table.Th k="service">Service</table.Th><table.Th k="arrived">Arrived</table.Th><table.Th k="members" first={-1}>Members</table.Th>{money ? <table.Th k="released" first={-1}>Released</table.Th> : null}</tr></thead><tbody>

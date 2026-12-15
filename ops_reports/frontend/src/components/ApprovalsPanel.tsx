@@ -16,16 +16,16 @@ export function ApprovalsPanel() {
   const approvalTotals = approvalCounts(dataset, ui.period, scope);
   const pending = dataset.approvals.filter(booking => booking.status === 'pending' && inPeriod(booking, ui.period) && inScope(booking, scope)).sort((booking, y) => (booking.date < y.date ? 1 : -1));
   const today = dataset.exported.slice(0, 10) || dataset.dmax;
-  const age = (d: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 864e5));
-  const by = new Map<string, number>();
-  for (const booking of pending) by.set(booking.campus, (by.get(booking.campus) ?? 0) + 1);
-  const top = [...by.entries()].sort((first, second) => second[1] - first[1]).slice(0, 3);
+  const age = (bookingDate: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(bookingDate)) / 864e5));
+  const pendingByCampus = new Map<string, number>();
+  for (const booking of pending) pendingByCampus.set(booking.campus, (pendingByCampus.get(booking.campus) ?? 0) + 1);
+  const top = [...pendingByCampus.entries()].sort((first, second) => second[1] - first[1]).slice(0, 3);
   return (
     <section className={`card approvals-panel${approvalTotals.pending ? ' has' : ''}`} aria-label="Pending approvals">
       <div className="ap-l">
         <div><h2>Pending approvals</h2>
           <p className="sub">{pending.length ? `Oldest has waited ${age(pending[pending.length - 1].date)} day${age(pending[pending.length - 1].date) === 1 ? '' : 's'} (${dateLabel(pending[pending.length - 1].date)})` : 'Nothing is waiting for a decision.'}</p></div>
-        {top.length ? <div className="ap-top">{top.map(([c, n]) => <button key={c} onClick={() => go('approvals', { campus: c })}><b>{n}</b> {c}</button>)}</div> : null}
+        {top.length ? <div className="ap-top">{top.map(([campus, pendingCount]) => <button key={campus} onClick={() => go('approvals', { campus })}><b>{pendingCount}</b> {campus}</button>)}</div> : null}
       </div>
       <div className="ap-r">
         <div className="ap-n">{num(approvalTotals.pending)}</div>

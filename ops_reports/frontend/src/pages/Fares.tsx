@@ -8,16 +8,16 @@ export function Fares() {
   const [rows, setRows] = useState<Fare[] | null>(null);
   const [err, setErr] = useState('');
   useEffect(() => {
-    const c = new AbortController();
-    fetch('/reports/api/fares/', { credentials: 'same-origin', signal: c.signal })
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then(j => setRows(j.fares)).catch(error => { if ((error as Error).name !== 'AbortError') setErr((error as Error).message); });
-    return () => c.abort();
+    const abortController = new AbortController();
+    fetch('/reports/api/fares/', { credentials: 'same-origin', signal: abortController.signal })
+      .then(response => (response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status))))
+      .then(payload => setRows(payload.fares)).catch(error => { if ((error as Error).name !== 'AbortError') setErr((error as Error).message); });
+    return () => abortController.abort();
   }, []);
   const table = useTable(rows ?? [], {
-    text: f => `${f.city} ${f.campus} ${f.vehicle}`, placeholder: 'Search city, campus or vehicle',
-    filters: [{ key: 'city', label: 'City', value: f => f.city }, { key: 'campus', label: 'Campus', value: f => f.campus }, { key: 'vehicle', label: 'Vehicle', value: f => f.vehicle }],
-    get: (f, key) => (f as unknown as Record<string, unknown>)[key === 'fare' ? 'price' : key],
+    text: fare => `${fare.city} ${fare.campus} ${fare.vehicle}`, placeholder: 'Search city, campus or vehicle',
+    filters: [{ key: 'city', label: 'City', value: fare => fare.city }, { key: 'campus', label: 'Campus', value: fare => fare.campus }, { key: 'vehicle', label: 'Vehicle', value: fare => fare.vehicle }],
+    get: (fare, key) => (fare as unknown as Record<string, unknown>)[key === 'fare' ? 'price' : key],
   });
   return (
     <section className="sec">
@@ -27,7 +27,7 @@ export function Fares() {
       {table.search}
       <div className="card flush">
         <div className="scroll"><table><thead><tr><table.Th k="city">City</table.Th><table.Th k="campus">Campus</table.Th><table.Th k="vehicle">Vehicle</table.Th><table.Th k="fare" first={-1}>Fare</table.Th></tr></thead><tbody>
-          {table.items.map((f, index) => <tr key={index}><td>{f.city}</td><td>{f.campus}</td><td>{f.vehicle}</td><td>₱{f.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>)}
+          {table.items.map((fare, index) => <tr key={index}><td>{fare.city}</td><td>{fare.campus}</td><td>{fare.vehicle}</td><td>₱{fare.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>)}
         </tbody></table></div>
         {table.pager}
       </div>

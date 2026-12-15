@@ -32,10 +32,10 @@ function Root() {
       setLoad({ s: 'loading' });
     }
     try {
-      const r = await fetchRecords(range, signal);
-      if (!r.records.length) throw new Error('The CarGo API returned no records.');
-      saveCachedRecords(range.start, range.end, r);
-      setLoad({ s: 'ready', ds: buildDataset(r.records, r.exported_at || today(), r.approvals), source: 'api' });
+      const response = await fetchRecords(range, signal);
+      if (!response.records.length) throw new Error('The CarGo API returned no records.');
+      saveCachedRecords(range.start, range.end, response);
+      setLoad({ s: 'ready', ds: buildDataset(response.records, response.exported_at || today(), response.approvals), source: 'api' });
     } catch (error) {
       if ((error as Error).name === 'AbortError') return;
       if (rememberedResponse) return; // keep showing what is on screen when only the refresh failed
@@ -43,7 +43,7 @@ function Root() {
     }
   }, []);
 
-  useEffect(() => { const c = new AbortController(); fromApi(c.signal); return () => c.abort(); }, [fromApi]);
+  useEffect(() => { const abortController = new AbortController(); fromApi(abortController.signal); return () => abortController.abort(); }, [fromApi]);
 
   // Real time: re-download today's records every minute. Shows the new data only when it arrives; a failed refresh keeps the screen as it is.
   useEffect(() => {

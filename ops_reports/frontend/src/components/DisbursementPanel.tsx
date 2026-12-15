@@ -48,13 +48,13 @@ export function DisbursementPanel() {
   const [sel, setSel] = useState<Tier | null>(null);
   if (!DISBURSEMENT_ROLES.includes(roleFromViewer(VIEWER))) return null;
   const amount: Record<Tier, number> = { late: totals.notClaimedLate, absent: totals.notClaimedAbsent, partial: totals.notClaimedPartial };
-  const trips = (t: Tier) => cur.filter(trip => tierOf(trip) === t);
+  const trips = (tier: Tier) => cur.filter(trip => tierOf(trip) === tier);
   const count: Record<Tier, number> = { late: trips('late').length, absent: trips('absent').length, partial: trips('partial').length };
   const total = count.late + count.absent + count.partial;
   const entitled = totals.reimbursed + totals.notClaimed;
-  const share = (n: number) => (entitled ? Math.max(0, Math.min(100, (n / entitled) * 100)) : 0);
-  const n = (c: number) => `${num(c)} trip${c === 1 ? '' : 's'}`;
-  const list = sel ? trips(sel).sort((trip, y) => (trip.timestamp < y.timestamp ? 1 : -1)) : [];
+  const share = (amount: number) => (entitled ? Math.max(0, Math.min(100, (amount / entitled) * 100)) : 0);
+  const tripsLabel = (count: number) => `${num(count)} trip${count === 1 ? '' : 's'}`;
+  const list = sel ? trips(sel).sort((trip, otherTrip) => (trip.timestamp < otherTrip.timestamp ? 1 : -1)) : [];
   return (
     <section className="card disb" aria-label="Disbursement breakdown">
       <div className="hd"><div><h2>Where the {ui.period === 'all' ? 'year-to-date ' : ''}subsidy went</h2>
@@ -69,15 +69,15 @@ export function DisbursementPanel() {
       <div className="disb-rows">
         <div className="row r"><span className="k">1</span><div><b>Amount actually reimbursed to leaders</b><em>Everything released, including manual and rental amounts</em></div><strong>{peso(totals.reimbursed)}</strong><span className="pc">{pct(totals.reimbursed, entitled)}</span></div>
         <button className="row n" aria-expanded={open} onClick={() => { setOpen(!open); if (open) setSel(null); }}>
-          <span className="k">2</span><div><b>Amount not claimed by the leader or group <span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span></b><em>{n(total)} · below the 50% entitlement · {open ? 'click to close' : 'click to open'}</em></div>
+          <span className="k">2</span><div><b>Amount not claimed by the leader or group <span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span></b><em>{tripsLabel(total)} · below the 50% entitlement · {open ? 'click to close' : 'click to open'}</em></div>
           <strong>{peso(totals.notClaimed)}</strong><span className="pc">{pct(totals.notClaimed, entitled)}</span></button>
-        {open ? TIERS.map(t => (
-          <div key={t.tier} className="sub-wrap">
-            <button className={`row sub ${t.cls}`} aria-expanded={sel === t.tier} onClick={() => setSel(sel === t.tier ? null : t.tier)}>
-              <span className="k">{t.k}</span><div><b>{t.title}</b><em>{n(count[t.tier])} {t.why}</em></div>
-              <strong>{peso(amount[t.tier])}</strong><span className="pc">{pct(amount[t.tier], entitled)}</span></button>
-            {sel === t.tier ? (
-              <TierList rows={list} tier={t.tier} />
+        {open ? TIERS.map(tierInfo => (
+          <div key={tierInfo.tier} className="sub-wrap">
+            <button className={`row sub ${tierInfo.cls}`} aria-expanded={sel === tierInfo.tier} onClick={() => setSel(sel === tierInfo.tier ? null : tierInfo.tier)}>
+              <span className="k">{tierInfo.k}</span><div><b>{tierInfo.title}</b><em>{tripsLabel(count[tierInfo.tier])} {tierInfo.why}</em></div>
+              <strong>{peso(amount[tierInfo.tier])}</strong><span className="pc">{pct(amount[tierInfo.tier], entitled)}</span></button>
+            {sel === tierInfo.tier ? (
+              <TierList rows={list} tier={tierInfo.tier} />
 ) : null}
           </div>)) : null}
       </div>

@@ -60,10 +60,10 @@ export function ProofModal({ leader, subtitle, photos, passengers, onClose }: Pr
           <h4>Passengers ({passengers.length})</h4>
           {passengers.length ? (
             <ol>
-              {passengers.map((p, index) => (
-                <li key={`${p.name}-${index}`}>
-                  <span>{p.name || '(No name)'}</span>
-                  {p.cop_id != null ? <span className="sub">COP ID {p.cop_id}</span> : null}
+              {passengers.map((passenger, index) => (
+                <li key={`${passenger.name}-${index}`}>
+                  <span>{passenger.name || '(No name)'}</span>
+                  {passenger.cop_id != null ? <span className="sub">COP ID {passenger.cop_id}</span> : null}
                 </li>
               ))}
             </ol>

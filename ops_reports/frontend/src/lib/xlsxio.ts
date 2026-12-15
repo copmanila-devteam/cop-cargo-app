@@ -40,20 +40,20 @@ export async function parseCashierExport(file: File): Promise<ApiRecord[]> {
   const header = (rows[0] ?? []).map(str);
   const bad = EXPORT_COLUMNS.some((column, index) => header[index] !== column);
   if (bad) throw new Error(`Unexpected columns. Expected: ${EXPORT_COLUMNS.join(', ')}. Got: ${header.join(', ')}`);
-  return rows.slice(1).filter(r => r.some(value => value != null && value !== '')).map(r => {
-    const parts = str(r[3]).split('|');
+  return rows.slice(1).filter(row => row.some(value => value != null && value !== '')).map(row => {
+    const parts = str(row[3]).split('|');
     return {
-      leader_name: str(r[0]),
-      origin: str(r[1]),
-      campus: str(r[2]).replace(/^Campus /, ''),
+      leader_name: str(row[0]),
+      origin: str(row[1]),
+      campus: str(row[2]).replace(/^Campus /, ''),
       service_day: (parts[1] ?? '').trim(),
       service_time: (parts[2] ?? '').trim(),
-      arrived_at: parseArrival(str(r[4])),
-      vehicle_type: str(r[5]),
-      members: int(r[6]),
-      subsidy_amount: int(r[7]),
-      amount_released: int(r[8]),
-      remarks: str(r[9]),
+      arrived_at: parseArrival(str(row[4])),
+      vehicle_type: str(row[5]),
+      members: int(row[6]),
+      subsidy_amount: int(row[7]),
+      amount_released: int(row[8]),
+      remarks: str(row[9]),
     };
   });
 }

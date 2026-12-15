@@ -12,7 +12,7 @@ export function cmp(first: unknown, second: unknown): number {
 export function useSort(initial: SortState | null = null) {
   const [sort, setSort] = useState<SortState | null>(initial);
   const toggle = (key: string, first: 1 | -1 = 1) =>
-    setSort(s => (s && s.k === key ? { k: key, d: s.d === 1 ? -1 : 1 } : { k: key, d: first }));
+    setSort(current => (current && current.k === key ? { k: key, d: current.d === 1 ? -1 : 1 } : { k: key, d: first }));
   const apply = <T,>(rows: T[], get: (row: T, key: string) => unknown): T[] =>
     sort ? [...rows].sort((first, second) => cmp(get(first, sort.k), get(second, sort.k)) * sort.d) : rows;
   /** A sortable header cell. */

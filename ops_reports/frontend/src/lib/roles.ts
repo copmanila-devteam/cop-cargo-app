@@ -23,7 +23,7 @@ export function roleFromViewer(viewer: ApiResponse['viewer'] | null | undefined)
 }
 
 /** "Cashier Operations Intelligence", used in the sidebar and page title. */
-export const productName = (r: RoleKey) => (r === 'management' ? 'Operations Intelligence' : `${ROLE_LABEL[r]} Operations Intelligence`);
+export const productName = (role: RoleKey) => (role === 'management' ? 'Operations Intelligence' : `${ROLE_LABEL[role]} Operations Intelligence`);
 
 /** Pastor and Cashier are tied to one campus; where the other roles show their role, these two show that campus. */
 export const assignedCampusOf = (viewer: ApiResponse['viewer'] | null | undefined) => {

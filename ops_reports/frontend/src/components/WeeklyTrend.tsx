@@ -17,17 +17,17 @@ export function WeeklyTrend() {
     { label: 'Released', get: totals => totals.released, fmt: peso },
     { label: 'Unpaid', get: totals => totals.unpaidAmt, fmt: peso, bad: true },
   ];
-  const rows = all.filter(r => money || (r.label !== 'Released' && r.label !== 'Unpaid'));
+  const rows = all.filter(metricRow => money || (metricRow.label !== 'Released' && metricRow.label !== 'Unpaid'));
   return (
     <section className="sec" aria-label="Last three weeks">
       <div className="hd"><div><h2>Last 3 weeks</h2><p className="sub">Week on week: each week is compared with the one before it.</p></div></div>
       <div className="grid g3">
-        {weeks.map((w, index) => (
-          <button key={w.weekStart} className="card wk" onClick={() => go('records', {}, { d0: w.weekStart, d1: new Date(Date.parse(w.weekStart) + 6 * 864e5).toISOString().slice(0, 10) })}>
-            <div className="l"><b>Week {isoWeek(w.weekStart)}</b>{index === weeks.length - 1 ? <span className="pill">Latest</span> : null}</div>
-            <div className="sub">{wkLabel(w.weekStart)}</div>
-            <dl>{rows.map(r => (
-              <div key={r.label}><dt>{r.label}</dt><dd><b>{r.fmt(r.get(w.a))}</b><Delta current={r.get(w.a)} previous={r.get(w.prev)} tag="WoW" options={{ bad: r.bad }} /></dd></div>))}
+        {weeks.map((week, index) => (
+          <button key={week.weekStart} className="card wk" onClick={() => go('records', {}, { d0: week.weekStart, d1: new Date(Date.parse(week.weekStart) + 6 * 864e5).toISOString().slice(0, 10) })}>
+            <div className="l"><b>Week {isoWeek(week.weekStart)}</b>{index === weeks.length - 1 ? <span className="pill">Latest</span> : null}</div>
+            <div className="sub">{wkLabel(week.weekStart)}</div>
+            <dl>{rows.map(metricRow => (
+              <div key={metricRow.label}><dt>{metricRow.label}</dt><dd><b>{metricRow.fmt(metricRow.get(week.a))}</b><Delta current={metricRow.get(week.a)} previous={metricRow.get(week.prev)} tag="WoW" options={{ bad: metricRow.bad }} /></dd></div>))}
             </dl>
           </button>))}
       </div>

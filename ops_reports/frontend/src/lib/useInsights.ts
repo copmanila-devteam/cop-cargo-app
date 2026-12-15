@@ -9,9 +9,9 @@ export function useInsights() {
   const live = !!VIEWER;
   useEffect(() => {
     if (!live) return;
-    const c = new AbortController();
-    fetchInsights(c.signal).then(setData).catch(error => { if (!c.signal.aborted) setErr(String(error.message ?? error)); });
-    return () => c.abort();
+    const abortController = new AbortController();
+    fetchInsights(abortController.signal).then(setData).catch(error => { if (!abortController.signal.aborted) setErr(String(error.message ?? error)); });
+    return () => abortController.abort();
   }, [live]);
   return { data, err, live };
 }

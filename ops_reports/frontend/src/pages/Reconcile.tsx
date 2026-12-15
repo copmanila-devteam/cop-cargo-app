@@ -13,8 +13,8 @@ const rateAppliedOf = (trip: Trip) => (trip.subsidyAmount ? (trip.releasedAmount
 const rateLabel = (trip: Trip) => { const rate = rateAppliedOf(trip); return rate === null ? '—' : `${Math.round(rate)}%`; };
 const statusOf = (trip: Trip): Status => {
   if (!trip.subsidyAmount) return 'nofare';
-  const d = trip.releasedAmount - entitledOf(trip);
-  return Math.abs(d) <= 0.5 ? 'matched' : d > 0 ? 'above' : 'below';
+  const difference = trip.releasedAmount - entitledOf(trip);
+  return Math.abs(difference) <= 0.5 ? 'matched' : difference > 0 ? 'above' : 'below';
 };
 
 /** Compares what was released with the 50% entitlement on each record in the selected period. */
@@ -23,31 +23,31 @@ export function Reconcile() {
   /** Opens the record's side panel, on its details or on its remarks, the same way the records page does. */
   const openRecord = (recordId: number, panelMode: 'view' | 'rem') => setUi({ open: recordId, mode: panelMode });
   const [state, setSt] = useState<Status | 'all'>('all');
-  const rows = cur.map(trip => ({ t: trip, s: statusOf(trip) }));
-  const n = (s: Status) => rows.filter(r => r.s === s).length;
-  const shown = rows.filter(r => state === 'all' || r.s === state).sort((first, second) => (first.t.timestamp < second.t.timestamp ? 1 : -1));
+  const rows = cur.map(trip => ({ trip, status: statusOf(trip) }));
+  const countWithStatus = (status: Status) => rows.filter(row => row.status === status).length;
+  const shown = rows.filter(row => state === 'all' || row.status === state).sort((first, second) => (first.trip.timestamp < second.trip.timestamp ? 1 : -1));
   const table = useTable(shown, {
-    text: ({ t, s }) => `${t.driverName} ${t.date} ${LABEL[s]} ${t.remarks} ${Object.values(t.roleRemarks).map(roleRemark => roleRemark?.text ?? '').join(' ')}`, placeholder: 'Filter by leader, date, status or remark',
-    filters: [{ key: 'leader', label: 'Leader', value: ({ t }) => t.driverName }, { key: 'status', label: 'Status', value: ({ s }) => LABEL[s] }],
-    get: ({ t, s }, key) => ({ date: t.timestamp, leader: t.driverName, fare: t.subsidyAmount, entitled: entitledOf(t), released: t.releasedAmount, diff: t.releasedAmount - entitledOf(t), rate: rateAppliedOf(t) ?? -1, status: LABEL[s] } as Record<string, unknown>)[key],
+    text: ({ trip, status }) => `${trip.driverName} ${trip.date} ${LABEL[status]} ${trip.remarks} ${Object.values(trip.roleRemarks).map(roleRemark => roleRemark?.text ?? '').join(' ')}`, placeholder: 'Filter by leader, date, status or remark',
+    filters: [{ key: 'leader', label: 'Leader', value: ({ trip }) => trip.driverName }, { key: 'status', label: 'Status', value: ({ status }) => LABEL[status] }],
+    get: ({ trip, status }, key) => ({ date: trip.timestamp, leader: trip.driverName, fare: trip.subsidyAmount, entitled: entitledOf(trip), released: trip.releasedAmount, diff: trip.releasedAmount - entitledOf(trip), rate: rateAppliedOf(trip) ?? -1, status: LABEL[status] } as Record<string, unknown>)[key],
   });
   return (
     <section className="sec">
       <div className="hd"><div><h2>Reconcile</h2><p className="sub">Each record's release against its 50% entitlement, with the rate applied to the fare and the remark that explains it (late arrivals release 0%). Click a figure to filter the list.</p></div></div>
-      <Carousel label="Reconciliation figures">{(['matched', 'above', 'below', 'nofare'] as Status[]).map(s => (
-        <button key={s} className={'card stat' + (state === s ? ' on' : '')} onClick={() => { setSt(state === s ? 'all' : s); }}>
-          <span>{LABEL[s]}</span><b>{num(n(s))}</b><em>{s === 'nofare' ? 'late or absent entries' : 'records'}</em></button>))}</Carousel>
+      <Carousel label="Reconciliation figures">{(['matched', 'above', 'below', 'nofare'] as Status[]).map(status => (
+        <button key={status} className={'card stat' + (state === status ? ' on' : '')} onClick={() => { setSt(state === status ? 'all' : status); }}>
+          <span>{LABEL[status]}</span><b>{num(countWithStatus(status))}</b><em>{status === 'nofare' ? 'late or absent entries' : 'records'}</em></button>))}</Carousel>
       {table.search}
       <div className="card flush">
         <div className="scroll"><table><thead><tr><table.Th k="date" first={-1}>Date</table.Th><table.Th k="leader">Leader</table.Th><table.Th k="fare" first={-1}>Fare / subsidy amount</table.Th><table.Th k="entitled" first={-1}>Entitled (50%)</table.Th><table.Th k="released" first={-1}>Released</table.Th><table.Th k="rate" first={-1}>Rate applied</table.Th><table.Th k="diff">Difference</table.Th><table.Th k="status">Status</table.Th><th className="l">Actions</th></tr></thead><tbody>
-          {table.items.map(({ t, s }) => (
-            <tr key={t.id} className="row" tabIndex={0} role="button" onClick={() => openRecord(t.id, 'view')}
-              onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); openRecord(t.id, 'view'); } }}>
-              <td>{dateLabel(t.date)}</td><td><b>{t.driverName || '(No name)'}</b></td><td>{peso(t.subsidyAmount)}</td><td>{peso(entitledOf(t))}</td>
-              <td>{peso(t.releasedAmount)}</td><td><b>{rateLabel(t)}</b></td><td className={s === 'below' ? 'w' : ''}>{peso(t.releasedAmount - entitledOf(t))}</td><td>{LABEL[s]}{t.lateMinutes !== null ? <><br /><span className="pill w">{t.remarks}</span></> : null}</td>
+          {table.items.map(({ trip, status }) => (
+            <tr key={trip.id} className="row" tabIndex={0} role="button" onClick={() => openRecord(trip.id, 'view')}
+              onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); openRecord(trip.id, 'view'); } }}>
+              <td>{dateLabel(trip.date)}</td><td><b>{trip.driverName || '(No name)'}</b></td><td>{peso(trip.subsidyAmount)}</td><td>{peso(entitledOf(trip))}</td>
+              <td>{peso(trip.releasedAmount)}</td><td><b>{rateLabel(trip)}</b></td><td className={status === 'below' ? 'w' : ''}>{peso(trip.releasedAmount - entitledOf(trip))}</td><td>{LABEL[status]}{trip.lateMinutes !== null ? <><br /><span className="pill w">{trip.remarks}</span></> : null}</td>
               <td className="l"><span className="acts">
-                <button className="a-view" onClick={event => { event.stopPropagation(); openRecord(t.id, 'view'); }}>View</button>
-                <button className={`a-rem ${remarkCountOf(t) ? '' : 'none'}`} onClick={event => { event.stopPropagation(); openRecord(t.id, 'rem'); }}>Remarks <i>{remarkCountOf(t)}</i></button>
+                <button className="a-view" onClick={event => { event.stopPropagation(); openRecord(trip.id, 'view'); }}>View</button>
+                <button className={`a-rem ${remarkCountOf(trip) ? '' : 'none'}`} onClick={event => { event.stopPropagation(); openRecord(trip.id, 'rem'); }}>Remarks <i>{remarkCountOf(trip)}</i></button>
               </span></td></tr>))}
         </tbody></table></div>
         {table.pager}

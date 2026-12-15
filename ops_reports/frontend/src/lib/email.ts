@@ -53,8 +53,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 /** ISO week number of the week starting on `monday`. */
 export function isoWeek(monday: string): number {
-  const d = utc(addDays(monday, 3)), jan4 = utc(d.getUTCFullYear() + '-01-04');
-  return 1 + Math.round(((d.getTime() - jan4.getTime()) / 864e5 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
+  const thursday = utc(addDays(monday, 3)), jan4 = utc(thursday.getUTCFullYear() + '-01-04');
+  return 1 + Math.round(((thursday.getTime() - jan4.getTime()) / 864e5 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
 }
 /** "CW 48" for a week, "CW 44–48" for a month or the whole year: the ISO calendar weeks a period covers. */
 export function calendarWeekLabel(dataset: Dataset, period: string): string {
@@ -64,8 +64,8 @@ export function calendarWeekLabel(dataset: Dataset, period: string): string {
   const firstWeek = isoWeek(oldestMonday), lastWeek = isoWeek(newestMonday);
   return firstWeek === lastWeek ? `CW ${firstWeek}` : `CW ${firstWeek}–${lastWeek}`;
 }
-const dLong = (s: string) => `${MONTHS[+s.slice(5, 7) - 1]} ${+s.slice(8)}`;
-const dShortMon = (s: string) => `${MON[+s.slice(5, 7) - 1]} ${+s.slice(8)}`;
+const dLong = (isoDate: string) => `${MONTHS[+isoDate.slice(5, 7) - 1]} ${+isoDate.slice(8)}`;
+const dShortMon = (isoDate: string) => `${MON[+isoDate.slice(5, 7) - 1]} ${+isoDate.slice(8)}`;
 /** "November 16 – 22, 2026" */
 export function weekRange(monday: string): string {
   const end = addDays(monday, 6);
@@ -84,7 +84,7 @@ export function reportWeeks(dataset: Dataset, today = new Date()): string[] {
 /** The week the email opens on: the current calendar week when it has trips, otherwise the latest week before it that does. */
 export const defaultReportWeek = (weeks: string[]) => weeks[0] ?? '';
 
-export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+export const escapeHtml = (text: string) => text.replace(/[&<>"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 const change = (first: number, second: number) => (second ? `${first >= second ? '+' : '−'}${Math.abs(((first - second) / second) * 100).toFixed(1)}%` : '—');
 /** "+3", "−2" or "0" for a difference between two counts. */
 const signedGap = (gap: number) => (gap === 0 ? '0' : `${gap > 0 ? '+' : '−'}${Math.abs(gap)}`);
@@ -93,9 +93,9 @@ const per = (amount: number, count: number) => (count ? amount / count : 0);
 // Outlook-friendly table: inline styles only.
 const CELL = 'border:1px solid #e2e8e4;padding:6px 10px;vertical-align:top;';
 function htmlTable(head: string[], rows: string[][]): string {
-  const th = head.map((h, index) => `<th style="${CELL}text-align:${index ? 'right' : 'left'};background:#e6f3ed;color:#0a7d5a;font-weight:bold">${h}</th>`).join('');
-  const tr = rows.map(r => `<tr>${r.map((c, index) => `<td style="${CELL}text-align:${index ? 'right' : 'left'}">${index ? c : `<b>${c}</b>`}</td>`).join('')}</tr>`).join('');
-  return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-family:Inter,Aptos,Calibri,Arial,sans-serif;font-size:10.5pt;margin:0 0 8px"><tr>${th}</tr>${tr}</table>`;
+  const headerCells = head.map((heading, index) => `<th style="${CELL}text-align:${index ? 'right' : 'left'};background:#e6f3ed;color:#0a7d5a;font-weight:bold">${heading}</th>`).join('');
+  const bodyRows = rows.map(row => `<tr>${row.map((cell, index) => `<td style="${CELL}text-align:${index ? 'right' : 'left'}">${index ? cell : `<b>${cell}</b>`}</td>`).join('')}</tr>`).join('');
+  return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-family:Inter,Aptos,Calibri,Arial,sans-serif;font-size:10.5pt;margin:0 0 8px"><tr>${headerCells}</tr>${bodyRows}</table>`;
 }
 
 /** Trips that belong to a special event are reported separately from the regular Sunday services. */
@@ -306,7 +306,7 @@ export function buildOpsBriefFacts(dataset: Dataset, monday: string, rule: Unpai
 export function buildManagementEmail(dataset: Dataset, monday: string, rule: UnpaidRule, opt: MailOptions): Mail {
   const weeks = [addDays(monday, -14), addDays(monday, -7), monday];
   /** The weekly tables cover regular services; special events are reported on their own in the year-to-date section. */
-  const weekTrips = weeks.map(w => regularTripsOf(dataset.rows.filter((trip: Trip) => trip.weekStart === w)));
+  const weekTrips = weeks.map(weekMonday => regularTripsOf(dataset.rows.filter((trip: Trip) => trip.weekStart === weekMonday)));
   const weeklyTotals: Agg[] = weekTrips.map(trips => agg(trips, rule));
   const [prev, cur] = [weeklyTotals[1], weeklyTotals[2]];
   const ytdRows = dataset.rows.filter((trip: Trip) => trip.date <= addDays(monday, 6));
@@ -315,12 +315,12 @@ export function buildManagementEmail(dataset: Dataset, monday: string, rule: Unp
   const regularWeekCount = new Set(regularYtdTrips.map((trip: Trip) => trip.weekStart)).size || 1;
   const usualWeekly = regularTotals.released / regularWeekCount;
   const events = summarizeEvents(eventYtdTrips);
-  const labels = weeks.map(w => `Week ${isoWeek(w)}`);
+  const labels = weeks.map(weekMonday => `Week ${isoWeek(weekMonday)}`);
   const mainCampus = mainCampusOf(regularYtdTrips);
 
   const spend = cur.released < prev.released ? 'down' : cur.released > prev.released ? 'up' : 'flat';
   const attendance = cur.att > prev.att ? 'rose' : cur.att < prev.att ? 'fell' : 'held steady';
-  const withChange = (vals: number[], fmt: (n: number) => string) => vals.map((value, index) => fmt(value) + (index ? ` (${change(value, vals[index - 1])})` : ''));
+  const withChange = (vals: number[], fmt: (value: number) => string) => vals.map((value, index) => fmt(value) + (index ? ` (${change(value, vals[index - 1])})` : ''));
   const insightLines = buildInsightLines(monday, cur, usualWeekly, regularYtdTrips, eventTotals, regularTotals);
 
   const lowRun = lowWeeksInARow(dataset, monday, usualWeekly, rule);
@@ -418,9 +418,9 @@ export const emailFragment = (body: string) =>
   `<div style="${EMAIL_FONT}">${body.replace(/<p>/g, `<p style="margin:0 0 .6em;${EMAIL_FONT}">`).replace(/<li>/g, `<li style="${EMAIL_FONT}">`)}</div>`;
 
 /** Standalone HTML file with the header lines, for download. */
-export const emailDocument = (m: Mail, to: string, cc: string) =>
-  `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(m.subject)}</title></head><body style="margin:24px;max-width:860px">
-<p style="color:#666;font-family:Calibri,Arial,sans-serif;font-size:10pt">Subject: <b>${escapeHtml(m.subject)}</b><br>To: ${escapeHtml(to)}<br>Cc: ${escapeHtml(cc)}</p><hr>${emailFragment(m.body)}</body></html>`;
+export const emailDocument = (mail: Mail, to: string, cc: string) =>
+  `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(mail.subject)}</title></head><body style="margin:24px;max-width:860px">
+<p style="color:#666;font-family:Calibri,Arial,sans-serif;font-size:10pt">Subject: <b>${escapeHtml(mail.subject)}</b><br>To: ${escapeHtml(to)}<br>Cc: ${escapeHtml(cc)}</p><hr>${emailFragment(mail.body)}</body></html>`;
 
 /** Replaced by the server with the hosted summary picture's address (see report_email_views.py). */
 export const SUMMARY_IMAGE_PLACEHOLDER = '__CARGO_SUMMARY_IMAGE__';

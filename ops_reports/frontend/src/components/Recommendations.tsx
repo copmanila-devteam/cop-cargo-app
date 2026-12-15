@@ -28,7 +28,7 @@ function destinationHint(action: Rec['action']): string {
 const FB_KEY = 'ops-rec-feedback';
 type Fb = Record<string, { v: 'up' | 'down'; note?: string; at: string }>;
 const loadFb = (): Fb => { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}') as Fb; } catch { return {}; } };
-const saveFb = (f: Fb) => { try { localStorage.setItem(FB_KEY, JSON.stringify(f)); } catch { /* storage unavailable: feedback lasts for this visit only */ } };
+const saveFb = (feedback: Fb) => { try { localStorage.setItem(FB_KEY, JSON.stringify(feedback)); } catch { /* storage unavailable: feedback lasts for this visit only */ } };
 
 /**
  * The one recommendation system. Rule-based "Check" cards (facts from this period) and model-based
@@ -38,11 +38,11 @@ const saveFb = (f: Fb) => { try { localStorage.setItem(FB_KEY, JSON.stringify(f)
 export function Recommendations() {
   const { currentTotals: totals, dataset, ui, scope, settings, go } = useReports();
   const { data, err, live } = useInsights();
-  const [fb, setFb] = useState<Fb>(loadFb);
+  const [feedback, setFb] = useState<Fb>(loadFb);
   const [open, setOpen] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const mark = (id: string, value: 'up' | 'down') => { const n = { ...fb, [id]: { v: value, note: fb[id]?.note, at: new Date().toISOString() } }; setFb(n); saveFb(n); setOpen(id); setDraft(fb[id]?.note ?? ''); };
-  const note = (id: string) => { const n = { ...fb, [id]: { ...fb[id], note: draft.trim() || undefined } }; setFb(n); saveFb(n); setOpen(null); };
+  const mark = (id: string, value: 'up' | 'down') => { const n = { ...feedback, [id]: { v: value, note: feedback[id]?.note, at: new Date().toISOString() } }; setFb(n); saveFb(n); setOpen(id); setDraft(feedback[id]?.note ?? ''); };
+  const note = (id: string) => { const n = { ...feedback, [id]: { ...feedback[id], note: draft.trim() || undefined } }; setFb(n); saveFb(n); setOpen(null); };
   const [offset, setOffset] = useState(0);
   const role = roleFromViewer(VIEWER);
 
@@ -54,7 +54,7 @@ export function Recommendations() {
     return rank([...checks, ...models]);
   }, [totals, dataset, ui.period, scope, settings.unpaid, data, role]);
 
-  const left = all.filter(r => fb[r.id]?.v !== 'down').sort((first, second) => Number(fb[second.id]?.v === 'up') - Number(fb[first.id]?.v === 'up'));
+  const left = all.filter(recommendation => feedback[recommendation.id]?.v !== 'down').sort((first, second) => Number(feedback[second.id]?.v === 'up') - Number(feedback[first.id]?.v === 'up'));
   const start = left.length ? offset % left.length : 0;
   const shown = left.length <= PAGE ? left : Array.from({ length: PAGE }, (_, index) => left[(start + index) % left.length]);
   const waiting = live && !data && !err;
@@ -65,22 +65,22 @@ export function Recommendations() {
         <p className="sub">Checks are facts from this period. Forecasts come from models trained on past bookings, and plans from an optimiser working within the budget: patterns to check, not facts.</p></div></div>
       {waiting ? <div className="grid g3" aria-busy="true">{[0, 1, 2].map(index => <div key={index} className="card" style={{ display: 'grid', gap: 10 }}><Bar w="40%" h={18} /><Bar w="85%" h={16} /><Bar /></div>)}</div>
         : shown.length ? <div className="grid g3">
-          {shown.map(r => (
-            <div key={r.id} className="card rec">
-              <div><span className={`pill${r.source === 'check' ? ' w' : ''}`}>{{ forecast: 'Forecast', plan: 'Plan', check: 'Check' }[r.source]}</span></div>
-              <h3>{r.title}</h3><p>{r.detail}</p>
-              {r.impact ? <p className="impact">{r.impact}</p> : null}
-              <p className="sub rec-goes">{destinationHint(r.action)}</p>
+          {shown.map(recommendation => (
+            <div key={recommendation.id} className="card rec">
+              <div><span className={`pill${recommendation.source === 'check' ? ' w' : ''}`}>{{ forecast: 'Forecast', plan: 'Plan', check: 'Check' }[recommendation.source]}</span></div>
+              <h3>{recommendation.title}</h3><p>{recommendation.detail}</p>
+              {recommendation.impact ? <p className="impact">{recommendation.impact}</p> : null}
+              <p className="sub rec-goes">{destinationHint(recommendation.action)}</p>
               <div className="rec-foot">
-                <button className="go" onClick={() => go(r.action.view, r.action.filter, r.action.range)}>{r.action.label}</button>
-                <button className={'skip' + (fb[r.id]?.v === 'up' ? ' on' : '')} aria-pressed={fb[r.id]?.v === 'up'} onClick={() => mark(r.id, 'up')}>Helpful</button>
-                <button className="skip" onClick={() => mark(r.id, 'down')}>Not relevant</button>
+                <button className="go" onClick={() => go(recommendation.action.view, recommendation.action.filter, recommendation.action.range)}>{recommendation.action.label}</button>
+                <button className={'skip' + (feedback[recommendation.id]?.v === 'up' ? ' on' : '')} aria-pressed={feedback[recommendation.id]?.v === 'up'} onClick={() => mark(recommendation.id, 'up')}>Helpful</button>
+                <button className="skip" onClick={() => mark(recommendation.id, 'down')}>Not relevant</button>
               </div>
-              {open === r.id ? (
-                <form className="rec-fb" onSubmit={event => { event.preventDefault(); note(r.id); }}>
+              {open === recommendation.id ? (
+                <form className="rec-fb" onSubmit={event => { event.preventDefault(); note(recommendation.id); }}>
                   <input aria-label="Tell us why (optional)" placeholder="Tell us why (optional)" value={draft} onChange={event => setDraft(event.target.value)} />
                   <button className="btn" type="submit">Send</button></form>
-              ) : fb[r.id]?.note ? <p className="sub rec-fb-done">Feedback saved: {fb[r.id].note}</p> : null}
+              ) : feedback[recommendation.id]?.note ? <p className="sub rec-fb-done">Feedback saved: {feedback[recommendation.id].note}</p> : null}
             </div>))}
         </div> : <div className="note"><span>Nothing to recommend for this selection.</span></div>}
       {left.length > PAGE ? (

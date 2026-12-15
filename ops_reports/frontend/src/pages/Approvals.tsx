@@ -10,12 +10,12 @@ import { Carousel } from '../components/Carousel';
 export function Approvals() {
   const { dataset, ui, scope } = useReports();
   const today = dataset.exported.slice(0, 10) || dataset.dmax;
-  const age = (d: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 864e5));
+  const age = (bookingDate: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(bookingDate)) / 864e5));
   const pending = (dataset.approvals ?? [])
     .filter(booking => booking.status === 'pending' && inPeriod(booking, ui.period) && inScope(booking, scope))
     // A click on a campus or service elsewhere opens this page filtered to it.
     .filter(booking => (!ui.f?.campus || booking.campus === ui.f.campus) && (!ui.f?.service || booking.serviceCode === ui.f.service))
-    .sort((booking, y) => (booking.date < y.date ? 1 : -1));
+    .sort((booking, otherBooking) => (booking.date < otherBooking.date ? 1 : -1));
   const byCampus = new Map<string, number>();
   for (const booking of pending) byCampus.set(booking.campus, (byCampus.get(booking.campus) ?? 0) + 1);
   const campuses = [...byCampus.entries()].sort((first, second) => second[1] - first[1]);
@@ -39,8 +39,8 @@ export function Approvals() {
           <div className="s">{num(approvalTotals.approved)} approved of {num(approvalTotals.submitted)} submitted</div></div>
       </Carousel>
       <div><h3 style={{ margin: '0 0 8px' }}>Where they are waiting</h3>
-        {campuses.length ? <Carousel label="Pending by campus">{campuses.map(([c, n]) => (
-          <div key={c} className="card"><div className="l">{c} campus</div><div className="n" style={{ fontSize: 24, fontWeight: 600 }}>{n}</div><div className="s sub">pending booking{n === 1 ? '' : 's'}</div></div>))}</Carousel>
+        {campuses.length ? <Carousel label="Pending by campus">{campuses.map(([campus, pendingCount]) => (
+          <div key={campus} className="card"><div className="l">{campus} campus</div><div className="n" style={{ fontSize: 24, fontWeight: 600 }}>{pendingCount}</div><div className="s sub">pending booking{pendingCount === 1 ? '' : 's'}</div></div>))}</Carousel>
           : <div className="note"><span>No bookings are waiting for approval in this selection.</span></div>}</div>
       {pending.length ? <>
         {table.search}

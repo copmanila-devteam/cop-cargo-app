@@ -25,10 +25,12 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .audit import record_audit
+from .audit_display import AuditDescriber
 from .backup_tools import STATUS_MISSING, BackupError, BACKUP_FOLDER, backup_kind_of, backup_path_for, make_database_backup, restore_sqlite_backup, sync_backup_records
 from .issues_views import local_time_text, person_name
 from .models import AuditLog, Backup, LoginAttempt, MaintenanceSetting
 from .maintenance import current_maintenance_state
+from .permissions import has_permission
 from .views import _can_list_users
 
 AUDIT_MAX_ROWS = 1000  # newest entries sent to the page
@@ -40,12 +42,20 @@ SETUP_MESSAGE = "The database update for this page has not been run yet. Run: py
 TABLE_ERRORS = (OperationalError, ProgrammingError)
 
 
-def system_admin_only(view):
-    """Login, System Admin and a friendly answer when the ops_reports tables are not migrated yet."""
+def system_admin_only(view=None, *, permission=None):
+    """
+    Login, the right permission and a friendly answer when the ops_reports tables are not migrated yet.
+    Used bare it keeps the old rule (System Admin only); `@system_admin_only(permission="manage_backups")` follows the
+    permission matrix instead (the System Admin account always has the system permissions).
+    """
+    if view is None:
+        return lambda view_to_guard: system_admin_only(view_to_guard, permission=permission)
+
     @login_required(login_url="login-cargo")
     def guarded(request, *args, **kwargs):
-        if not _can_list_users(request.user):
-            return JsonResponse({"error": "Only the System Admin can open this page."}, status=403)
+        allowed = has_permission(request.user, permission) if permission else _can_list_users(request.user)
+        if not allowed:
+            return JsonResponse({"error": "You are not allowed to open this page."}, status=403)
         try:
             return view(request, *args, **kwargs)
         except TABLE_ERRORS:
@@ -73,20 +83,22 @@ def read_json_body(request) -> dict:
 
 # ---------- Audit log ----------
 
-def audit_entry_to_dict(entry) -> dict:
+def audit_entry_to_dict(entry, describer) -> dict:
     return {
-        "id": entry.id, "when": local_time_text(entry.created_at), "who": entry.actor_email or "System",
-        "action": entry.action, "record": f"{entry.model} #{entry.object_id}" if entry.object_id else entry.model,
-        "old_value": entry.old_value, "new_value": entry.new_value,
+        "id": entry.id, "when": local_time_text(entry.created_at), "who": describer.who(entry),
+        "action": describer.action(entry), "record": describer.record(entry),
+        "old_value": describer.values(entry.old_value), "new_value": describer.values(entry.new_value),
     }
 
 
-@system_admin_only
+@system_admin_only(permission="view_audit")
 @require_GET
 def audit_api(request):
     """The newest AUDIT_MAX_ROWS entries; the page searches, sorts and pages them in the browser like every other table."""
     total = AuditLog.objects.count()
-    rows = [audit_entry_to_dict(entry) for entry in AuditLog.objects.all()[:AUDIT_MAX_ROWS]]
+    entries = list(AuditLog.objects.all()[:AUDIT_MAX_ROWS])
+    describer = AuditDescriber(entries)
+    rows = [audit_entry_to_dict(entry, describer) for entry in entries]
     return JsonResponse({"rows": rows, "total": total, "truncated": total > AUDIT_MAX_ROWS})
 
 
@@ -150,7 +162,7 @@ def check_maintenance(now):
     return health_check("Maintenance mode", "warn" if enabled else "ok", "ON: everyone except the System Admin sees the maintenance page." if enabled else "Off.", now)
 
 
-@system_admin_only
+@system_admin_only(permission="view_audit")
 @require_GET
 def health_api(request):
     now = timezone.now()
@@ -170,7 +182,7 @@ def backups_payload() -> dict:
     return {"backups": [backup_to_dict(backup) for backup in Backup.objects.all()]}
 
 
-@system_admin_only
+@system_admin_only(permission="manage_backups")
 @require_http_methods(["GET", "POST"])
 def backups_api(request):
     if request.method == "POST":
@@ -183,7 +195,7 @@ def backups_api(request):
     return JsonResponse(backups_payload())
 
 
-@system_admin_only
+@system_admin_only(permission="manage_backups")
 @require_POST
 def restore_backup_api(request):
     body = read_json_body(request)
@@ -221,7 +233,7 @@ def maintenance_to_dict(user) -> dict:
     }
 
 
-@system_admin_only
+@system_admin_only(permission="manage_alerts")
 @require_http_methods(["GET", "POST"])
 def maintenance_api(request):
     if request.method == "GET":

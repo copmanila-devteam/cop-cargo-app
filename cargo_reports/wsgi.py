@@ -21,3 +21,8 @@ from django.core.wsgi import get_wsgi_application
 os.environ['DJANGO_SETTINGS_MODULE'] = 'cargo_reports.settings'
 
 application = get_wsgi_application()
+
+# Hourly database backup and alert emails (set OPS_SCHEDULER=0 to switch off; see ops_reports/scheduler.py)
+from ops_reports.scheduler import start_background_jobs
+
+start_background_jobs()

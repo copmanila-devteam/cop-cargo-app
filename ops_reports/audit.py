@@ -8,14 +8,17 @@ What is recorded:
   approve, reject, update_amount, update_subsidy, update_remarks   changes to a cashier record
   update_fare, create_fare                                         changes to the fare matrix (also MatrixHistory)
   update_role                                                      account type, active or administrator flags
-  login success / failure                                          LoginAttempt rows for the System health page
+  update_teams_alerts, update_maintenance                          Teams webhook settings and maintenance mode (the webhook address itself is never stored)
+  create_issue, update_issue, delete_issue, create_backup          Issues raised, changed and deleted, and database backups taken
+  password_reset_request, password_reset_complete                  password reset requests and completed resets
+  sign_in, sign_in_failed                                          every role's successful and failed sign-ins (also LoginAttempt rows for System health)
 """
 import logging
 from decimal import Decimal
 
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.db import models, transaction
-from django.db.models.signals import post_save, pre_save
+from django.db.models.signals import post_delete, post_save, pre_save
 
 from .request_context import client_ip_address, current_request
 
@@ -23,6 +26,9 @@ logger = logging.getLogger(__name__)
 
 CASHIER_TRACKED_FIELDS = ("approved_by_id", "rejected", "subsidy_amount", "amount_released", "remarks")
 ACCOUNT_TRACKED_FIELDS = ("type", "is_active", "is_superuser")
+TEAMS_ALERT_TRACKED_FIELDS = ("is_enabled", "minimum_level")
+MAINTENANCE_TRACKED_FIELDS = ("is_enabled", "message", "expected_back")
+ISSUE_TRACKED_FIELDS = ("status", "assigned_to_id", "resolved_at")
 MAX_EMAIL_LENGTH = 254
 
 
@@ -35,6 +41,8 @@ def _json_safe(instance, field_name):
     field = instance._meta.get_field(field_name)
     if isinstance(field, models.DecimalField) and value is not None:
         return str(Decimal(str(value)).quantize(Decimal(1).scaleb(-field.decimal_places)))
+    if hasattr(value, "isoformat"):  # dates and times (for example an issue's resolved_at) cannot be stored as JSON as they are
+        return value.isoformat()
     return value
 
 
@@ -44,7 +52,7 @@ def _acting_user():
     return user if user is not None and user.is_authenticated else None
 
 
-def record_audit(action, model, object_id="", old_value=None, new_value=None, actor=None):
+def record_audit(action, model, object_id="", old_value=None, new_value=None, actor=None, actor_email=""):
     """Write one audit entry. Never raises."""
     from .models import AuditLog
 
@@ -52,7 +60,7 @@ def record_audit(action, model, object_id="", old_value=None, new_value=None, ac
         actor = actor or _acting_user()
         with transaction.atomic():
             AuditLog.objects.create(
-                actor=actor, actor_email=getattr(actor, "email", "") or "",
+                actor=actor, actor_email=getattr(actor, "email", "") or actor_email or "",
                 action=action, model=model, object_id=str(object_id),
                 old_value=old_value, new_value=new_value,
             )
@@ -156,12 +164,77 @@ def _record_sign_in(email, succeeded, request):
         logger.warning("Could not record the sign-in attempt", exc_info=True)
 
 
+def remember_teams_before_save(sender, instance, update_fields=None, **kwargs):
+    _remember_old_values(sender, instance, TEAMS_ALERT_TRACKED_FIELDS + ("webhook_url",), update_fields)
+
+
+def log_teams_after_save(sender, instance, created, **kwargs):
+    if created:
+        return
+    old_changes, new_changes = _changed_values(instance, TEAMS_ALERT_TRACKED_FIELDS + ("webhook_url",))
+    if not new_changes:
+        return
+    # The webhook address works like a password, so only record that it changed
+    if "webhook_url" in new_changes:
+        new_changes["webhook_url"] = "changed"
+        old_changes["webhook_url"] = "previous address (hidden)"
+    record_audit("update_teams_alerts", "TeamsAlertSetting", instance.pk, old_changes, new_changes)
+
+
+def remember_maintenance_before_save(sender, instance, update_fields=None, **kwargs):
+    _remember_old_values(sender, instance, MAINTENANCE_TRACKED_FIELDS, update_fields)
+
+
+def log_maintenance_after_save(sender, instance, created, **kwargs):
+    if created:
+        return
+    old_changes, new_changes = _changed_values(instance, MAINTENANCE_TRACKED_FIELDS)
+    if new_changes:
+        record_audit("update_maintenance", "MaintenanceSetting", instance.pk, old_changes, new_changes)
+
+
+def remember_issue_before_save(sender, instance, update_fields=None, **kwargs):
+    _remember_old_values(sender, instance, ISSUE_TRACKED_FIELDS, update_fields)
+
+
+def log_issue_after_save(sender, instance, created, **kwargs):
+    if created:
+        record_audit("create_issue", "Issue", instance.pk, None, {"subject": instance.subject, "status": instance.status})
+        return
+    old_changes, new_changes = _changed_values(instance, ISSUE_TRACKED_FIELDS)
+    if new_changes:
+        record_audit("update_issue", "Issue", instance.pk, old_changes, new_changes)
+
+
+def log_issue_after_delete(sender, instance, **kwargs):
+    record_audit("delete_issue", "Issue", instance.pk, {"subject": instance.subject, "status": instance.status}, None)
+
+
+def log_backup_after_save(sender, instance, created, **kwargs):
+    # The automatic hourly backups would add 24 entries a day nobody acted on; people's own backups are logged
+    if created and not instance.file.startswith("db.hourly."):
+        record_audit("create_backup", "Backup", instance.pk, None, {"file": instance.file, "status": instance.status})
+
+
+def record_password_reset_request(email):
+    """Called when someone asks for a reset link. The address is stored as typed, because the person may not have an account."""
+    record_audit("password_reset_request", "User", "", None, {"email": (email or "")[:MAX_EMAIL_LENGTH]}, actor_email=(email or "")[:MAX_EMAIL_LENGTH])
+
+
+def record_password_reset_complete(user):
+    record_audit("password_reset_complete", "User", user.pk, None, {"email": getattr(user, "email", "") or ""}, actor=user)
+
+
 def record_successful_sign_in(sender, request, user, **kwargs):
     _record_sign_in(getattr(user, "email", ""), True, request)
+    # Every role (Pastor included) gets an Audit Log entry as well as the System health row
+    record_audit("sign_in", "UserType", user.pk, None, {"ip": client_ip_address(request or current_request())}, actor=user)
 
 
 def record_failed_sign_in(sender, credentials, request=None, **kwargs):
-    _record_sign_in(credentials.get("username") or credentials.get("email") or "", False, request)
+    email = credentials.get("username") or credentials.get("email") or ""
+    _record_sign_in(email, False, request)
+    record_audit("sign_in_failed", "Login", "", None, {"email": email[:MAX_EMAIL_LENGTH], "ip": client_ip_address(request or current_request())}, actor_email=email[:MAX_EMAIL_LENGTH])
 
 
 def connect_audit_signals():
@@ -177,5 +250,17 @@ def connect_audit_signals():
     for model, before_save, after_save in pairs:
         pre_save.connect(before_save, sender=model, dispatch_uid=f"ops-audit-pre-{model.__name__}")
         post_save.connect(after_save, sender=model, dispatch_uid=f"ops-audit-post-{model.__name__}")
+    from .models import Backup, Issue, MaintenanceSetting, TeamsAlertSetting
+
+    more_pairs = (
+        (TeamsAlertSetting, remember_teams_before_save, log_teams_after_save),
+        (MaintenanceSetting, remember_maintenance_before_save, log_maintenance_after_save),
+        (Issue, remember_issue_before_save, log_issue_after_save),
+    )
+    for model, before_save, after_save in more_pairs:
+        pre_save.connect(before_save, sender=model, dispatch_uid=f"ops-audit-pre-{model.__name__}")
+        post_save.connect(after_save, sender=model, dispatch_uid=f"ops-audit-post-{model.__name__}")
+    post_delete.connect(log_issue_after_delete, sender=Issue, dispatch_uid="ops-audit-delete-Issue")
+    post_save.connect(log_backup_after_save, sender=Backup, dispatch_uid="ops-audit-post-Backup")
     user_logged_in.connect(record_successful_sign_in, dispatch_uid="ops-signin-success")
     user_login_failed.connect(record_failed_sign_in, dispatch_uid="ops-signin-failure")

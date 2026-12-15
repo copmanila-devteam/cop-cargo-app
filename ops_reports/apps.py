@@ -21,3 +21,17 @@ class OpsReportsConfig(AppConfig):
         from .audit import connect_audit_signals
 
         connect_audit_signals()
+
+        self.start_background_jobs_for_the_dev_server()
+
+    @staticmethod
+    def start_background_jobs_for_the_dev_server():
+        """`manage.py runserver` runs the site in a child process (RUN_MAIN=true); start the hourly backup and alert jobs there.
+        Under gunicorn the same jobs are started from cargo_reports/wsgi.py."""
+        import os
+        import sys
+
+        if "runserver" in sys.argv and (os.environ.get("RUN_MAIN") == "true" or "--noreload" in sys.argv):
+            from .scheduler import start_background_jobs
+
+            start_background_jobs()

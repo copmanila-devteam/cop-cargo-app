@@ -1,5 +1,6 @@
 """Tests for the Audit log, sign-in tracking, System health and Backups."""
 import sqlite3
+from contextlib import closing
 import tempfile
 from datetime import date
 from pathlib import Path
@@ -39,6 +40,7 @@ class AuditCaptureTests(TestCase):
         self.admin = make_user("admin@example.org", "ADMIN", is_superuser=True)
         self.pastor = make_user("pastor@example.org", "PTR")
         self.client.force_login(self.admin)
+        AuditLog.objects.all().delete()  # signing in is itself audited (sign_in); these tests look at other actions
 
     def test_creating_a_record_is_not_an_edit(self):
         make_cashier_record(self.pastor)
@@ -91,9 +93,9 @@ class AuditCaptureTests(TestCase):
         self.pastor.type = "MGMT"
         self.pastor.save()
         self.assertTrue(AuditLog.objects.filter(action="update_role", object_id=str(self.pastor.pk)).exists())
-        before = AuditLog.objects.count()
-        self.client.force_login(self.pastor)  # updates last_login with update_fields
-        self.assertEqual(AuditLog.objects.count(), before)
+        before = AuditLog.objects.exclude(action="sign_in").count()
+        self.client.force_login(self.pastor)  # updates last_login with update_fields; the sign-in itself is logged as sign_in
+        self.assertEqual(AuditLog.objects.exclude(action="sign_in").count(), before)
 
     def test_a_logging_failure_never_breaks_the_save(self):
         record = make_cashier_record(self.pastor)
@@ -137,6 +139,7 @@ class AuditAndHealthApiTests(TestCase):
     def setUp(self):
         self.admin = make_user("admin@example.org", "ADMIN")
         self.client.force_login(self.admin)
+        AuditLog.objects.all().delete()  # signing in is itself audited (sign_in); this test counts the edit only
 
     def test_audit_returns_rows_with_the_fields_the_page_reads(self):
         record = make_cashier_record(self.admin)
@@ -146,7 +149,7 @@ class AuditAndHealthApiTests(TestCase):
         self.assertEqual(body["total"], 1)
         self.assertFalse(body["truncated"])
         self.assertEqual(set(body["rows"][0]), {"id", "when", "who", "action", "record", "old_value", "new_value"})
-        self.assertEqual(body["rows"][0]["action"], "update_remarks")
+        self.assertEqual(body["rows"][0]["action"], "Changed remarks")
 
     def test_audit_with_missing_tables_asks_for_the_database_update_instead_of_failing(self):
         from django.db import OperationalError
@@ -186,7 +189,7 @@ class BackupsTests(TestCase):
         self.addCleanup(self.folder.cleanup)
         self.database_file = Path(self.folder.name) / "live.sqlite3"
         self.backups_folder = Path(self.folder.name) / "backups"
-        with sqlite3.connect(self.database_file) as database:
+        with closing(sqlite3.connect(self.database_file)) as database, database:
             database.execute("CREATE TABLE people (name TEXT)")
             database.execute("INSERT INTO people VALUES ('before')")
         fake_connection = SimpleNamespace(settings_dict={"ENGINE": "django.db.backends.sqlite3", "NAME": str(self.database_file)}, close=lambda: None)
@@ -202,7 +205,7 @@ class BackupsTests(TestCase):
         self.client.force_login(self.admin)
 
     def names_in_live_database(self):
-        with sqlite3.connect(self.database_file) as database:
+        with closing(sqlite3.connect(self.database_file)) as database, database:
             return [row[0] for row in database.execute("SELECT name FROM people")]
 
     def test_back_up_now_writes_a_file_lists_it_and_logs_it(self):
@@ -242,7 +245,7 @@ class BackupsTests(TestCase):
         backup_file = make_database_backup("manual")
         sync_backup_records()
         backup = Backup.objects.get(file=backup_file.name)
-        with sqlite3.connect(self.database_file) as database:
+        with closing(sqlite3.connect(self.database_file)) as database, database:
             database.execute("INSERT INTO people VALUES ('after')")
         self.assertEqual(self.names_in_live_database(), ["before", "after"])
         # the Backup table lives in the test database, not the throw-away one, so it survives the restore

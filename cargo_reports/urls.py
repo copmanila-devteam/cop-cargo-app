@@ -20,23 +20,26 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib.auth import views as auth_views
 import cashier
+from Account.password_reset_views import AuditedPasswordResetConfirmView, ThrottledPasswordResetView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('reports/', include('ops_reports.urls')),  # CarGo Operations Reports
     path('', include('cashier.urls')),
     # Password reset URLs
-    path('password-reset/', auth_views.PasswordResetView.as_view(
+    path('password-reset/', ThrottledPasswordResetView.as_view(
         template_name='Authentication/password_reset.html',
         email_template_name='Authentication/password_reset_email.txt',
         html_email_template_name='Authentication/password_reset_email.html',
         subject_template_name='Authentication/password_reset_subject.txt',
     ), name='password_reset'),
     path('password-reset/done/', auth_views.PasswordResetDoneView.as_view(template_name='Authentication/password_reset_done.html'), name='password_reset_done'),
-    path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(template_name='Authentication/password_reset_confirm.html'), name='password_reset_confirm'),
+    path('reset/<uidb64>/<token>/', AuditedPasswordResetConfirmView.as_view(template_name='Authentication/password_reset_confirm.html'), name='password_reset_confirm'),
     path('reset/done/', auth_views.PasswordResetCompleteView.as_view(template_name='Authentication/password_reset_complete.html'), name='password_reset_complete'),
     # Release Notes
     path('release-notes/', cashier.views.release_notes, name='release-notes'),
+    # Report an issue (every signed-in role; the form sends to /reports/api/issues/report/)
+    path('report-issue/', cashier.views.report_issue_page, name='report-issue'),
 ]
 
 if settings.DEBUG:

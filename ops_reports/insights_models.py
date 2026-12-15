@@ -58,11 +58,11 @@ def _peso(amount):
 
 def _all_weeks(records, last_full_week):
     """Every Monday from the first record's week up to last_full_week."""
-    days = [d for d in map(_parse, records) if d]
+    days = [day for day in map(_parse, records) if day]
     if not days:
         return []
     first_week = _week_start(min(days))
-    return [first_week + timedelta(weeks=i) for i in range((last_full_week - first_week).days // 7 + 1)]
+    return [first_week + timedelta(weeks=week_offset) for week_offset in range((last_full_week - first_week).days // 7 + 1)]
 
 
 # ---------------------------------------------------------------- 1. demand forecast
@@ -107,15 +107,15 @@ def demand_forecasts(history_records, last_full_week):
         attendance = np.asarray(_series(weeks, "att", ordered_weeks))
         trips = np.asarray(_series(weeks, "trips", ordered_weeks))
         week_count = len(ordered_weeks)
-        feature_rows = {i: _demand_features(attendance, i, ordered_weeks[i]) for i in range(DEMAND_LAGS, week_count)}
-        test_indexes = [i for i in range(week_count - DEMAND_TEST_WEEKS, week_count) if i - DEMAND_LAGS >= 8]
+        feature_rows = {week_index: _demand_features(attendance, week_index, ordered_weeks[week_index]) for week_index in range(DEMAND_LAGS, week_count)}
+        test_indexes = [week_index for week_index in range(week_count - DEMAND_TEST_WEEKS, week_count) if week_index - DEMAND_LAGS >= 8]
         if not test_indexes:
             continue
         errors = {name: [] for name in candidates}
         naive_errors = []
         for test_index in test_indexes:
             train_indexes = list(range(DEMAND_LAGS, test_index))
-            train_x = [feature_rows[i] for i in train_indexes]
+            train_x = [feature_rows[week_index] for week_index in train_indexes]
             train_y = attendance[train_indexes]
             naive_errors.append(abs(attendance[test_index] - attendance[test_index - 3:test_index].mean()))
             for name, estimator in candidates.items():
@@ -126,7 +126,7 @@ def demand_forecasts(history_records, last_full_week):
         if mean_errors[best_name] >= float(np.mean(naive_errors)) or mean_errors[best_name] > MAX_DEMAND_ERROR_SHARE * float(attendance[-VEHICLE_MIX_WEEKS:].mean()):
             continue
         all_indexes = list(range(DEMAND_LAGS, week_count))
-        best_model = clone(candidates[best_name]).fit([feature_rows[i] for i in all_indexes], attendance[all_indexes])
+        best_model = clone(candidates[best_name]).fit([feature_rows[week_index] for week_index in all_indexes], attendance[all_indexes])
         expected = max(0.0, float(best_model.predict([_demand_features(np.append(attendance, 0.0), week_count, next_week)])[0]))
         typical_error = mean_errors[best_name]
         recent_attendance, recent_trips = float(attendance[-VEHICLE_MIX_WEEKS:].sum()), float(trips[-VEHICLE_MIX_WEEKS:].sum())
@@ -267,10 +267,10 @@ def membership_outlook(members, ordered_weeks):
     clusters = KMeans(n_clusters=SEGMENT_COUNT, n_init=10, random_state=0).fit(scaler.transform(pool_features))
     centres = scaler.inverse_transform(clusters.cluster_centers_)
     lapsing_cluster = int(np.argmax(centres[:, 1]))
-    others = [c for c in range(SEGMENT_COUNT) if c != lapsing_cluster]
-    active_cluster = max(others, key=lambda c: centres[c, 0])
+    others = [cluster for cluster in range(SEGMENT_COUNT) if cluster != lapsing_cluster]
+    active_cluster = max(others, key=lambda cluster: centres[cluster, 0])
     segment_name = {lapsing_cluster: "lapsing", active_cluster: "active"}
-    segment_name.update({c: "seasonal" for c in others if c != active_cluster})
+    segment_name.update({cluster: "seasonal" for cluster in others if cluster != active_cluster})
 
     churn_rows, churn_labels = [], []
     for as_of_week in ordered_weeks[-RECENT_TRAINING_WEEKS - CHURN_HORIZON_WEEKS:-CHURN_HORIZON_WEEKS]:
@@ -305,8 +305,8 @@ def subsidy_allocation(history_records, last_full_week, budget=None):
     from scipy.optimize import linprog
 
     pool_start = last_full_week - timedelta(weeks=SUBSIDY_BACKLOG_WEEKS - 1)
-    in_pool = [r for r in history_records if _parse(r) and pool_start <= _week_start(_parse(r)) <= last_full_week]
-    backlog = [r for r in in_pool if _is_unpaid(r) and r.get("campus")]
+    in_pool = [record for record in history_records if _parse(record) and pool_start <= _week_start(_parse(record)) <= last_full_week]
+    backlog = [record for record in in_pool if _is_unpaid(record) and record.get("campus")]
     if not backlog:
         return None
     released_by_week = defaultdict(float)
@@ -318,17 +318,17 @@ def subsidy_allocation(history_records, last_full_week, budget=None):
         budget_source = f"the recent weekly average released over {SUBSIDY_BACKLOG_WEEKS} weeks"
     if budget <= 0:
         return None
-    shortfalls = np.asarray([(r.get("subsidy_amount") or 0) - (r.get("amount_released") or 0) for r in backlog], dtype=float)
-    member_counts = np.asarray([r.get("members") or 0 for r in backlog], dtype=float)
+    shortfalls = np.asarray([(record.get("subsidy_amount") or 0) - (record.get("amount_released") or 0) for record in backlog], dtype=float)
+    member_counts = np.asarray([record.get("members") or 0 for record in backlog], dtype=float)
     total_shortfall = float(shortfalls.sum())
     covers_all = total_shortfall <= budget
     funded_fraction = np.ones(len(backlog))
     if not covers_all:
-        campuses = sorted({r["campus"] for r in backlog})
+        campuses = sorted({record["campus"] for record in backlog})
         budget_row = shortfalls
         floor_rows, floor_limits = [], []
         for campus in campuses:
-            in_campus = np.asarray([1.0 if r["campus"] == campus else 0.0 for r in backlog])
+            in_campus = np.asarray([1.0 if record["campus"] == campus else 0.0 for record in backlog])
             campus_shortfall = float((shortfalls * in_campus).sum())
             floor = FAIRNESS_FLOOR * min(campus_shortfall, budget * campus_shortfall / total_shortfall)
             floor_rows.append(-(shortfalls * in_campus))
@@ -383,18 +383,18 @@ def quality_review(history_records, today):
     from sklearn.ensemble import IsolationForest
 
     window_start = _week_start(today) - timedelta(weeks=QUALITY_WINDOW_WEEKS)
-    dated = [r for r in history_records if _parse(r)]
-    in_window = [r for r in dated if _parse(r) >= window_start]
-    paid_history = [r for r in dated if (r.get("subsidy_amount") or 0) > 0]
-    tier_counts = Counter(r["subsidy_amount"] for r in paid_history)
+    dated = [record for record in history_records if _parse(record)]
+    in_window = [record for record in dated if _parse(record) >= window_start]
+    paid_history = [record for record in dated if (record.get("subsidy_amount") or 0) > 0]
+    tier_counts = Counter(record["subsidy_amount"] for record in paid_history)
     tier_amounts = {amount for amount, count in tier_counts.items() if count >= max(3, 0.01 * len(paid_history))} if len(paid_history) >= 30 else set()
     problems = _record_problems(in_window, tier_amounts)
     outliers, drift = 0, None
     if len(paid_history) >= MIN_QUALITY_ROWS:
-        forest = IsolationForest(n_estimators=200, random_state=0, contamination="auto").fit([_record_features(r) for r in paid_history])
-        recent_paid = [r for r in in_window if (r.get("subsidy_amount") or 0) > 0]
+        forest = IsolationForest(n_estimators=200, random_state=0, contamination="auto").fit([_record_features(record) for record in paid_history])
+        recent_paid = [record for record in in_window if (record.get("subsidy_amount") or 0) > 0]
         if recent_paid:
-            scores = forest.decision_function([_record_features(r) for r in recent_paid])
+            scores = forest.decision_function([_record_features(record) for record in recent_paid])
             outliers = int(sum(1 for score in scores if score < -0.05))
         drift = _subsidy_drift(paid_history, today)
     note = None if len(paid_history) >= MIN_QUALITY_ROWS else "Outlier and drift checks skipped: not enough paid history yet."
@@ -407,10 +407,10 @@ def _subsidy_drift(paid_history, today):
 
     recent_start = _week_start(today) - timedelta(weeks=DRIFT_RECENT_WEEKS)
     baseline_start = recent_start - timedelta(weeks=DRIFT_BASELINE_WEEKS)
-    per_member = lambda r: r["subsidy_amount"] / r["members"]
-    usable = [r for r in paid_history if (r.get("members") or 0) > 0]
-    recent = [per_member(r) for r in usable if _parse(r) >= recent_start]
-    baseline = [per_member(r) for r in usable if baseline_start <= _parse(r) < recent_start]
+    per_member = lambda record: record["subsidy_amount"] / record["members"]
+    usable = [record for record in paid_history if (record.get("members") or 0) > 0]
+    recent = [per_member(record) for record in usable if _parse(record) >= recent_start]
+    baseline = [per_member(record) for record in usable if baseline_start <= _parse(record) < recent_start]
     if len(recent) < MIN_DRIFT_ROWS or len(baseline) < MIN_DRIFT_ROWS:
         return None
     effect, p_value = ks_2samp(recent, baseline)
@@ -449,7 +449,7 @@ def extra_insights(history_records, today, last_full_week, subsidy_budget=None):
     if outlook:
         summary, note = outlook
         notes.extend([note] if note else [])
-        for row in [r for r in summary if round(r["expected_misses"]) >= 1 or r["to_remind"]][:2]:
+        for row in [summary_row for summary_row in summary if round(summary_row["expected_misses"]) >= 1 or summary_row["to_remind"]][:2]:
             misses = round(row["expected_misses"])
             overbook = min(50, round(100 * misses / max(1, row["rode_last_week"] - misses)))
             cards.append({
@@ -464,7 +464,7 @@ def extra_insights(history_records, today, last_full_week, subsidy_budget=None):
     if membership:
         summary, note = membership
         notes.extend([note] if note else [])
-        for row in [r for r in summary if r["at_risk"] + r["lapsing"] >= 3][:2]:
+        for row in [summary_row for summary_row in summary if summary_row["at_risk"] + summary_row["lapsing"] >= 3][:2]:
             drifting = row["at_risk"]
             cards.append({
                 "id": f"membership-{row['campus']}", "kind": "membership", "severity": "medium" if drifting + row["lapsing"] >= 10 else "info",
@@ -477,7 +477,7 @@ def extra_insights(history_records, today, last_full_week, subsidy_budget=None):
 
     allocation = run("Subsidy allocation", lambda: subsidy_allocation(history_records, last_full_week, subsidy_budget))
     if allocation:
-        campus_text = "; ".join(f"{c['campus']}: {c['bookings']} bookings, {_peso(c['amount'])}" for c in allocation["campuses"][:3])
+        campus_text = "; ".join(f"{campus_row['campus']}: {campus_row['bookings']} bookings, {_peso(campus_row['amount'])}" for campus_row in allocation["campuses"][:3])
         title = (f"{_peso(allocation['budget'])} covers all {allocation['backlog_bookings']} unpaid bookings" if allocation["covers_all"]
                  else f"{_peso(allocation['budget'])} can settle {allocation['settled_bookings']} of {allocation['backlog_bookings']} unpaid bookings in full")
         cards.append({

@@ -8,6 +8,8 @@ POST /reports/api/alerts/teams/send/   -> post the alerts shown on the Alerts pa
 """
 import json
 
+from .audit import record_audit
+
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
@@ -15,6 +17,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
+from .permissions import has_permission
 from .models import TeamsAlertSetting
 from .teams_alerts import (
     MAX_ALERTS_PER_MESSAGE, alerts_at_or_above, build_alert_message, build_test_message, mask_webhook_url,
@@ -27,7 +30,7 @@ ALERTS_PAGE_PATH = "/reports/alerts/"
 
 
 def can_manage_teams_alerts(user) -> bool:
-    return user.is_superuser or getattr(user, "type", None) in TEAMS_ALERT_MANAGER_TYPES
+    return has_permission(user, "manage_alerts")
 
 
 def current_setting_or_none():
@@ -133,7 +136,9 @@ def teams_alert_test_api(request):
     if not setting.is_configured:
         return JsonResponse({"error": "Save the Teams webhook link first."}, status=400)
     sender_name = (request.user.get_full_name() or "").strip() or request.user.email
-    return send_message(request, setting, build_test_message(sender_name, request.build_absolute_uri(ALERTS_PAGE_PATH)))
+    response = send_message(request, setting, build_test_message(sender_name, request.build_absolute_uri(ALERTS_PAGE_PATH)))
+    record_audit("send_teams_test", "TeamsAlertSetting", setting.pk, None, {"ok": response.status_code == 200})
+    return response
 
 
 def clean_alerts(raw_alerts):
@@ -168,6 +173,7 @@ def teams_alert_send_api(request):
     data_date = str(body.get("data_date") or "")[:10]
     response = send_message(request, setting, build_alert_message(alerts_to_send, data_date, request.build_absolute_uri(ALERTS_PAGE_PATH)))
     sent_count = min(len(alerts_to_send), MAX_ALERTS_PER_MESSAGE) if response.status_code == 200 else 0
+    record_audit("send_teams_alerts", "TeamsAlertSetting", setting.pk, None, {"sent": sent_count, "data_date": data_date})
     response_body = json.loads(response.content)
     response_body["sent"] = sent_count
     return JsonResponse(response_body, status=response.status_code)

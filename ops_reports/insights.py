@@ -45,27 +45,27 @@ def _is_unpaid(rec):
 def weekly_table(records):
     """{campus: {week_start: {trips, att, unpaid, late}}} from approved records."""
     out = defaultdict(lambda: defaultdict(lambda: {"trips": 0, "att": 0, "unpaid": 0, "late": 0}))
-    for r in records:
-        d = _parse(r)
-        if not d or not r.get("campus"):
+    for record in records:
+        day = _parse(record)
+        if not day or not record.get("campus"):
             continue
-        w = out[r["campus"]][_week_start(d)]
-        w["trips"] += 1
-        w["att"] += r.get("members") or 0
-        w["unpaid"] += 1 if _is_unpaid(r) else 0
-        w["late"] += 1 if LATE_RE.search(r.get("remarks") or "") else 0
+        week_totals = out[record["campus"]][_week_start(day)]
+        week_totals["trips"] += 1
+        week_totals["att"] += record.get("members") or 0
+        week_totals["unpaid"] += 1 if _is_unpaid(record) else 0
+        week_totals["late"] += 1 if LATE_RE.search(record.get("remarks") or "") else 0
     return out
 
 
 def _series(weeks, key, ordered):
     """Value of `key` for each week in `ordered` (0 where the campus had no trips)."""
-    def val(w):
-        row = weeks.get(w)
+    def val(week):
+        row = weeks.get(week)
         if not row or not row["trips"]:
             return 0.0
         return {"unpaid_rate": row["unpaid"] / row["trips"], "late_rate": row["late"] / row["trips"],
                 "trips": row["trips"], "att": row["att"]}[key]
-    return [val(w) for w in ordered]
+    return [val(week) for week in ordered]
 
 
 def _robust_z(history, value):
@@ -87,21 +87,21 @@ def anomalies(table, ordered):
     keys = ("att", "trips", "unpaid_rate", "late_rate")
     rows, owners = [], []
     for campus, weeks in table.items():
-        active = [w for w in ordered if weeks.get(w, {}).get("trips")]
+        active = [week for week in ordered if weeks.get(week, {}).get("trips")]
         if len(active) < MIN_WEEKS:
             continue
-        for w in active:
-            rows.append([_series({w: weeks[w]}, k, [w])[0] for k in keys])
-            owners.append((campus, w))
+        for week in active:
+            rows.append([_series({week: weeks[week]}, metric, [week])[0] for metric in keys])
+            owners.append((campus, week))
     if len(rows) < 3 * MIN_WEEKS:
         return []
     X = StandardScaler().fit_transform(np.asarray(rows))
     flags = IsolationForest(n_estimators=200, random_state=0, contamination="auto").fit_predict(X)
-    flagged = {o for o, f in zip(owners, flags) if f == -1}
+    flagged = {owner for owner, flag in zip(owners, flags) if flag == -1}
 
     found = []
     for campus, weeks in table.items():
-        active = [w for w in ordered if weeks.get(w, {}).get("trips")]
+        active = [week for week in ordered if weeks.get(week, {}).get("trips")]
         if len(active) < MIN_WEEKS:
             continue
         last = active[-1]
@@ -109,17 +109,17 @@ def anomalies(table, ordered):
             continue
         history = active[:-1]
         best = None
-        for k in keys:
-            z, med = _robust_z(_series(weeks, k, history), _series(weeks, k, [last])[0])
+        for metric in keys:
+            z, med = _robust_z(_series(weeks, metric, history), _series(weeks, metric, [last])[0])
             if best is None or abs(z) > abs(best[1]):
-                best = (k, z, med, _series(weeks, k, [last])[0])
+                best = (metric, z, med, _series(weeks, metric, [last])[0])
         # Rates from a handful of bookings swing on chance alone: demand a real move on a real sample.
         if best and best[0].endswith("_rate") and (abs(best[3] - best[2]) < 0.10 or weeks[last]["trips"] < 5):
             continue
         if best and abs(best[1]) >= 2:
             found.append({"campus": campus, "week": last.isoformat(), "metric": best[0], "z": best[1],
                           "usual": best[2], "value": best[3]})
-    return sorted(found, key=lambda f: -abs(f["z"]))[:3]
+    return sorted(found, key=lambda finding: -abs(finding["z"]))[:3]
 
 
 def forecasts(table, ordered):
@@ -131,7 +131,7 @@ def forecasts(table, ordered):
     for campus, weeks in table.items():
         recent = ordered[-FORECAST_WEEKS:]
         y = np.asarray(_series(weeks, "att", recent))
-        if sum(1 for w in recent if weeks.get(w, {}).get("trips")) < MIN_WEEKS:
+        if sum(1 for week in recent if weeks.get(week, {}).get("trips")) < MIN_WEEKS:
             continue
         X = np.arange(len(y)).reshape(-1, 1)
         m = LinearRegression().fit(X, y)
@@ -143,7 +143,7 @@ def forecasts(table, ordered):
                     "high": round(nxt + spread), "last": int(y[-1]), "slope": float(m.coef_[0]),
                     "avg_group": att_tot / trip_tot if trip_tot else 0.0,
                     "next_groups": round(nxt / (att_tot / trip_tot)) if att_tot and trip_tot else 0})
-    return sorted(out, key=lambda f: -f["next_attendees"])
+    return sorted(out, key=lambda forecast: -forecast["next_attendees"])
 
 
 def unpaid_risk(records):
@@ -155,16 +155,16 @@ def unpaid_risk(records):
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
 
-    data = [r for r in records if _parse(r) and r.get("campus")]
-    y = np.asarray([1 if _is_unpaid(r) else 0 for r in data])
+    data = [record for record in records if _parse(record) and record.get("campus")]
+    y = np.asarray([1 if _is_unpaid(record) else 0 for record in data])
     if len(data) < MIN_RISK_ROWS or min(int(y.sum()), int(len(y) - y.sum())) < MIN_MINORITY:
         return None
 
-    def feats(r):
-        return {"campus=" + r["campus"]: 1, "day=" + (r.get("service_day") or "?"): 1,
-                "time=" + (r.get("service_time") or "?"): 1, "members": r.get("members") or 0,
-                "subsidy": r.get("subsidy_amount") or 0, "weekday": _parse(r).weekday()}
-    rows = [feats(r) for r in data]
+    def feats(record):
+        return {"campus=" + record["campus"]: 1, "day=" + (record.get("service_day") or "?"): 1,
+                "time=" + (record.get("service_time") or "?"): 1, "members": record.get("members") or 0,
+                "subsidy": record.get("subsidy_amount") or 0, "weekday": _parse(record).weekday()}
+    rows = [feats(record) for record in data]
     model = make_pipeline(DictVectorizer(sparse=False), StandardScaler(),
                           LogisticRegression(C=0.5, max_iter=500))
     cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=0)
@@ -178,14 +178,14 @@ def unpaid_risk(records):
         seg[(r["campus"], r.get("service_day") or "", r.get("service_time") or "")].append((p, actual))
     ranked = [{"campus": c, "day": d, "time": t, "n": len(v), "risk": float(np.mean([p for p, _ in v])),
                "actual": float(np.mean([a for _, a in v]))} for (c, d, t), v in seg.items() if len(v) >= 5]
-    return {"auc": auc, "segments": sorted(ranked, key=lambda s: -s["risk"])[:3]}
+    return {"auc": auc, "segments": sorted(ranked, key=lambda segment: -segment["risk"])[:3]}
 
 
 METRIC_LABEL = {"att": "attendees", "trips": "bookings", "unpaid_rate": "unpaid rate", "late_rate": "late-remark rate"}
 
 
-def _fmt(metric, v):
-    return f"{v * 100:.0f}%" if metric.endswith("_rate") else f"{v:.0f}"
+def _fmt(metric, value):
+    return f"{value * 100:.0f}%" if metric.endswith("_rate") else f"{value:.0f}"
 
 
 def build_insights(records, today=None, history=None, subsidy_budget=None):
@@ -205,57 +205,57 @@ def build_insights(records, today=None, history=None, subsidy_budget=None):
     current = _week_start(today)
     # Leave the running week out: it is incomplete and would always look like a drop.
     last_full = current - timedelta(weeks=1)
-    dated = [w for weeks in table.values() for w in weeks if w <= last_full]
+    dated = [week for weeks in table.values() for week in weeks if week <= last_full]
     if not dated:
         return {"available": True, "insights": [], "notes": ["Not enough history yet."], "weeks": 0, "records": len(records),
                 "last_week": last_full.isoformat()}
     first = min(dated)
-    ordered = [first + timedelta(weeks=i) for i in range((last_full - first).days // 7 + 1)]
+    ordered = [first + timedelta(weeks=week_offset) for week_offset in range((last_full - first).days // 7 + 1)]
     table = {c: {w: v for w, v in weeks.items() if w <= last_full} for c, weeks in table.items()}
-    train = [r for r in records if (_parse(r) or today) < current]
+    train = [record for record in records if (_parse(record) or today) < current]
 
     insights, notes = [], []
-    for a in anomalies(table, ordered):
-        up = a["z"] > 0
-        bad = (a["metric"] in ("unpaid_rate", "late_rate") and up) or (a["metric"] in ("att", "trips") and not up)
+    for anomaly in anomalies(table, ordered):
+        up = anomaly["z"] > 0
+        bad = (anomaly["metric"] in ("unpaid_rate", "late_rate") and up) or (anomaly["metric"] in ("att", "trips") and not up)
         insights.append({
-            "id": f"anomaly-{a['campus']}", "kind": "anomaly", "severity": "high" if bad else "info",
-            "title": f"{a['campus']}: unusual {METRIC_LABEL[a['metric']]} last week",
-            "detail": f"{_fmt(a['metric'], a['value'])} against a usual {_fmt(a['metric'], a['usual'])} for this campus "
-                      f"({abs(a['z']):.1f}× its normal swing). Check the week of {a['week']} before it repeats.",
-            "action": {"label": "See that week's records", "view": "records", "filter": {"campus": a["campus"]},
-                       "range": {"d0": a["week"], "d1": (date.fromisoformat(a["week"]) + timedelta(days=6)).isoformat()}},
+            "id": f"anomaly-{anomaly['campus']}", "kind": "anomaly", "severity": "high" if bad else "info",
+            "title": f"{anomaly['campus']}: unusual {METRIC_LABEL[anomaly['metric']]} last week",
+            "detail": f"{_fmt(anomaly['metric'], anomaly['value'])} against a usual {_fmt(anomaly['metric'], anomaly['usual'])} for this campus "
+                      f"({abs(anomaly['z']):.1f}× its normal swing). Check the week of {anomaly['week']} before it repeats.",
+            "action": {"label": "See that week's records", "view": "records", "filter": {"campus": anomaly["campus"]},
+                       "range": {"d0": anomaly["week"], "d1": (date.fromisoformat(anomaly["week"]) + timedelta(days=6)).isoformat()}},
         })
     fc = forecasts(table, ordered)
     from .insights_models import extra_insights  # imported here because that module imports helpers from this one
     extra_cards, extra_notes, demand = extra_insights(history if history is not None else records, today, last_full, subsidy_budget)
-    for f in fc:
-        better = demand.get(f["campus"])
+    for forecast in fc:
+        better = demand.get(forecast["campus"])
         if better:
-            f.update(better, slope=better["next_attendees"] - f["last"])
-    for f in fc[:2]:
-        trend = "rising" if f["slope"] > 1 else "falling" if f["slope"] < -1 else "steady"
+            forecast.update(better, slope=better["next_attendees"] - forecast["last"])
+    for forecast in fc[:2]:
+        trend = "rising" if forecast["slope"] > 1 else "falling" if forecast["slope"] < -1 else "steady"
         insights.append({
-            "id": f"forecast-{f['campus']}", "kind": "forecast", "severity": "info",
-            "title": f"{f['campus']}: plan for about {f['next_attendees']} attendees next week",
-            "detail": f"Trend is {trend}; expected range {f['low']}–{f['high']} (last week {f['last']}). "
-                      f"At the recent average of {f['avg_group']:.1f} per group, that is roughly {f['next_groups']} bookings"
-                      + (f" ({', '.join(str(v['count']) + ' ' + v['type'] for v in f['vehicles'])})." if f.get("vehicles") else ".")
-                      + (f" Model: {f['model']}, typically off by {f['typical_error']}." if f.get("model") else ""),
-            "action": {"label": "See the last 3 weeks behind this", "view": "records", "filter": {"campus": f["campus"]},
+            "id": f"forecast-{forecast['campus']}", "kind": "forecast", "severity": "info",
+            "title": f"{forecast['campus']}: plan for about {forecast['next_attendees']} attendees next week",
+            "detail": f"Trend is {trend}; expected range {forecast['low']}–{forecast['high']} (last week {forecast['last']}). "
+                      f"At the recent average of {forecast['avg_group']:.1f} per group, that is roughly {forecast['next_groups']} bookings"
+                      + (f" ({', '.join(str(vehicle['count']) + ' ' + vehicle['type'] for vehicle in forecast['vehicles'])})." if forecast.get("vehicles") else ".")
+                      + (f" Model: {forecast['model']}, typically off by {forecast['typical_error']}." if forecast.get("model") else ""),
+            "action": {"label": "See the last 3 weeks behind this", "view": "records", "filter": {"campus": forecast["campus"]},
                        "range": {"d0": (last_full - timedelta(weeks=FORECAST_WEEKS - 1)).isoformat(), "d1": (last_full + timedelta(days=6)).isoformat()}},
             # Structured numbers so each role's dashboard can word the forecast for its own job.
-            "data": {"campus": f["campus"], "expected": f["next_attendees"], "low": f["low"], "high": f["high"], "last": f["last"],
-                     "avg_group": round(f["avg_group"], 1), "bookings": f["next_groups"], "trend": trend,
-                     "model": f.get("model", "Linear trend"), "vehicles": f.get("vehicles", [])},
+            "data": {"campus": forecast["campus"], "expected": forecast["next_attendees"], "low": forecast["low"], "high": forecast["high"], "last": forecast["last"],
+                     "avg_group": round(forecast["avg_group"], 1), "bookings": forecast["next_groups"], "trend": trend,
+                     "model": forecast.get("model", "Linear trend"), "vehicles": forecast.get("vehicles", [])},
         })
-    for f in fc:
-        if f["avg_group"] and f["avg_group"] < 10 and f["next_groups"] >= 3:
+    for forecast in fc:
+        if forecast["avg_group"] and forecast["avg_group"] < 10 and forecast["next_groups"] >= 3:
             insights.append({
-                "id": f"rightsize-{f['campus']}", "kind": "rightsize", "severity": "medium",
-                "title": f"{f['campus']}: groups average {f['avg_group']:.1f} members",
+                "id": f"rightsize-{forecast['campus']}", "kind": "rightsize", "severity": "medium",
+                "title": f"{forecast['campus']}: groups average {forecast['avg_group']:.1f} members",
                 "detail": "Below 10 on average, so smaller vehicles or merged groups may fit next week's bookings better.",
-                "action": {"label": "Review small groups", "view": "records", "filter": {"campus": f["campus"], "flag": "small"}},
+                "action": {"label": "Review small groups", "view": "records", "filter": {"campus": forecast["campus"], "flag": "small"}},
             })
             break
     risk = unpaid_risk(train)
@@ -264,19 +264,19 @@ def build_insights(records, today=None, history=None, subsidy_budget=None):
     elif not risk["segments"]:
         notes.append(f"Unpaid-risk model skipped: it scored {risk['auc']:.2f}, too close to chance to trust.")
     else:
-        for s in risk["segments"][:2]:
-            label = " ".join(x for x in (s["campus"], s["day"], s["time"]) if x)
+        for segment in risk["segments"][:2]:
+            label = " ".join(part for part in (segment["campus"], segment["day"], segment["time"]) if part)
             insights.append({
                 "id": f"risk-{label}", "kind": "risk", "severity": "medium",
                 "title": f"{label}: highest chance of ending unpaid",
-                "detail": f"Modelled risk {s['risk'] * 100:.0f}% over {s['n']} bookings; {s['actual'] * 100:.0f}% were actually unpaid. "
+                "detail": f"Modelled risk {segment['risk'] * 100:.0f}% over {segment['n']} bookings; {segment['actual'] * 100:.0f}% were actually unpaid. "
                           f"Confirm release amounts for this slot first (model score {risk['auc']:.2f}).",
-                "action": {"label": "Review unpaid subsidies", "view": "records", "filter": {"campus": s["campus"], "flag": "short"}},
+                "action": {"label": "Review unpaid subsidies", "view": "records", "filter": {"campus": segment["campus"], "flag": "short"}},
             })
     insights.extend(extra_cards)
     notes.extend(extra_notes)
     order = {"high": 0, "medium": 1, "info": 2}
-    insights.sort(key=lambda i: order[i["severity"]])
+    insights.sort(key=lambda insight: order[insight["severity"]])
     if not insights:
         notes.append("No unusual weeks, and no segment stands out. Nothing needs a model-based flag right now.")
     return {"available": True, "insights": insights, "notes": notes, "weeks": len(ordered), "records": len(train),

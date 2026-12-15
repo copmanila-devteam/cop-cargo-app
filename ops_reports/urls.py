@@ -4,7 +4,7 @@
 """
 from django.urls import path
 
-from . import issues_views, system_views, teams_alert_views, views
+from . import issues_views, manage_views, report_email_views, notification_views, reauth, system_views, teams_alert_views, views
 
 urlpatterns = [
     path("", views.reports_app, name="ops-reports"),
@@ -14,6 +14,15 @@ urlpatterns = [
     path("api/insights/", views.insights_api, name="ops-reports-insights-api"),
     path("api/fares/", views.fares_api, name="ops-reports-fares-api"),
     path("api/issues/", issues_views.issues_api, name="ops-reports-issues-api"),
+    path("api/issues/report/", issues_views.report_issue_api, name="ops-reports-issue-report-api"),
+    path("api/reauth/", reauth.reauth_api, name="ops-reports-reauth-api"),
+    path("api/permissions/", manage_views.permissions_api, name="ops-reports-permissions-api"),
+    path("api/manage/", manage_views.manage_index_api, name="ops-reports-manage-index-api"),
+    path("api/manage/<slug:table_key>/", manage_views.manage_table_api, name="ops-reports-manage-table-api"),
+    path("api/manage/<slug:table_key>/<int:row_id>/", manage_views.manage_row_api, name="ops-reports-manage-row-api"),
+    path("api/notifications/", notification_views.notification_preferences_api, name="ops-reports-notifications-api"),
+    path("api/updates/", notification_views.updates_api, name="ops_reports_updates_api"),
+    path("api/alerts/feed/", notification_views.alert_feed_api, name="ops-reports-alert-feed-api"),
     path("api/issues/<int:pk>/", issues_views.issue_detail_api, name="ops-reports-issue-api"),
     path("api/audit/", system_views.audit_api, name="ops-reports-audit-api"),
     path("api/health/", system_views.health_api, name="ops-reports-health-api"),
@@ -22,5 +31,7 @@ urlpatterns = [
     path("api/maintenance/", system_views.maintenance_api, name="ops-reports-maintenance-api"),
     path("api/alerts/teams/", teams_alert_views.teams_alert_settings_api, name="ops-reports-teams-alerts-api"),
     path("api/alerts/teams/test/", teams_alert_views.teams_alert_test_api, name="ops-reports-teams-alerts-test-api"),
+    path("brief/<str:token>.png", report_email_views.summary_image, name="ops-reports-summary-image"),
+    path("api/report-email/send/", report_email_views.send_report_email_api, name="ops-reports-report-email-send-api"),
     path("api/alerts/teams/send/", teams_alert_views.teams_alert_send_api, name="ops-reports-teams-alerts-send-api"),
 ]

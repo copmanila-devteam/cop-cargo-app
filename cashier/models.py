@@ -289,7 +289,7 @@ class Cashier(models.Model):
 
     plate_num = models.CharField(max_length=200, validators=[plate_regex],
 
-        help_text="Format: ABC 123")
+        help_text="Format: ABC 123. Optional: leave blank when the vehicle has no plate yet.", null=False, blank=True, default="")
 
     # users = models.ManyToManyField(Attendees, through='CashierUsers', related_name='cashier_entries')
 

@@ -30,6 +30,7 @@ from cashier.models import CargoDetails, Cashier, Matrix, RemarksList
 
 from .data_cache import RECORDS_CACHE_SECONDS, cache_key, viewer_scope_key
 from .insights import build_insights
+from .permissions import PERMISSION_BY_CODE, has_permission
 
 # Roles allowed to open the reports. ACNT = Accountant, FI = Finance, PTR = Pastor,
 # ADMIN = Admin, MGMT = Management. Leaders (LE) are sent back to their own landing page.
@@ -45,7 +46,7 @@ ALLOWED_TYPES = {"ACNT", "FI", "PTR", "ADMIN", "MGMT"}
 # A test keeps the two lists equal.
 REPORT_VIEWS = {
     "approvals", "campuses", "payouts", "leaders", "vehicles", "records", "settings", "definitions", "releases", "email",
-    "alerts", "reconcile", "roster", "liveboard", "issues", "fares", "audit", "health", "backups", "approval-pages",
+    "alerts", "reconcile", "roster", "liveboard", "issues", "fares", "audit", "health", "backups", "manage", "reportissue",
 }
 
 # Pastor and Cashier (Finance) always see only their designated campus, even when it is Campus Main.
@@ -112,15 +113,15 @@ def approvals_queue(user, start, end):
         user,
     )
     items = []
-    for c in qs:
-        day, time = _service_parts(c)
-        when = timezone.localtime(c.time_arrived).date() if c.time_arrived else c.date
+    for pending_booking in qs:
+        day, time = _service_parts(pending_booking)
+        when = timezone.localtime(pending_booking.time_arrived).date() if pending_booking.time_arrived else pending_booking.date
         items.append({
             "date": when.isoformat(),
-            "campus": (c.campus.name if c.campus else "").removeprefix("Campus ").strip(),
+            "campus": (pending_booking.campus.name if pending_booking.campus else "").removeprefix("Campus ").strip(),
             "service_day": day,
             "service_time": time,
-            "status": "rejected" if c.rejected else "pending",
+            "status": "rejected" if pending_booking.rejected else "pending",
         })
     return items
 
@@ -144,12 +145,12 @@ def role_remarks_for(cashier_ids):
         .select_related("user")
         .order_by("timestamp")
     )
-    for r in entries:  # ascending, so the latest remark of each role wins
-        u = r.user
-        out.setdefault(r.cashier_id, {})[u.type] = {
-            "text": r.description,
-            "by": f"{u.first_name or ''} {u.last_name or ''}".strip() or u.email,
-            "at": timezone.localtime(r.timestamp).strftime("%Y-%m-%dT%H:%M"),
+    for remark in entries:  # ascending, so the latest remark of each role wins
+        remark_author = remark.user
+        out.setdefault(remark.cashier_id, {})[remark_author.type] = {
+            "text": remark.description,
+            "by": f"{remark_author.first_name or ''} {remark_author.last_name or ''}".strip() or remark_author.email,
+            "at": timezone.localtime(remark.timestamp).strftime("%Y-%m-%dT%H:%M"),
         }
     return out
 
@@ -168,8 +169,8 @@ def to_record(cashier, attendees, request, role_remarks=None):
     day, time = _service_parts(cashier)
     campus = cashier.campus.name if cashier.campus else ""
     passengers = sorted(
-        ({"name": " ".join(p for p in (a.first_name, a.middle_name or "", a.last_name) if p), "cop_id": a.cop_id} for a in attendees if a),
-        key=lambda p: p["name"].lower(),
+        ({"name": " ".join(name_part for name_part in (attendee.first_name, attendee.middle_name or "", attendee.last_name) if name_part), "cop_id": attendee.cop_id} for attendee in attendees if attendee),
+        key=lambda passenger: passenger["name"].lower(),
     )
     return {
         "leader_name": name,
@@ -201,15 +202,15 @@ def to_record(cashier, attendees, request, role_remarks=None):
 
 def collect_records(request, start, end):
     """Approved bookings in the range, as record dicts, scoped to what this user may see."""
-    cashiers = [c for c in cashier_queryset(request.user, start, end) if c.time_arrived]
+    cashiers = [cashier for cashier in cashier_queryset(request.user, start, end) if cashier.time_arrived]
     attendees_by_cashier = {}
     details = (
         CargoDetails.objects.filter(cashier_id__in=[c.id for c in cashiers])
         .select_related("cargo__attendee")
         .order_by("id")
     )
-    for d in details:
-        attendees_by_cashier.setdefault(d.cashier_id, []).append(d.cargo.attendee if d.cargo_id else None)
+    for cargo_detail in details:
+        attendees_by_cashier.setdefault(cargo_detail.cashier_id, []).append(cargo_detail.cargo.attendee if cargo_detail.cargo_id else None)
     remarks_by_cashier = role_remarks_for([c.id for c in cashiers])
     return [to_record(c, attendees_by_cashier.get(c.id, []), request, remarks_by_cashier.get(c.id)) for c in cashiers]
 
@@ -275,7 +276,7 @@ def insights_api(request):
     today = timezone.localdate()
     result = insights_for_viewer(request, today)
     if _hides_amounts(request.user):
-        result = {**result, "insights": [i for i in result["insights"] if i["kind"] not in AMOUNT_INSIGHT_KINDS]}
+        result = {**result, "insights": [insight for insight in result["insights"] if insight["kind"] not in AMOUNT_INSIGHT_KINDS]}
     return JsonResponse(result)
 
 
@@ -314,6 +315,8 @@ def _viewer(user):
         "type": getattr(user, "type", ""),
         "role": "Admin" if user.is_superuser else dict(UserType.usertype_choices).get(getattr(user, "type", ""), ""),
         "can_settings": _can_list_users(user),
+        # What this person may do (see permissions.py); the pages and buttons follow it
+        "permissions": [code for code in PERMISSION_BY_CODE if has_permission(user, code)],
         # Pastor and Cashier see their assigned campus where other roles see their role name
         "campus": getattr(getattr(user, "campus", None), "name", "") or "",
     }
@@ -326,7 +329,9 @@ def reports_app(request, view=None):
     if not _allowed(request.user):
         return redirect(Usertype.get(getattr(request.user, "type", ""), "/"))
     # Pastor and Cashier open on their own records; the overview stays one click away (it carries ?overview=1)
-    if view is None and getattr(request.user, "type", "") in RECORDS_LANDING_TYPES and "overview" not in request.GET:
+    # Only leader-side accounts (pastor, cashier) land on records; Admin and superusers always open the Operations Intelligence overview
+    is_records_landing_account = getattr(request.user, "type", "") in RECORDS_LANDING_TYPES and not request.user.is_superuser
+    if view is None and is_records_landing_account and "overview" not in request.GET:
         return redirect("/reports/records/")
     if view is not None and view not in REPORT_VIEWS:
         raise Http404("No such report page")
@@ -336,8 +341,8 @@ def reports_app(request, view=None):
 @login_required(login_url="login-cargo")
 @require_GET
 def users_api(request):
-    """Read-only list of portal accounts for Settings & permissions. Changes are made in Django admin."""
-    if not _can_list_users(request.user):
+    """List of portal accounts for User permissions. Accounts are added and changed under Manage data."""
+    if not has_permission(request.user, "manage_users"):
         return JsonResponse({"error": "Not allowed"}, status=403)
     me = request.user
     role_names = dict(UserType.usertype_choices)
@@ -348,20 +353,20 @@ def users_api(request):
         "roles": [{"code": c, "name": n} for c, n in UserType.usertype_choices],
     }
     users = []
-    for u in UserType.objects.select_related("campus").order_by("type", "first_name", "last_name"):
+    for account in UserType.objects.select_related("campus").order_by("type", "first_name", "last_name"):
         users.append({
-            "id": u.id,
-            "name": f"{u.first_name or ''} {u.last_name or ''}".strip() or u.email,
-            "email": u.email,
-            "type": u.type,
-            "role": "Admin" if u.is_superuser else role_names.get(u.type, u.type),
-            "campus": u.campus.name if u.campus else "",
-            "active": bool(u.is_active),
-            "active_leader": bool(u.is_active_leader),
-            "reports_access": u.is_superuser or u.type in ALLOWED_TYPES,
-            "all_campuses": u.is_superuser or u.type in ALL_CAMPUS_TYPES or (u.campus is not None and u.campus.name == "Campus Main"),
-            "last_login": timezone.localtime(u.last_login).strftime("%Y-%m-%d") if u.last_login else None,
-            "admin_url": f"/admin/Account/usertype/{u.id}/change/" if me.is_staff else None,
+            "id": account.id,
+            "name": f"{account.first_name or ''} {account.last_name or ''}".strip() or account.email,
+            "email": account.email,
+            "type": account.type,
+            "role": "Admin" if account.is_superuser else role_names.get(account.type, account.type),
+            "campus": account.campus.name if account.campus else "",
+            "active": bool(account.is_active),
+            "active_leader": bool(account.is_active_leader),
+            "reports_access": account.is_superuser or account.type in ALLOWED_TYPES,
+            "all_campuses": account.is_superuser or account.type in ALL_CAMPUS_TYPES or (account.campus is not None and account.campus.name == "Campus Main"),
+            "last_login": timezone.localtime(account.last_login).strftime("%Y-%m-%d") if account.last_login else None,
+            "admin_url": None,  # accounts are edited under Manage data now
         })
     return JsonResponse({"can_list": True, "me": me.email, "access": access, "users": users})
 
@@ -369,12 +374,12 @@ def users_api(request):
 @login_required(login_url="login-cargo")
 @require_GET
 def fares_api(request):
-    """Read-only fare matrix for the Fare matrix page. Prices are changed in Django admin."""
-    if not _can_list_users(request.user):
+    """Read-only fare matrix for the Fare matrix page. Prices are changed under Manage data."""
+    if not has_permission(request.user, "edit_fares"):
         return JsonResponse({"error": "Not allowed"}, status=403)
     fares = [
-        {"city": m.city.name if m.city else "", "campus": m.campus.name if m.campus else "",
-         "vehicle": str(m.vehicle) if m.vehicle else "", "price": float(m.peso_price)}
-        for m in Matrix.objects.select_related("city", "campus", "vehicle").order_by("campus__name", "city__name")
+        {"city": fare.city.name if fare.city else "", "campus": fare.campus.name if fare.campus else "",
+         "vehicle": str(fare.vehicle) if fare.vehicle else "", "price": float(fare.peso_price)}
+        for fare in Matrix.objects.select_related("city", "campus", "vehicle").order_by("campus__name", "city__name")
     ]
     return JsonResponse({"fares": fares})

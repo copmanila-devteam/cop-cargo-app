@@ -215,3 +215,60 @@ class TeamsAlertSetting(models.Model):
 
     def __str__(self):
         return "Teams alerts: ON" if self.is_enabled and self.is_configured else "Teams alerts: OFF"
+
+
+class RolePermission(models.Model):
+    """A change to what one role may do. A role with no row for a permission follows the built-in default."""
+    role = models.CharField(max_length=10)
+    permission = models.CharField(max_length=40)
+    allowed = models.BooleanField()
+    updated_by = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["role", "permission"], name="opsrep_roleperm_unique")]
+        ordering = ["role", "permission"]
+
+    def __str__(self):
+        return f"{self.role} {self.permission}: {'allowed' if self.allowed else 'denied'}"
+
+
+class UserPermission(models.Model):
+    """A change to what one person may do, on top of their role. Removing the row returns them to their role's setting."""
+    user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    permission = models.CharField(max_length=40)
+    allowed = models.BooleanField()
+    updated_by = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "permission"], name="opsrep_userperm_unique")]
+        ordering = ["user_id", "permission"]
+
+    def __str__(self):
+        return f"{self.user_id} {self.permission}: {'allowed' if self.allowed else 'denied'}"
+
+
+class NotificationPreference(models.Model):
+    """One person's choice to get alert emails. Empty categories or campuses mean all of them."""
+    user = models.OneToOneField(USER, on_delete=models.CASCADE, related_name="+")
+    email_enabled = models.BooleanField(default=False)
+    categories = models.JSONField(default=list, blank=True)
+    campuses = models.JSONField(default=list, blank=True)
+    minimum_level = models.CharField(max_length=4, default="info")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user_id}: email {'on' if self.email_enabled else 'off'}"
+
+
+class AlertDelivery(models.Model):
+    """Remembers which alert went to whom, so the same alert is never sent twice."""
+    key = models.CharField(max_length=200)
+    recipient = models.CharField(max_length=254)
+    channel = models.CharField(max_length=10)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["key", "recipient", "channel"], name="opsrep_delivery_unique")]
+        ordering = ["-sent_at"]

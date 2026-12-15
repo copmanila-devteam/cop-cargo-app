@@ -312,7 +312,7 @@ class RecordsCacheTests(TestCase):
         with collect as collect_mock, approvals:
             accountant = self.make_user("rebuild@example.org", "ACNT")
             self.get_as(accountant)
-            post_save.send(sender=Cashier, instance=None)
+            post_save.send(sender=Cashier, instance=None, created=True)
             self.get_as(accountant)
         self.assertEqual(collect_mock.call_count, 2)
 
@@ -400,7 +400,7 @@ class InsightsCacheTests(TestCase):
         from cashier.models import Cashier
         with mock.patch("ops_reports.views.build_insights_for_viewer", return_value={"available": True, "insights": []}) as build:
             self.client.get("/reports/api/insights/")
-            post_save.send(sender=Cashier, instance=None)
+            post_save.send(sender=Cashier, instance=None, created=True)
             self.client.get("/reports/api/insights/")
         self.assertEqual(build.call_count, 1)
 

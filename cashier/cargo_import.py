@@ -69,11 +69,11 @@ def squash(value):
 def norm(name):
     """Comparison key: ignores case, accents, spaces and punctuation."""
     text = unicodedata.normalize("NFKD", clean(name))
-    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = "".join(character for character in text if not unicodedata.combining(character))
     return re.sub(r"[^a-z0-9]+", "", text.casefold())
 
 
-_REPAIRS = {norm(w): w for w in WORD_REPAIRS}
+_REPAIRS = {norm(word): word for word in WORD_REPAIRS}
 
 # Short ALL-CAPS words that are ordinary words, not acronyms (acronyms like WCC, QC, TUP stay upper-case).
 LOWERCASE_WORDS = {"SAN", "LAS", "STA", "AND", "GEN", "TRI", "DE", "LA", "DEL"}
@@ -86,7 +86,7 @@ def has_enye(name):
 def build_index(objs):
     """norm(name) -> one object. Duplicates: the spelling with ñ wins, then the lowest pk."""
     best = {}
-    for obj in sorted(objs, key=lambda o: (not has_enye(o.name), o.pk)):
+    for obj in sorted(objs, key=lambda place: (not has_enye(place.name), place.pk)):
         best.setdefault(norm(obj.name), obj)
     return best
 
@@ -98,8 +98,8 @@ def pretty(text):
         return _REPAIRS[norm(text)]
     if text.isupper() or text.islower():
         return " ".join(
-            w if (w.isupper() and len(w) <= 3 and w not in LOWERCASE_WORDS) else w.capitalize()
-            for w in text.split(" ")
+            word if (word.isupper() and len(word) <= 3 and word not in LOWERCASE_WORDS) else word.capitalize()
+            for word in text.split(" ")
         )
     return text
 
@@ -134,9 +134,9 @@ def price_and_student(row):
 def read_rows(path):
     ws = openpyxl.load_workbook(path, data_only=True).worksheets[0]
     it = ws.iter_rows(values_only=True)
-    header = [clean(h) for h in next(it)]
+    header = [clean(heading) for heading in next(it)]
     for excel_row, values in enumerate(it, start=2):
-        if any(v is not None for v in values):
+        if any(cell is not None for cell in values):
             yield excel_row, dict(zip(header, values))
 
 
@@ -190,12 +190,12 @@ def collect(path):
     prices, splits = defaultdict(list), []
     for (city, vehicle), recs in groups.items():
         targets = [city] * len(recs)
-        if len(distinct_prices([r[3] for r in recs])) > 1:
-            trial = [split_city(city, r[4]) if r[4] else city for r in recs]
+        if len(distinct_prices([record_row[3] for record_row in recs])) > 1:
+            trial = [split_city(city, record_row[4]) if record_row[4] else city for record_row in recs]
             by_target = defaultdict(list)
-            for target, r in zip(trial, recs):
-                by_target[target].append(r[3])
-            if all(len(distinct_prices(v)) == 1 for v in by_target.values()):
+            for target, record_row in zip(trial, recs):
+                by_target[target].append(record_row[3])
+            if all(len(distinct_prices(target_prices)) == 1 for target_prices in by_target.values()):
                 targets = trial
         for target, (excel_row, _, _, price, _) in zip(targets, recs):
             prices[(target, vehicle)].append(price)
@@ -204,8 +204,8 @@ def collect(path):
 
     entries, conflicts = {}, []
     for key, values in prices.items():
-        counts = Counter(v for v in values if v) or Counter(values)
-        chosen = max(counts, key=lambda p: (counts[p], p))
+        counts = Counter(value for value in values if value) or Counter(values)
+        chosen = max(counts, key=lambda price: (counts[price], price))
         entries[key] = chosen
         if len(counts) > 1:
             conflicts.append((key, dict(counts), chosen))

@@ -32,9 +32,9 @@ export function RecordDrawer() {
     { who: 'Pastor', code: 'PTR' }, { who: 'Cashier', code: 'FI' }, { who: 'Accounting', code: 'ACNT' },
   ];
   const remarkCount = remarkCountOf(openTrip);
-  const Box = ({ who, r }: { who: string; r: RoleRemark | null }) => (
-    <div className="rmk"><div className="rh"><b>{who}</b>{r ? <span className="sub">{r.by} · {dateLabel(r.at.slice(0, 10))} {timeLabel(r.at)}</span> : null}</div>
-      {r ? <p>{r.text}</p> : <p className="na">No {who} remark yet</p>}</div>
+  const Box = ({ who, remark }: { who: string; remark: RoleRemark | null }) => (
+    <div className="rmk"><div className="rh"><b>{who}</b>{remark ? <span className="sub">{remark.by} · {dateLabel(remark.at.slice(0, 10))} {timeLabel(remark.at)}</span> : null}</div>
+      {remark ? <p>{remark.text}</p> : <p className="na">No {who} remark yet</p>}</div>
   );
 
   return (
@@ -53,7 +53,7 @@ export function RecordDrawer() {
         </div>
         {rem ? (
           <>
-            {roles.map(roleInfo => <Box key={roleInfo.code} who={roleInfo.who} r={openTrip.roleRemarks[roleInfo.code]} />)}
+            {roles.map(roleInfo => <Box key={roleInfo.code} who={roleInfo.who} remark={openTrip.roleRemarks[roleInfo.code]} />)}
             <div className="rmk"><div className="rh"><b>System remark</b><span className="sub">Recorded by the portal</span></div>
               {openTrip.remarks ? <p>{openTrip.remarks}</p> : <p className="na">No system remark</p>}</div>
           </>

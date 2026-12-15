@@ -45,7 +45,7 @@ export function CampusTable() {
   for (const booking of waitingBookings) waitingByCampus.set(booking.campus, (waitingByCampus.get(booking.campus) ?? 0) + 1);
   const waitingNote = [...waitingByCampus.entries()].sort((first, second) => second[1] - first[1]).map(([campusName, count]) => `${count} from ${campusName}`).join(', ');
 
-  const Row = ({ label, totals: a, campus, total }: { label: string; totals: Agg; campus: string; total?: boolean }) => {
+  const Row = ({ label, totals, campus, total }: { label: string; totals: Agg; campus: string; total?: boolean }) => {
     const open = () => toggleCampus(campus);
     const isOpen = openCampus === campus;
     return (
@@ -53,24 +53,24 @@ export function CampusTable() {
         tabIndex: 0, role: 'button', 'aria-expanded': isOpen, onClick: open,
         onKeyDown: (event: React.KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } },
       })}>
-        <td><b>{total ? null : <span className="drill-caret" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>}{label}</b></td><td>{a.trips}</td><td><b>{num(a.att)}</b></td>{money ? <><td>{a.paidN}</td><td>{peso(a.released)}</td>
-        <td className="w">{a.unpaidN}</td><td className="w">{peso(a.unpaidAmt)}</td></> : null}
+        <td><b>{total ? null : <span className="drill-caret" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>}{label}</b></td><td>{totals.trips}</td><td><b>{num(totals.att)}</b></td>{money ? <><td>{totals.paidN}</td><td>{peso(totals.released)}</td>
+        <td className="w">{totals.unpaidN}</td><td className="w">{peso(totals.unpaidAmt)}</td></> : null}
         <td><Change campus={campus} currentTrips={comparison.W[0]} previousTrips={comparison.W[1]} /></td>
         {weekly ? null : <td><Change campus={campus} currentTrips={comparison.M[0]} previousTrips={comparison.M[1]} /></td>}
-        {money ? <td><span className={`rate t-${tone(payRate(a))}`}><i><b style={{ width: payRate(a) + '%' }} /></i>{pct(a.paidN, a.trips)}</span></td> : null}
+        {money ? <td><span className={`rate t-${tone(payRate(totals))}`}><i><b style={{ width: payRate(totals) + '%' }} /></i>{pct(totals.paidN, totals.trips)}</span></td> : null}
       </tr>
     );
   };
 
   const columnCount = 4 + (money ? 5 : 0) + (weekly ? 0 : 1);
   /** A breakdown row (service or leader) with the same figures as a campus row. */
-  const DetailRow = ({ label, totals: a, depth, isOpen, onOpen }: { label: string; totals: Agg; depth: 1 | 2; isOpen?: boolean; onOpen: () => void }) => (
+  const DetailRow = ({ label, totals, depth, isOpen, onOpen }: { label: string; totals: Agg; depth: 1 | 2; isOpen?: boolean; onOpen: () => void }) => (
     <tr className={`row drill-row depth-${depth}${isOpen ? ' drill-open' : ''}`} tabIndex={0} role="button" aria-expanded={depth === 1 ? !!isOpen : undefined} onClick={onOpen}
       onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(); } }}>
-      <td><span className="drill-caret" aria-hidden="true">{depth === 1 ? (isOpen ? '▾' : '▸') : '›'}</span>{label}</td><td>{a.trips}</td><td>{num(a.att)}</td>
-      {money ? <><td>{a.paidN}</td><td>{peso(a.released)}</td><td className="w">{a.unpaidN}</td><td className="w">{peso(a.unpaidAmt)}</td></> : null}
+      <td><span className="drill-caret" aria-hidden="true">{depth === 1 ? (isOpen ? '▾' : '▸') : '›'}</span>{label}</td><td>{totals.trips}</td><td>{num(totals.att)}</td>
+      {money ? <><td>{totals.paidN}</td><td>{peso(totals.released)}</td><td className="w">{totals.unpaidN}</td><td className="w">{peso(totals.unpaidAmt)}</td></> : null}
       <td />{weekly ? null : <td />}
-      {money ? <td>{pct(a.paidN, a.trips)}</td> : null}
+      {money ? <td>{pct(totals.paidN, totals.trips)}</td> : null}
     </tr>
   );
   const CampusDetail = ({ campus }: { campus: string }) => {

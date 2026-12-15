@@ -21,10 +21,10 @@ export function Pivot({ title, sub, cols, cell }: Props) {
   const table = useTable(base, { pageSize: 6, text: campusName => campusName, placeholder: 'Filter campuses', get: (campusName, columnKey) => (columnKey === '__campus' ? campusName : size(campusName, columnKey)) });
   const visibleCampuses = table.items;
   const Th = table.Th;
-  const Td = ({ l, f, dr }: { l: Trip[]; f: RecordFilter; dr?: DateRange }) => {
-    const cellText = l.length ? cell(l) : null;
+  const Td = ({ trips, filter, dateRange }: { trips: Trip[]; filter: RecordFilter; dateRange?: DateRange }) => {
+    const cellText = trips.length ? cell(trips) : null;
     return <td>{cellText
-      ? <button className="cell" onClick={() => go('records', f, dr)}><b>{cellText.main}</b><span>{cellText.sub}</span></button>
+      ? <button className="cell" onClick={() => go('records', filter, dateRange)}><b>{cellText.main}</b><span>{cellText.sub}</span></button>
       : <span style={{ color: 'var(--line)' }}>–</span>}</td>;
   };
   return (
@@ -34,12 +34,12 @@ export function Pivot({ title, sub, cols, cell }: Props) {
         {visibleCampuses.map(campus => {
           const trips = cur.filter(trip => trip.campus === campus);
           return <tr key={campus}><td><b>{campus}</b></td>
-            {cols.map(col => <Td key={col.label} l={trips.filter(col.test)} f={{ campus, ...col.f }} dr={col.dr} />)}
-            <Td l={trips} f={{ campus }} /></tr>;
+            {cols.map(col => <Td key={col.label} trips={trips.filter(col.test)} filter={{ campus, ...col.f }} dateRange={col.dr} />)}
+            <Td trips={trips} filter={{ campus }} /></tr>;
         })}
         <tr className="tot"><td>{visibleCampuses.length > 1 ? 'All campuses' : 'Total'}</td>
-          {cols.map(col => <Td key={col.label} l={cur.filter(col.test)} f={col.f ?? {}} dr={col.dr} />)}
-          <Td l={cur} f={{}} /></tr>
+          {cols.map(col => <Td key={col.label} trips={cur.filter(col.test)} filter={col.f ?? {}} dateRange={col.dr} />)}
+          <Td trips={cur} filter={{}} /></tr>
       </tbody></table></div>
       {table.pager}
     </div>

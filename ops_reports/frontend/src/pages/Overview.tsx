@@ -16,27 +16,27 @@ import { WeeklyReportPanel } from '../components/WeeklyReportPanel';
 import { Recommendations } from '../components/Recommendations';
 
 export function Overview() {
-  const { dataset, ui, currentTrips: cur, previousTrips: prev, currentTotals: totals, previousTotals: p, settings, go } = useReports();
+  const { dataset, ui, currentTrips: cur, previousTrips: prev, currentTotals: totals, previousTotals, settings, go } = useReports();
   const rule = settings.unpaid;
   const money = canSeeAmounts(VIEWER);
   const role = roleFromViewer(VIEWER);
-  const camps = dataset.campuses.map(c => [c, agg(cur.filter(trip => trip.campus === c), rule)] as const).filter(x => x[1].trips);
+  const camps = dataset.campuses.map(campus => [campus, agg(cur.filter(trip => trip.campus === campus), rule)] as const).filter(x => x[1].trips);
   const topA = [...camps].sort((first, second) => second[1].att - first[1].att)[0];
   const topP = [...camps].sort((first, second) => second[1].released - first[1].released)[0];
   const topAPrev = topA && prev ? agg(prev.filter(trip => trip.campus === topA[0]), rule) : null;
-  const up = p && totals.att > p.att;
+  const attendanceIsUp = previousTotals && totals.att > previousTotals.att;
   const tag = ui.period[0] === 'w' ? 'WoW' : 'MoM';
-  const pp = prevPeriod(dataset, ui.period);
+  const previousPeriod = prevPeriod(dataset, ui.period);
 
   const attendance = (
     <>
         <div className="grid g21">
           <div className="card">
-            <div className="hd"><div><h2>{up ? 'Attendance is building momentum' : 'Attendance over the period'}</h2>
+            <div className="hd"><div><h2>{attendanceIsUp ? 'Attendance is building momentum' : 'Attendance over the period'}</h2>
               <p className="sub">{ui.period === 'all' ? 'Monthly' : ui.period[0] === 'm' ? 'Weekly' : 'Daily'} attendees · {ui.campus === 'All' ? 'all campuses' : ui.campus} and {ui.service === 'All' ? 'all services' : ui.service}</p></div>
               <button className="go up" onClick={() => go('campuses')}>View report</button></div>
             <div className="lg"><span><i className="dot" />{pLabel(dataset, ui.period)} · {num(totals.att)}</span>
-              {p && pp ? <><span><i className="p" />{pLabel(dataset, pp)} · {num(p.att)}</span><span><PeriodDelta current={totals.att} previous={p.att} tag={tag} /></span></> : null}</div>
+              {previousTotals && previousPeriod ? <><span><i className="p" />{pLabel(dataset, previousPeriod)} · {num(previousTotals.att)}</span><span><PeriodDelta current={totals.att} previous={previousTotals.att} tag={tag} /></span></> : null}</div>
             <AttendanceChart />
           </div>
           <div className="card lead"><div className="hd"><h2>Leading the way</h2></div>

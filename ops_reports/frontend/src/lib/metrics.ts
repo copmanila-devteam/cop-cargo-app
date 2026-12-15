@@ -113,16 +113,16 @@ export function compare(dataset: Dataset, period: Period, scope: Scope, rule: Un
   const latestWeek = addDays(latestDate, -mondayIndex(latestDate)), previousWeek = addDays(latestWeek, -7);
   const monthIndex = +latestDate.slice(5, 7) - 1, day = +latestDate.slice(8), full = day === mLast(dataset, monthIndex);
   const scopedTrips = dataset.rows.filter(trip => inScope(trip, scope));
-  const W: [Trip[], Trip[]] = [scopedTrips.filter(trip => trip.weekStart === latestWeek), scopedTrips.filter(trip => trip.weekStart === previousWeek)];
-  const M: [Trip[], Trip[] | null] = [
+  const weekPair: [Trip[], Trip[]] = [scopedTrips.filter(trip => trip.weekStart === latestWeek), scopedTrips.filter(trip => trip.weekStart === previousWeek)];
+  const monthPair: [Trip[], Trip[] | null] = [
     scopedTrips.filter(trip => trip.monthIndex === monthIndex && +trip.date.slice(8) <= day),
     monthIndex > dataset.M0 ? scopedTrips.filter(trip => trip.monthIndex === monthIndex - 1 && (full || +trip.date.slice(8) <= day)) : null,
   ];
   const prevMon = monthIndex > dataset.M0 ? MON[monthIndex - 1] : '–';
   return {
-    W, M,
-    w: [agg(W[0], rule), agg(W[1], rule)],
-    m: [agg(M[0], rule), M[1] && agg(M[1], rule)],
+    W: weekPair, M: monthPair,
+    w: [agg(weekPair[0], rule), agg(weekPair[1], rule)],
+    m: [agg(monthPair[0], rule), monthPair[1] && agg(monthPair[1], rule)],
     wl: wkLabel(latestWeek) + ' vs ' + wkLabel(previousWeek),
     ml: full ? MON[monthIndex] + ' vs ' + prevMon + ' ' + dataset.year : '1–' + day + ' ' + MON[monthIndex] + ' vs 1–' + day + ' ' + prevMon,
   };
@@ -158,9 +158,9 @@ export function leaderStats(trips: Trip[]): LeaderStat[] {
     leaderStat.cc[trip.campus] = (leaderStat.cc[trip.campus] ?? 0) + 1;
     if (trip.timestamp > leaderStat.last) leaderStat.last = trip.timestamp;
   }
-  return [...statsByLeader.values()].map(({ cc, ...x }) => {
+  return [...statsByLeader.values()].map(({ cc, ...leaderStats }) => {
     const campusesMostFirst = Object.keys(cc).sort((first, second) => cc[second] - cc[first]);
-    return { ...x, campus: campusesMostFirst[0] + (campusesMostFirst.length > 1 ? ' +' + (campusesMostFirst.length - 1) : '') };
+    return { ...leaderStats, campus: campusesMostFirst[0] + (campusesMostFirst.length > 1 ? ' +' + (campusesMostFirst.length - 1) : '') };
   });
 }
 

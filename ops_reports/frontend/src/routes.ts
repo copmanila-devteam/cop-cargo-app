@@ -84,7 +84,7 @@ export const ROUTES: Record<View, PageConfig> = {
 
 const isPageEnabled = (value: View) => !ROUTES[value].hiddenUntilBackendReady;
 
-const roleOk = (value: View) => { const r = ROUTES[value].roles; return !r || r.includes(roleFromViewer(VIEWER)); };
+const roleOk = (value: View) => { const allowedRoles = ROUTES[value].roles; return !allowedRoles || allowedRoles.includes(roleFromViewer(VIEWER)); };
 
 /** Pages that follow the permission matrix: the person needs at least one of the listed permissions (an uploaded export has no viewer, so it shows everything). */
 const hiddenFromNav = (value: View) => {

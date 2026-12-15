@@ -21,20 +21,20 @@ export function ReleaseNotes() {
           <button className="btn ghost" onClick={goBack}>← Back to previous page</button>
           <button className="btn" onClick={() => setAll(!all)}>{all ? 'Show only mine' : 'Show all updates'}</button>
         </span></div>
-      <Carousel label="Release notes">{list.map(r => <ReleaseCard key={r.version} release={r} />)}</Carousel>
+      <Carousel label="Release notes">{list.map(release => <ReleaseCard key={release.version} release={release} />)}</Carousel>
     </section>
   );
 }
 
-function ReleaseCard({ release: r }: { release: Release }) {
+function ReleaseCard({ release }: { release: Release }) {
   return (
     <article className="card">
       <header style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <h3 style={{ margin: 0 }}>v{r.version} · {r.title}</h3>
-        <span className="sub">{dateLabel(r.date)}</span>
+        <h3 style={{ margin: 0 }}>v{release.version} · {release.title}</h3>
+        <span className="sub">{dateLabel(release.date)}</span>
       </header>
       <ul style={{ margin: '10px 0 0', paddingLeft: 18, lineHeight: 1.6 }}>
-        {r.changes.map((c, index) => <li key={index}>{c}</li>)}
+        {release.changes.map((change, index) => <li key={index}>{change}</li>)}
       </ul>
     </article>
   );

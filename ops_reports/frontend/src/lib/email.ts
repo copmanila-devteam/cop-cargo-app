@@ -418,9 +418,9 @@ export const emailFragment = (body: string) =>
   `<div style="${EMAIL_FONT}">${body.replace(/<p>/g, `<p style="margin:0 0 .6em;${EMAIL_FONT}">`).replace(/<li>/g, `<li style="${EMAIL_FONT}">`)}</div>`;
 
 /** Standalone HTML file with the header lines, for download. */
-export const emailDocument = (mail: Mail, to: string, cc: string) =>
+export const emailDocument = (mail: Mail, toLine: string, ccLine: string) =>
   `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(mail.subject)}</title></head><body style="margin:24px;max-width:860px">
-<p style="color:#666;font-family:Calibri,Arial,sans-serif;font-size:10pt">Subject: <b>${escapeHtml(mail.subject)}</b><br>To: ${escapeHtml(to)}<br>Cc: ${escapeHtml(cc)}</p><hr>${emailFragment(mail.body)}</body></html>`;
+<p style="color:#666;font-family:Calibri,Arial,sans-serif;font-size:10pt">Subject: <b>${escapeHtml(mail.subject)}</b><br>To: ${escapeHtml(toLine)}<br>Cc: ${escapeHtml(ccLine)}</p><hr>${emailFragment(mail.body)}</body></html>`;
 
 /** Replaced by the server with the hosted summary picture's address (see report_email_views.py). */
 export const SUMMARY_IMAGE_PLACEHOLDER = '__CARGO_SUMMARY_IMAGE__';

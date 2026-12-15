@@ -41,8 +41,8 @@ export function Recommendations() {
   const [feedback, setFb] = useState<Fb>(loadFb);
   const [open, setOpen] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const mark = (id: string, value: 'up' | 'down') => { const n = { ...feedback, [id]: { v: value, note: feedback[id]?.note, at: new Date().toISOString() } }; setFb(n); saveFb(n); setOpen(id); setDraft(feedback[id]?.note ?? ''); };
-  const note = (id: string) => { const n = { ...feedback, [id]: { ...feedback[id], note: draft.trim() || undefined } }; setFb(n); saveFb(n); setOpen(null); };
+  const mark = (id: string, value: 'up' | 'down') => { const nextFeedback = { ...feedback, [id]: { v: value, note: feedback[id]?.note, at: new Date().toISOString() } }; setFb(nextFeedback); saveFb(nextFeedback); setOpen(id); setDraft(feedback[id]?.note ?? ''); };
+  const note = (id: string) => { const nextFeedback = { ...feedback, [id]: { ...feedback[id], note: draft.trim() || undefined } }; setFb(nextFeedback); saveFb(nextFeedback); setOpen(null); };
   const [offset, setOffset] = useState(0);
   const role = roleFromViewer(VIEWER);
 
@@ -63,7 +63,7 @@ export function Recommendations() {
     <section className="sec" aria-label="Recommended for you">
       <div className="hd"><div><h2>Recommended for you</h2>
         <p className="sub">Checks are facts from this period. Forecasts come from models trained on past bookings, and plans from an optimiser working within the budget: patterns to check, not facts.</p></div></div>
-      {waiting ? <div className="grid g3" aria-busy="true">{[0, 1, 2].map(index => <div key={index} className="card" style={{ display: 'grid', gap: 10 }}><Bar w="40%" h={18} /><Bar w="85%" h={16} /><Bar /></div>)}</div>
+      {waiting ? <div className="grid g3" aria-busy="true">{[0, 1, 2].map(index => <div key={index} className="card" style={{ display: 'grid', gap: 10 }}><Bar width="40%" height={18} /><Bar width="85%" height={16} /><Bar /></div>)}</div>
         : shown.length ? <div className="grid g3">
           {shown.map(recommendation => (
             <div key={recommendation.id} className="card rec">

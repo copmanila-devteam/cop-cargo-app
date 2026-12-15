@@ -20,7 +20,7 @@ export function Insights() {
       <div><h2>Model-based recommendations <span className="pill" style={{ marginLeft: 6 }}>Last 26 weeks</span></h2>
         <p className="sub">Found by statistical models on this server from past bookings. Patterns to check, not facts: the figures above stay the source of truth.</p></div>
       {err ? <div className="note"><span>{err}</span></div>
-        : !data ? <div className="grid g3" aria-busy="true">{[0, 1, 2].map(index => <div key={index} className="card" style={{ display: 'grid', gap: 10 }}><Bar w="40%" h={18} /><Bar w="85%" h={16} /><Bar /><Bar w="70%" /></div>)}</div>
+        : !data ? <div className="grid g3" aria-busy="true">{[0, 1, 2].map(index => <div key={index} className="card" style={{ display: 'grid', gap: 10 }}><Bar width="40%" height={18} /><Bar width="85%" height={16} /><Bar /><Bar width="70%" /></div>)}</div>
         : !data.available ? <div className="note"><span>{data.reason}</span></div>
         : <>
           {data.insights.length ? <div className="grid g3">

@@ -72,8 +72,8 @@ function RecordsTable() {
     .filter(key => ui.f[key] != null && key !== 'campus' && !(key === 'flag' && (ui.f.flag === 'paid' || ui.f.flag === 'zero')));
   const removeChip = (key: keyof RecordFilter) => setUi(state => { const filter = { ...state.f }; delete filter[key]; return { f: filter, page: 1 }; });
   const sortBy = (key: SortKey) => setUi(state => ({ sort: state.sort.k === key ? { k: key, d: state.sort.d === 1 ? -1 : 1 } : { k: key, d: 1 }, page: 1 }));
-  const Th = ({ k, t, c = '' }: { k: SortKey; t: string; c?: string }) => (
-    <th className={c}><button className={ui.sort.k === k ? 'on' : ''} onClick={() => sortBy(k)}>{t} {ui.sort.k === k ? (ui.sort.d > 0 ? '↑' : '↓') : '↕'}</button></th>
+  const Th = ({ sortKey: columnKey, label, className = '' }: { sortKey: SortKey; label: string; className?: string }) => (
+    <th className={className}><button className={ui.sort.k === columnKey ? 'on' : ''} onClick={() => sortBy(columnKey)}>{label} {ui.sort.k === columnKey ? (ui.sort.d > 0 ? '↑' : '↓') : '↕'}</button></th>
   );
   const open = (id: number, mode: 'view' | 'rem') => setUi({ open: id, mode });
   const reset = () => setUi({ f: {}, d0: '', d1: '', q: '', campus: 'All', service: 'All', period: settings.period, sort: { k: 'timestamp', d: -1 }, page: 1 });
@@ -104,7 +104,7 @@ function RecordsTable() {
             {months.map(monthIndex => <option key={monthIndex} value={'m' + monthIndex}>{MON[monthIndex]} {dataset.year}</option>)}
             {selectableWeeks(dataset).map(weekMonday => <option key={weekMonday} value={'w' + weekMonday}>CW {isoWeek(weekMonday)} · {wkLabel(weekMonday)}</option>)}
           </Combobox></label>
-          <label>Released<Combobox value={releasedFilter} onChange={event => setUi(state => { const f = { ...state.f }; if (event.target.value) f.flag = event.target.value as Flag; else delete f.flag; return { f, page: 1 }; })}>
+          <label>Released<Combobox value={releasedFilter} onChange={event => setUi(state => { const nextFilter = { ...state.f }; if (event.target.value) nextFilter.flag = event.target.value as Flag; else delete nextFilter.flag; return { f: nextFilter, page: 1 }; })}>
             <option value="">All records</option><option value="paid">Released</option><option value="zero">Nothing released</option></Combobox></label>
           <label>Arrival date range<span className="dr">
             <input type="date" aria-label="Start date" min={dataset.dmin} max={dataset.dmax} value={ui.d0} onChange={event => setUi({ d0: event.target.value, page: 1 })} /> →{' '}
@@ -125,8 +125,8 @@ function RecordsTable() {
         </span></div> : null}
         {matchingTrips.length ? <>
           <div className="scroll"><table><thead><tr>
-            <th>#</th><Th k="driverName" t="Leader" c="l" /><Th k="timestamp" t="Date & time arrived" c="l" /><Th k="campus" t="Campus" c="l" />
-            <Th k="memberCount" t="Members" />{money ? <><Th k="subsidyAmount" t="Subsidy amount" /><Th k="releasedAmount" t="Amount released" />
+            <th>#</th><Th sortKey="driverName" label="Leader" className="l" /><Th sortKey="timestamp" label="Date & time arrived" className="l" /><Th sortKey="campus" label="Campus" className="l" />
+            <Th sortKey="memberCount" label="Members" />{money ? <><Th sortKey="subsidyAmount" label="Subsidy amount" /><Th sortKey="releasedAmount" label="Amount released" />
             <th className="c">Released</th></> : null}<th className="c">Completed</th><th className="l">Voucher</th><th className="l">Actions</th>
           </tr></thead><tbody>
             {pageTrips.map((trip, index) => (

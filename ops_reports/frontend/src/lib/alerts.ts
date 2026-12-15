@@ -46,5 +46,5 @@ export function buildAlerts(dataset: Dataset, role: RoleKey): Alert[] {
     title: `${num(unpaid.length)} on-time trip${unpaid.length === 1 ? '' : 's'} this week released nothing`, detail: 'Check whether they were absent or still need paying.' });
   if (partial.length) out.push({ id: 'partial', category: 'partial', roles: ['accounting', 'management', 'admin'], level: 'info', view: 'records', filter: { flag: 'partial' }, period: weekPeriod,
     title: `${num(partial.length)} trip${partial.length === 1 ? '' : 's'} released below 50% this week`, detail: 'Fewer registered members than the vehicle holds.' });
-  return out.filter(a => a.roles.includes(role) && ALL.includes(role)).map(({ roles: _r, ...a }) => a);
+  return out.filter(alert => alert.roles.includes(role) && ALL.includes(role)).map(({ roles: _roles, ...publicAlert }) => publicAlert);
 }

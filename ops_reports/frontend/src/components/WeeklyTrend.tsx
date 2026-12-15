@@ -11,7 +11,7 @@ export function WeeklyTrend() {
   const { dataset, ui, scope, settings, go } = useReports();
   const weeks = weeklyWindow(dataset, ui.period, scope, settings.unpaid);
   const money = canSeeAmounts(VIEWER);
-  const all: { label: string; get: (totals: import('../lib/types').Agg) => number; fmt: (n: number) => string; bad?: boolean }[] = [
+  const all: { label: string; get: (totals: import('../lib/types').Agg) => number; fmt: (value: number) => string; bad?: boolean }[] = [
     { label: 'Trips', get: totals => totals.trips, fmt: num },
     { label: 'Attendees', get: totals => totals.att, fmt: num },
     { label: 'Released', get: totals => totals.released, fmt: peso },

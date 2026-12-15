@@ -60,11 +60,11 @@ interface Ctx {
   reload: () => void;
   replaceData: () => void;
   ui: UiState;
-  setUi: (patch: Partial<UiState> | ((s: UiState) => Partial<UiState>)) => void;
+  setUi: (patch: Partial<UiState> | ((state: UiState) => Partial<UiState>)) => void;
   settings: Settings;
   setSettings: (patch: Partial<Settings>) => void;
   /** Opens a page with a filter. `dr` = exact dates; `period` = the period it covers (e.g. 'all' for every pending booking). Without either, the current period carries over. */
-  go: (view: View, f?: RecordFilter, dateRange?: Partial<DateRange> | null, period?: Period) => void;
+  go: (view: View, filter?: RecordFilter, dateRange?: Partial<DateRange> | null, period?: Period) => void;
   scope: Scope;
   currentTrips: Trip[]; previousTrips: Trip[] | null; currentTotals: Agg; previousTotals: Agg | null;
   comparison: Comparison;
@@ -73,9 +73,9 @@ interface Ctx {
 const ReportsCtx = createContext<Ctx | null>(null);
 
 export function useReports() {
-  const c = useContext(ReportsCtx);
-  if (!c) throw new Error('useReports must be used inside <ReportsProvider>');
-  return c;
+  const context = useContext(ReportsCtx);
+  if (!context) throw new Error('useReports must be used inside <ReportsProvider>');
+  return context;
 }
 
 /**
@@ -107,9 +107,9 @@ export function ReportsProvider(props: { dataset: Dataset; source: 'api' | 'uplo
   }, campusFilterAllowed));
 
   const setUi = useCallback<Ctx['setUi']>(patch => {
-    setUiState(s => withoutCampusFilter({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }, campusFilterAllowed));
+    setUiState(state => withoutCampusFilter({ ...state, ...(typeof patch === 'function' ? patch(state) : patch) }, campusFilterAllowed));
   }, [campusFilterAllowed]);
-  const setSettings = useCallback((patch: Partial<Settings>) => setSettingsState(s => ({ ...s, ...patch })), []);
+  const setSettings = useCallback((patch: Partial<Settings>) => setSettingsState(current => ({ ...current, ...patch })), []);
 
   // Keep the address in step with the filters so a reload or a copied link shows the same selection.
   useEffect(() => {
@@ -118,8 +118,8 @@ export function ReportsProvider(props: { dataset: Dataset; source: 'api' | 'uplo
   }, [ui.view, ui.period, ui.campus, ui.service, ui.f, ui.d0, ui.d1]);
 
   /** Opening another page is a normal page load at that page's own address; the selection travels with it. */
-  const go = useCallback<Ctx['go']>((view, f, dateRange, period) => {
-    window.location.assign(viewUrl(view, { period: period ?? ui.period, campus: ui.campus, service: ui.service, f, d0: dateRange?.d0, d1: dateRange?.d1 }));
+  const go = useCallback<Ctx['go']>((view, filter, dateRange, period) => {
+    window.location.assign(viewUrl(view, { period: period ?? ui.period, campus: ui.campus, service: ui.service, f: filter, d0: dateRange?.d0, d1: dateRange?.d1 }));
   }, [ui.period, ui.campus, ui.service]);
 
   const scope = useMemo(() => ({ campus: ui.campus, service: ui.service }), [ui.campus, ui.service]);

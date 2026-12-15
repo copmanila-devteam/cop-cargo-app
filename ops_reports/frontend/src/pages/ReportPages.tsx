@@ -37,7 +37,7 @@ export function Payouts() {
           { label: 'Released below subsidy', test: trip => trip.releasedAmount < trip.subsidyAmount, f: { flag: 'short' } },
           { label: 'Released above subsidy', test: trip => trip.releasedAmount > trip.subsidyAmount, f: { flag: 'over' } },
         ]}
-        cell={trips => ({ main: trips.length + ' records', sub: peso(trips.reduce((s, trip) => s + trip.releasedAmount, 0)) + ' released' })} />
+        cell={trips => ({ main: trips.length + ' records', sub: peso(trips.reduce((total, trip) => total + trip.releasedAmount, 0)) + ' released' })} />
     </>
   );
 }
@@ -48,7 +48,7 @@ export function Vehicles() {
     <>
       <VehicleCard />
       <Pivot title="Bookings by campus and vehicle" sub="One booking per trip. Select a cell to open its cashier records."
-        cols={dataset.vehicles.filter(x => cur.some(trip => trip.vehicle === x)).map(x => ({ label: x, test: trip => trip.vehicle === x, f: { vehicle: x } }))}
+        cols={dataset.vehicles.filter(vehicle => cur.some(trip => trip.vehicle === vehicle)).map(vehicle => ({ label: vehicle, test: trip => trip.vehicle === vehicle, f: { vehicle } }))}
         cell={trips => ({ main: trips.length + ' bookings', sub: (sumMembers(trips) / trips.length).toFixed(1) + ' members each' })} />
     </>
   );
@@ -72,8 +72,8 @@ export function Leaders() {
   const page = Math.min(pageRows, pages - 1);
   const shown = list.slice(page * 6, page * 6 + 6);
   const sortBy = (key: LKey) => setUi(state => ({ ls: state.ls.k === key ? { k: key, d: state.ls.d === 1 ? -1 : 1 } : { k: key, d: key === 'name' || key === 'campus' ? 1 : -1 } }));
-  const Th = ({ key2, t, c = '' }: { key2: LKey; t: string; c?: string }) => (
-    <th className={c}><button className={sortKey === key2 ? 'on' : ''} onClick={() => sortBy(key2)}>{t}{sortKey === key2 ? (sortDirection > 0 ? ' ↑' : ' ↓') : ''}</button></th>
+  const Th = ({ columnKey, label, className = '' }: { columnKey: LKey; label: string; className?: string }) => (
+    <th className={className}><button className={sortKey === columnKey ? 'on' : ''} onClick={() => sortBy(columnKey)}>{label}{sortKey === columnKey ? (sortDirection > 0 ? ' ↑' : ' ↓') : ''}</button></th>
   );
 
   return (
@@ -91,9 +91,9 @@ export function Leaders() {
           <DebouncedInput type="search" placeholder="Search leader" aria-label="Search leaders" value={ui.lq} onValue={typedText => { setUi({ lq: typedText }); setPg(0); }} /></div>
         {list.length ? <>
           <div className="scroll"><table><thead><tr>
-            <Th key2="name" t="Leader" /><Th key2="campus" t="Campus" c="l" /><Th key2="trips" t="Trips" />
+            <Th columnKey="name" label="Leader" /><Th columnKey="campus" label="Campus" className="l" /><Th columnKey="trips" label="Trips" />
             {periodBuckets.map(bucket => <th key={bucket.label} className="c">{bucket.label}</th>)}
-            <Th key2="last" t="Last arrival" />{canSeeAmounts(VIEWER) ? <Th key2="released" t="Released" /> : null}
+            <Th columnKey="last" label="Last arrival" />{canSeeAmounts(VIEWER) ? <Th columnKey="released" label="Released" /> : null}
           </tr></thead><tbody>
             {shown.map(leader => (
               <tr key={leader.name}>

@@ -239,3 +239,11 @@ ops_reports/frontend/tsconfig.tsbuildinfo
 /Screenshots
 db.*.sqlite3
 *.tsbuildinfo
+
+# Summary pictures hosted for sent report emails
+media/report_briefs/
+
+# Vendored install wheels and runtime state: not source
+/*.whl
+service_alerts_state.json
+/package-lock.json

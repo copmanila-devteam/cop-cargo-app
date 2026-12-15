@@ -18,20 +18,18 @@ interface Fields { from: string; signatureLines: string; to: string; cc: string 
 const DEFAULT_FIELDS: Fields = {
   from: 'Emmanuel Callado',
   signatureLines: 'I.T. Programmer\nSystems Design and Development\nCathedral of Praise, Inc.',
-  to: 'ltlagazon@cathedralofpraise.com.ph; rjaurigue@cathedralofpraise.com.ph',
-  cc: 'jcjara@cathedralofpraise.com.ph; lcmojal@cathedralofpraise.com.ph; hmmangoba@cathedralofpraise.com.ph',
+  // Recipients are typed by the sender for every email; none are pre-filled or remembered.
+  to: '',
+  cc: '',
 };
 function loadFields(): Fields {
   try {
     const saved: Partial<Fields> = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    // Older saves kept names in To/Cc; sending through Brevo needs email addresses.
-    if (saved.to && !saved.to.includes('@')) delete saved.to;
-    if (saved.cc && !saved.cc.includes('@')) delete saved.cc;
-    return { from: saved.from ?? DEFAULT_FIELDS.from, signatureLines: saved.signatureLines ?? DEFAULT_FIELDS.signatureLines, to: saved.to ?? DEFAULT_FIELDS.to, cc: saved.cc ?? DEFAULT_FIELDS.cc };
+    return { from: saved.from ?? DEFAULT_FIELDS.from, signatureLines: saved.signatureLines ?? DEFAULT_FIELDS.signatureLines, to: '', cc: '' };
   } catch { return DEFAULT_FIELDS; }
 }
 function saveFields(fields: Fields) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(fields)); } catch { /* storage unavailable: keep in memory */ }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ from: fields.from, signatureLines: fields.signatureLines })); } catch { /* storage unavailable: keep in memory */ }
 }
 const splitAddresses = (addresses: string) => addresses.split(/[;,]/).map(address => address.trim()).filter(Boolean);
 function downloadLink(name: string, href: string) {
@@ -107,6 +105,7 @@ export function EmailDraft() {
   };
   const sendWithBrevo = async () => {
     const toAddresses = splitAddresses(fields.to), ccAddresses = splitAddresses(fields.cc);
+    if (!toAddresses.length) { window.alert('Type at least one recipient email in To before sending.'); return; }
     if (!window.confirm(`Send "${mailWithPicture.subject}" with the Ops Brief attached to ${toAddresses.length + ccAddresses.length} people? This cannot be undone.`)) return;
     if (isEditing) finishEditing();
     const bodyNow = isEditing && editorRef.current ? editorRef.current.innerHTML : currentBody;
@@ -145,7 +144,7 @@ export function EmailDraft() {
           </label>
           <div className="mail-field"><span>Subject</span><p className="mail-subject">{mailWithPicture.subject}</p></div>
           <label className="mail-field"><span>To</span><input type="text" value={fields.to} onChange={event => update('to', event.target.value)} placeholder="name@cathedralofpraise.com.ph; …" /></label>
-          <label className="mail-field"><span>Cc</span><input type="text" value={fields.cc} onChange={event => update('cc', event.target.value)} /></label>
+          <label className="mail-field"><span>Cc</span><input type="text" value={fields.cc} onChange={event => update('cc', event.target.value)} placeholder="Optional" /></label>
           <label className="mail-field"><span>From</span><input type="text" value={fields.from} onChange={event => update('from', event.target.value)} /></label>
           <label className="mail-field"><span>Signature</span><textarea rows={3} value={fields.signatureLines} onChange={event => update('signatureLines', event.target.value)} /></label>
 

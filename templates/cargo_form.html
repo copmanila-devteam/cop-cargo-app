@@ -8,8 +8,51 @@
 
 {% block main %}
 
+    <style>
+        .trip-field-error { border: 2px solid #dc2626 !important; box-shadow: 0 0 0 3px rgba(220, 38, 38, .15) !important; }
+        .trip-field-error-text { color: #b91c1c; font-size: 13px; font-weight: 600; margin-top: 4px; }
+        .trip-banner { border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
+        .trip-banner-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+        .trip-banner-error { background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; color: #7f1d1d; }
+        .trip-banner-error pre { background: #fff; border: 1px solid #fecaca; border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: 12px; white-space: pre-wrap; word-break: break-word; color: #1e293b; }
+        .trip-saved-row { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; background: #fff; }
+        .trip-saved-row .trip-saved-label { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #64748b; }
+        .trip-saved-row .trip-saved-value { font-weight: 600; color: #1e293b; }
+    </style>
+
     <div class="container mt-4">
-        <form method="post" enctype="multipart/form-data" data-controller="trip-form" data-trip-form-user-value="{{ request.user.pk }}" data-action="submit->trip-form#handleSubmit" action="{% url 'cashier_entry' %}">
+        <!-- Stays on screen until dismissed, so the exact error can be passed to IT support -->
+        <div id="trip-error-banner" class="trip-banner trip-banner-error d-none" role="alert" aria-live="assertive">
+            <div class="d-flex justify-content-between align-items-start gap-3">
+                <div class="flex-grow-1">
+                    <div class="fw-bold" id="trip-error-title"></div>
+                    <div id="trip-error-message"></div>
+                    <pre id="trip-error-details"></pre>
+                    <button type="button" class="btn btn-sm btn-outline-danger" id="trip-error-copy">Copy details for IT support</button>
+                    <a class="btn btn-sm btn-link text-danger" href="{{ it_request_form_url }}" target="_blank" rel="noopener">Report an issue</a>
+                </div>
+                <button type="button" class="btn-close" aria-label="Dismiss" id="trip-error-dismiss"></button>
+            </div>
+        </div>
+
+        <!-- Shown in place of the form after a booking is stored -->
+        <div id="trip-saved-panel" class="d-none">
+            <div class="main-card mx-auto" style="max-width: 640px;">
+                <div class="trip-banner trip-banner-success d-flex justify-content-between align-items-center" id="trip-saved-banner">
+                    <span class="fw-bold" id="trip-saved-banner-text"></span>
+                    <button type="button" class="btn btn-sm btn-link text-success fw-bold text-decoration-none" id="trip-saved-banner-dismiss">Dismiss</button>
+                </div>
+                <div class="text-center my-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+                    <h2 class="h4 fw-black text-dark mt-2 mb-1">TRIP SAVED</h2>
+                    <p class="text-muted small mb-0" id="trip-saved-time"></p>
+                </div>
+                <div id="trip-saved-rows"></div>
+                <a class="btn btn-emerald btn-lg w-100 py-3 mt-3" href="{% url 'cashier_entry' %}">Book another trip</a>
+            </div>
+        </div>
+
+        <form method="post" novalidate enctype="multipart/form-data" data-controller="trip-form" data-trip-form-user-value="{{ request.user.pk }}" data-action="submit->trip-form#handleSubmit" action="{% url 'cashier_entry' %}">
             {% csrf_token %}
 
             <div class="row g-4">
@@ -123,7 +166,7 @@
                     <script id="attendees-data" type="application/json">{{ leader_attendees_json|safe }}</script>
 
                     <div class="main-card p-3">
-                        <button type="submit" class="btn btn-emerald btn-lg w-100 py-3" data-trip-form-target="submitBtn" disabled>
+                        <button type="submit" class="btn btn-emerald btn-lg w-100 py-3" data-trip-form-target="submitBtn">
                             Complete Entry
                         </button>
                     </div>
@@ -296,6 +339,16 @@
             }
         });
 
+        const TRIP_HTTP_ERROR_HINTS = {
+            401: 'Your session ended. Sign in again, then resend the entry.',
+            403: 'Your session ended or the page is out of date. Refresh the page, then resend the entry.',
+            413: 'The photos are too large to upload. Attach smaller photos, then resend the entry.',
+            500: 'The server ran into an error while saving.',
+            502: 'The server is not reachable right now.',
+            503: 'The server is busy or under maintenance.',
+            504: 'The server took too long to answer.',
+        };
+
         Stimulus.register("trip-form", class extends Controller {
             static targets = ["submitBtn", "manifestInput"];
             static values = { user: String };
@@ -434,6 +487,14 @@
     event.preventDefault();
 
     const form = event.target;
+    this.hideErrorBanner();
+    const missingFields = this.findMissingFields();
+    if (missingFields.length) {
+        this.hasShownFieldErrors = true;
+        this.showFieldErrors(missingFields, true);
+        return;
+    }
+    this.clearFieldErrors();
     const formData = new FormData(form);
 
     // Remove the original photos field
@@ -444,42 +505,177 @@
         formData.append('photos', file);
     });
 
-    const notify = this.application.getControllerForElementAndIdentifier(
-        document.getElementById('notification-container'), "notification"
-    );
-
     this.submitBtnTarget.disabled = true;
     const originalText = this.submitBtnTarget.innerHTML;
     this.submitBtnTarget.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Storing...`;
+    const restoreSubmitButton = () => {
+        this.submitBtnTarget.disabled = false;
+        this.submitBtnTarget.innerHTML = originalText;
+    };
 
+    let response;
     try {
-        const response = await fetch(form.action, {
+        response = await fetch(form.action, {
             method: 'POST',
             body: formData,
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
-
-        const data = await response.json();
-
-        if (response.ok) {
-            notify?.show(data.message, "success");
-            await this.clearDraft();
-
-            setTimeout(() => {
-                window.location.href = "{% url 'cashier_entry' %}";
-            }, 2000);
-
-        } else {
-            notify?.show(data.message || "Error saving entry", "danger");
-            this.submitBtnTarget.disabled = false;
-            this.submitBtnTarget.innerHTML = originalText;
-        }
-    } catch (error) {
-        notify?.show("Connection error. Try again.", "danger");
-        this.submitBtnTarget.disabled = false;
-        this.submitBtnTarget.innerHTML = originalText;
+    } catch (networkError) {
+        this.showErrorBanner('The trip was not saved: no connection to the server.',
+            'Check your signal or Wi-Fi, then press Complete Entry again. Your entry is kept on this device.',
+            { error: String(networkError), online: navigator.onLine });
+        restoreSubmitButton();
+        return;
     }
+
+    // Session expiry, a too-large upload or a server crash answers with a web page, not JSON
+    const responseText = await response.text();
+    let data = null;
+    try { data = JSON.parse(responseText); } catch (parseError) { /* handled below */ }
+
+    if (response.ok && data && data.status === 'success') {
+        await this.clearDraft();
+        this.showSavedView(data.message, data.summary || {});
+        return;
+    }
+
+    restoreSubmitButton();
+    if (data && data.errors) this.showServerFieldErrors(data.errors);
+    const serverMessage = data && data.message
+        ? data.message
+        : (TRIP_HTTP_ERROR_HINTS[response.status] || 'The server could not process the entry.');
+    this.showErrorBanner('The trip was not saved.', serverMessage, {
+        http_status: `${response.status} ${response.statusText}`.trim(),
+        field_errors: data && data.errors ? data.errors : undefined,
+        server_reply: data ? undefined : responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300),
+    });
 }
+
+            /** Required inputs that are still empty, in the order they appear on the page. */
+            findMissingFields() {
+                const missingFields = [];
+                const requiredSelects = [
+                    ['start_location', 'Choose where the trip starts.'],
+                    ['campus', 'Choose the campus.'],
+                    ['service_schedule', 'Choose the service schedule.'],
+                    ['subsidy_type', 'Choose the subsidy type.'],
+                    ['vehicle', 'Choose the vehicle.'],
+                ];
+                requiredSelects.forEach(([fieldName, message]) => {
+                    const field = this.element.querySelector(`[name="${fieldName}"]`);
+                    if (field && !field.value) missingFields.push({ element: field, message });
+                });
+                if (!this.selectedFiles.length) {
+                    const photoInput = this.element.querySelector('[name="photos"]');
+                    if (photoInput) missingFields.push({ element: photoInput.closest('.card') || photoInput, message: 'Attach at least one photo or receipt.' });
+                }
+                if (!document.querySelectorAll('.passenger-card').length) {
+                    const memberList = document.getElementById('manifest-list');
+                    if (memberList) missingFields.push({ element: memberList.closest('.main-card') || memberList, message: 'Add at least one CarGO member.' });
+                }
+                return missingFields;
+            }
+
+            clearFieldErrors() {
+                document.querySelectorAll('.trip-field-error').forEach(element => element.classList.remove('trip-field-error'));
+                document.querySelectorAll('.trip-field-error-text').forEach(element => element.remove());
+            }
+
+            /** Red outline and a message on each field; optionally scroll to the first one. */
+            showFieldErrors(fieldErrors, scrollToFirst) {
+                this.clearFieldErrors();
+                fieldErrors.forEach(({ element, message }) => {
+                    element.classList.add('trip-field-error');
+                    const errorText = document.createElement('div');
+                    errorText.className = 'trip-field-error-text';
+                    errorText.textContent = message;
+                    const isContainer = !['SELECT', 'INPUT', 'TEXTAREA'].includes(element.tagName);
+                    if (isContainer) element.appendChild(errorText); else element.insertAdjacentElement('afterend', errorText);
+                });
+                if (!scrollToFirst || !fieldErrors.length) return;
+                const firstElement = fieldErrors[0].element;
+                firstElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (typeof firstElement.focus === 'function') firstElement.focus({ preventScroll: true });
+            }
+
+            /** Errors the server found, e.g. a wrong plate number format. */
+            showServerFieldErrors(errorsByField) {
+                const fieldErrors = [];
+                Object.entries(errorsByField).forEach(([fieldName, messages]) => {
+                    const field = this.element.querySelector(`[name="${fieldName}"]`);
+                    if (field) fieldErrors.push({ element: field, message: [].concat(messages).join(' ') });
+                });
+                this.hasShownFieldErrors = false;
+                this.showFieldErrors(fieldErrors, true);
+            }
+
+            hideErrorBanner() {
+                document.getElementById('trip-error-banner').classList.add('d-none');
+            }
+
+            /** Lasting banner with the exact error, so it can be passed on to IT support. */
+            showErrorBanner(title, message, details) {
+                const banner = document.getElementById('trip-error-banner');
+                const supportDetails = Object.assign({
+                    time: new Date().toLocaleString(),
+                    page: window.location.pathname,
+                    user_id: this.userValue,
+                    app_version: '{{ app_version|default:"" }}',
+                }, details);
+                const detailLines = Object.entries(supportDetails)
+                    .filter(([, value]) => value !== undefined && value !== '')
+                    .map(([label, value]) => `${label}: ${typeof value === 'object' ? JSON.stringify(value) : value}`);
+                const detailText = [title, message, ...detailLines].join('\n');
+                document.getElementById('trip-error-title').textContent = title;
+                document.getElementById('trip-error-message').textContent = message;
+                document.getElementById('trip-error-details').textContent = detailLines.join('\n');
+                const copyButton = document.getElementById('trip-error-copy');
+                copyButton.textContent = 'Copy details for IT support';
+                copyButton.onclick = async () => {
+                    try { await navigator.clipboard.writeText(detailText); copyButton.textContent = 'Copied'; }
+                    catch (clipboardError) { copyButton.textContent = 'Could not copy: select the text above'; }
+                };
+                document.getElementById('trip-error-dismiss').onclick = () => this.hideErrorBanner();
+                banner.classList.remove('d-none');
+                banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            /** Replaces the form with the stored trip's details. */
+            showSavedView(message, summary) {
+                const rows = [
+                    ['Reference no.', summary.reference],
+                    ['Group leader', summary.leader],
+                    ['Origin', summary.origin],
+                    ['Campus', summary.campus],
+                    ['Service schedule', summary.schedule],
+                    ['Vehicle', summary.vehicle],
+                    ['Plate number', summary.plate_number],
+                    ['CarGO members', summary.member_count],
+                    ['Photos attached', summary.photo_count],
+                    ['Rental rate', summary.rental_rate ? `P ${summary.rental_rate}` : ''],
+                    ['Remarks', summary.remarks],
+                ];
+                const rowList = document.getElementById('trip-saved-rows');
+                rowList.replaceChildren();
+                rows.filter(([, value]) => value !== undefined && value !== null && value !== '').forEach(([label, value]) => {
+                    const row = document.createElement('div');
+                    row.className = 'trip-saved-row';
+                    const labelElement = document.createElement('div');
+                    labelElement.className = 'trip-saved-label';
+                    labelElement.textContent = label;
+                    const valueElement = document.createElement('div');
+                    valueElement.className = 'trip-saved-value';
+                    valueElement.textContent = value;
+                    row.append(labelElement, valueElement);
+                    rowList.appendChild(row);
+                });
+                document.getElementById('trip-saved-banner-text').textContent = message || 'Trip saved.';
+                document.getElementById('trip-saved-banner-dismiss').onclick = () => document.getElementById('trip-saved-banner').classList.add('d-none');
+                document.getElementById('trip-saved-time').textContent = summary.saved_at ? `Saved on ${summary.saved_at}` : '';
+                this.element.classList.add('d-none');
+                document.getElementById('trip-saved-panel').classList.remove('d-none');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
 
             handleStartLocationChange(event) {
                 this.updatePriceDisplay();
@@ -599,19 +795,12 @@
 
                 this.updatePriceDisplay();
 
-                const isValid =
-                    passengerCount > 0 &&
-                    startLocation !== "" &&
-                    campus !== "" &&
-                    schedule !== "" &&
-                    subsidyType !== "" &&
-                    vehicleId !== "" &&
-                    hasPhotos;
 
                 // Restored photos aren't in the file input, so only require it when the list is empty
                 if (photoInput) photoInput.required = !hasPhotos;
 
-                this.submitBtnTarget.disabled = !isValid;
+                // The button stays usable: pressing it with gaps points to the first missing field
+                if (this.hasShownFieldErrors) this.showFieldErrors(this.findMissingFields(), false);
                 this.syncManifestData();
                 this.saveDraft();
             }

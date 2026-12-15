@@ -783,6 +783,25 @@ def decline_claim(request, claim_id):
     return JsonResponse({'Status': 'Success', 'message': f'{claim.full_name} was declined.'})
 
 
+def saved_trip_summary(cashier, member_count, photo_count):
+    """Details shown on the "Trip saved" screen right after a booking is stored."""
+    schedule = cashier.service_schedule
+    return {
+        'reference': cashier.pk,
+        'saved_at': timezone.localtime(cashier.time_arrived).strftime('%b %d, %Y, %I:%M %p'),
+        'leader': cashier.leader.get_full_name() or str(cashier.leader),
+        'origin': str(cashier.start_location or ''),
+        'campus': str(cashier.campus or ''),
+        'schedule': f"{schedule.get_days_display()} {schedule.time.strftime('%I:%M %p')}",
+        'vehicle': str(cashier.vehicle or ''),
+        'plate_number': cashier.plate_num,
+        'member_count': member_count,
+        'photo_count': photo_count,
+        'rental_rate': f'{cashier.subsidy_amount:,.2f}',
+        'remarks': cashier.remarks,
+    }
+
+
 class CargoView(LoginRequiredMixin, TemplateView):
     template_name = 'cargo_form.html'
     login_url = 'login-cargo'
@@ -966,13 +985,14 @@ class CargoView(LoginRequiredMixin, TemplateView):
 
                     success_msg = 'Record stored! ' + ('Late arrival detected - no subsidy applied.' if now > grace_threshold else 'Subsidy applied.')
                     if is_ajax :
-                        return JsonResponse({'status': 'success', 'message': success_msg})
+                        return JsonResponse({'status': 'success', 'message': success_msg, 'summary': saved_trip_summary(cashier, len(passengers_data), len(files))})
 
 
                     messages.success(request, success_msg)
                     return redirect('cashier_entry')
 
                 except Exception as e:
+                    logger.exception('Trip entry could not be saved for user %s', request.user.pk)
                     error_msg = f'Database Error: {str(e)}'
                     if is_ajax: return JsonResponse({'status': 'error', 'message': error_msg}, status=500)
                     messages.error(request, error_msg)

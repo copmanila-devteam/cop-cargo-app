@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.23.0', date: '2026-12-15', title: 'Trip saved screen, clearer form errors and recipients typed per email',
+    changes: [
+      'After Complete Entry, the trip form shows a Trip saved screen with the reference number and the trip details. It stays until you choose Book another trip.',
+      'Complete Entry is always available. If something is missing, the page scrolls to the first gap and marks each missing field in red with a message.',
+      'When a trip cannot be saved, a red banner shows the actual error and stays on screen. Copy details for IT support copies it for escalation.',
+      'Weekly report email: To and Cc start empty and are typed for every send. Addresses are no longer remembered.',
+    ],
+  },
+  {
     version: '1.22.0', date: '2026-12-15', title: 'Weekly report email with the Ops Brief, sent with Brevo; Live board as a table',
     changes: [
       'The weekly report email shows a summary picture of the week in its body and attaches the full Ops Brief as a PNG.',

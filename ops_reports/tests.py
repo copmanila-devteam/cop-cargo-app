@@ -409,11 +409,13 @@ class InsightsCacheTests(TestCase):
         from unittest import mock
         from django.utils import timezone
         from ops_reports import views
-        with mock.patch("ops_reports.views.build_insights_for_viewer", return_value={"available": True, "insights": [], "tag": "old"}):
+        # The result is kept per day, so the day is held still: the jump ahead must not cross midnight.
+        same_day = mock.patch("django.utils.timezone.localdate", return_value=timezone.localdate())
+        with same_day, mock.patch("ops_reports.views.build_insights_for_viewer", return_value={"available": True, "insights": [], "tag": "old"}):
             self.client.get("/reports/api/insights/")
         later = timezone.now().timestamp() + views.INSIGHT_CACHE_SECONDS + 5
         started = []
-        with mock.patch("ops_reports.views.build_insights_for_viewer", return_value={"available": True, "insights": [], "tag": "new"}), \
+        with same_day, mock.patch("ops_reports.views.build_insights_for_viewer", return_value={"available": True, "insights": [], "tag": "new"}), \
              mock.patch("ops_reports.views.start_in_background", side_effect=lambda work: started.append(work)), \
              mock.patch("django.utils.timezone.now", return_value=datetime.fromtimestamp(later, tz=dt_timezone.utc)):
             answer = self.client.get("/reports/api/insights/").json()

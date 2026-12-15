@@ -49,6 +49,12 @@
     <div class="container py-5">
         <div class="row justify-content-center">
             <div class="col-lg-10">
+                <!-- Back to the page the person came from; falls back to their home page when opened directly. -->
+                <a href="/" class="cargo-back-link" onclick="if (document.referrer && document.referrer.indexOf(location.origin) === 0) { history.back(); return false; }">&larr; Back to previous page</a>
+                <style>
+                    .cargo-back-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; margin-bottom: 16px; border: 1.5px solid #0a7d5a; border-radius: 6px; background: #ffffff; color: #0a7d5a; font-weight: 600; text-decoration: none; }
+                    .cargo-back-link:hover, .cargo-back-link:focus-visible { background: #e6f3ed; color: #075c42; }
+                </style>
                 <!-- Header -->
                 <div class="text-center mb-5">
                     <img src="{% static 'img/cargo_logo.png'%}" style="width: 120px; height: auto;" alt="CarGo Logo" class="mb-3">
@@ -111,4 +117,4 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-</html>
+</html>

@@ -1,0 +1,16 @@
+{% comment %}Footer shared by every classic page. Pages with a header bar show the links at the top instead (partials/page_actions.html); pages without one include this with show_links=True.{% endcomment %}
+<footer class="cargo-footer" aria-label="Site footer">
+    <a href="{% url 'release-notes' %}" class="cargo-footer-version" title="Release notes">CarGO v{{ app_version }}</a>
+    {% if show_links %}
+    <a href="{{ it_request_form_url }}" target="_blank" rel="noopener noreferrer">Report an issue</a>
+    {% if user.is_authenticated and user.type != 'LE' %}<a href="/reports/" class="cargo-footer-reports">View reports</a>{% endif %}
+    {% endif %}
+</footer>
+<style>
+    .cargo-footer { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; align-items: center; padding: 18px 16px 24px; margin-top: 24px; font: 13px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .cargo-footer .cargo-footer-version { background: rgba(255,255,255,.92); color: #15211c; border: 0; padding: 4px 12px; border-radius: 999px; font-weight: 600; }
+    .cargo-footer .cargo-footer-version:hover, .cargo-footer .cargo-footer-version:focus-visible { background: #ffffff; text-decoration: underline; }
+    .cargo-footer a { background: #ffffff; color: #0a7d5a; border: 1.5px solid #0a7d5a; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-weight: 600; }
+    .cargo-footer a:hover, .cargo-footer a:focus-visible { background: #e6f3ed; }
+    .cargo-footer .cargo-footer-reports { background: #0a7d5a; color: #ffffff; }
+</style>

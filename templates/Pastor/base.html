@@ -370,6 +370,7 @@
                     <button class="btn btn-outline-primary" data-action="click->cashier-table#refresh">
                         <i class="bi bi-arrow-clockwise"></i> Refresh
                     </button>
+                    {% include 'partials/page_actions.html' %}
                     <a data-cashier-table-target="btntripapprovals" href="{% url 'approvals' %}" class="btn btn-outline-success">Trip Approvals</a>
                     <a data-cashier-table-target="btnaccountapprovals" href="{% url 'account-approvals' %}" class=" btn btn-outline-success">Account Approvals</a>
                     <a data-cashier-table-target="btnreports" href="{% url 'reports-trip' %}" class=" btn btn-outline-success">Reports</a>
@@ -386,5 +387,6 @@
 {% block main %}
 
 {% endblock %}
+{% include 'partials/site_footer.html' %}
 </body>
 </html>

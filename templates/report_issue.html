@@ -1,0 +1,87 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report an issue - CarGO</title>
+    <link rel="stylesheet" href="{% static 'bs/css/bootstrap.min.css' %}" type="text/css">
+</head>
+<body class="bg-light">
+<main class="container py-4" style="max-width: 640px;">
+    <a href="{% if user.type == 'LE' %}{% url 'cashier_entry' %}{% else %}/reports/{% endif %}" class="text-decoration-none small">&larr; Back to CarGO</a>
+    <div class="card shadow-sm border-0 mt-3">
+        <div class="card-body p-4">
+            <h1 class="h4 fw-bold mb-1">Report an issue</h1>
+            <p class="text-muted small">Something not working? Tell the System Admin what happened. You will see the status below.</p>
+            <form id="issue-form" novalidate>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="issue-category">What kind of problem is it?</label>
+                    <select id="issue-category" class="form-select">
+                        {% for category in categories %}<option>{{ category }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="issue-subject">Short title</label>
+                    <input id="issue-subject" class="form-control" maxlength="150" placeholder="For example: Cannot submit my trip">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="issue-message">What happened?</label>
+                    <textarea id="issue-message" class="form-control" rows="5" maxlength="4000" placeholder="What did you click, and what did you see instead?"></textarea>
+                </div>
+                <div id="issue-result" class="small mb-3" role="status" aria-live="polite"></div>
+                <button class="btn btn-primary" type="submit" id="issue-send">Send report</button>
+            </form>
+        </div>
+    </div>
+    <div class="card shadow-sm border-0 mt-3">
+        <div class="card-body p-4">
+            <h2 class="h6 fw-bold">Your reports</h2>
+            <ul id="issue-list" class="list-unstyled small mb-0"><li class="text-muted">Loading…</li></ul>
+        </div>
+    </div>
+</main>
+{% csrf_token %}
+<script>
+(function () {
+    var apiUrl = '/reports/api/issues/report/';
+    var form = document.getElementById('issue-form');
+    var result = document.getElementById('issue-result');
+    var list = document.getElementById('issue-list');
+    var statusText = { open: 'Open', in_progress: 'In progress', resolved: 'Resolved' };
+    function csrfToken() { return document.querySelector('[name=csrfmiddlewaretoken]').value; }
+    function showMessage(text, isError) { result.textContent = text; result.className = 'small mb-3 ' + (isError ? 'text-danger' : 'text-success'); }
+    function renderList(issues) {
+        list.textContent = '';
+        if (!issues.length) { var none = document.createElement('li'); none.className = 'text-muted'; none.textContent = 'You have not reported anything yet.'; list.appendChild(none); return; }
+        issues.forEach(function (issue) {
+            var item = document.createElement('li'); item.className = 'd-flex justify-content-between border-bottom py-2';
+            var title = document.createElement('span'); title.textContent = issue.subject + ' · ' + issue.created_at;
+            var badge = document.createElement('span'); badge.className = 'badge ' + (issue.status === 'resolved' ? 'bg-success' : 'bg-secondary'); badge.textContent = statusText[issue.status] || issue.status;
+            item.appendChild(title); item.appendChild(badge); list.appendChild(item);
+        });
+    }
+    function loadList() {
+        fetch(apiUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then(function (response) { return response.json(); }).then(function (data) { renderList(data.issues || []); })
+            .catch(function () { list.textContent = 'Could not load your reports.'; });
+    }
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var send = document.getElementById('issue-send'); send.disabled = true; showMessage('Sending…', false);
+        fetch(apiUrl, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+            body: JSON.stringify({ category: document.getElementById('issue-category').value, subject: document.getElementById('issue-subject').value, message: document.getElementById('issue-message').value, page: document.referrer || window.location.pathname })
+        }).then(function (response) { return response.json().then(function (body) { return { ok: response.ok, body: body }; }); })
+          .then(function (answer) {
+              if (!answer.ok) { showMessage(answer.body.error || 'Could not send the report.', true); return; }
+              showMessage('Sent. The System Admin will look into it.', false); form.reset(); loadList();
+          }).catch(function () { showMessage('Could not reach the server. Check your connection and try again.', true); })
+          .finally(function () { send.disabled = false; });
+    });
+    loadList();
+})();
+</script>
+{% include 'partials/site_footer.html' with show_links=True %}
+</body>
+</html>

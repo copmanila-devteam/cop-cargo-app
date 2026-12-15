@@ -1,0 +1,9 @@
+{% autoescape off %}Hello {{ user.first_name|default:"Leader" }},
+
+Your CarGO leader account is ready. You can sign in with the email address and password you chose:
+{{ login_url }}
+
+If you did not create this account, contact the CarGO administrator.
+
+CarGO - Cathedral of Praise
+{% endautoescape %}

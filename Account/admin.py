@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import UserType, AuthRoute
+from .account_emails import send_password_setup_email
 
 
 admin.site.site_header = "COP Cargo Admin"
@@ -19,9 +20,14 @@ class UserTypeAdmin(admin.ModelAdmin):
         if 'password' in form.changed_data:
             obj.set_password(obj.password)
 
-        return super().save_model(request, obj, form, change)
+        super().save_model(request, obj, form, change)
+
+        if not change and obj.type == 'LE':
+            send_password_setup_email(obj, request.build_absolute_uri('/'))
+
+        return None
 
 @admin.register(AuthRoute)
 class AuthRouteAdmin(admin.ModelAdmin):
     list_display = ['name', 'code', 'url', 'updated_on']
-    search_fields = ['code', 'name']
+    search_fields = ['code', 'name']

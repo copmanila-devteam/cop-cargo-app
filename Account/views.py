@@ -1,3 +1,4 @@
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import render, redirect, reverse
 
 from django.contrib.auth.views import LoginView
@@ -16,6 +17,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 import json
 from .auth import Usertype
+from .account_emails import send_welcome_email
 
 
 class RegistrationView(TemplateView):
@@ -40,7 +42,7 @@ class RegistrationView(TemplateView):
 
             data_list = {
 
-                'go_group_id': int(data.get('go_group_id')),
+                'go_group_id': data.get('go_group_id'),
 
                 'email': data.get('email'),
 
@@ -66,6 +68,8 @@ class RegistrationView(TemplateView):
                     user.type = 'LE'
 
                     user.save()
+
+                    send_welcome_email(user, request.build_absolute_uri('/'))
 
                     return JsonResponse({'status':'success','message':'Registration Successful. You are now Registered', 'success_url':'/login/'})
 
@@ -102,10 +106,16 @@ class LoginCargoView(LoginView):
 
                 return redirect('login-cargo')
 
-            return redirect(Usertype[user.type])
+            return redirect(self.safe_next_url() or ('/reports/' if user.is_superuser else Usertype[user.type]))
 
 
         return super().dispatch(request, *args, **kwargs)
+
+    def safe_next_url(self):
+        """The ?next= page from an email button, only when it is a CarGO reports page on this site."""
+        next_url = self.request.POST.get('next') or self.request.GET.get('next') or ''
+        is_same_site = url_has_allowed_host_and_scheme(next_url, allowed_hosts={self.request.get_host()}, require_https=self.request.is_secure())
+        return next_url if is_same_site and next_url.startswith('/reports/') else ''
 
 
     def post(self, request, *args, **kwargs):
@@ -128,5 +138,5 @@ class LoginCargoView(LoginView):
 
         user = self.request.user
 
-        return Usertype[user.type]
-
+        return self.safe_next_url() or ('/reports/' if user.is_superuser else Usertype[user.type])
+

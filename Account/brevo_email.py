@@ -3,6 +3,7 @@
 Django's own features (password reset, admin mails) use this automatically through EMAIL_BACKEND.
 For notifications written in our own code, call `send_notification_email`.
 """
+import base64
 import json
 import logging
 import urllib.error
@@ -67,7 +68,23 @@ def build_brevo_payload(email_message):
         payload['htmlContent'] = html_body
     elif 'textContent' not in payload:
         payload['textContent'] = ' '
+    attachments = format_attachment_list(email_message.attachments)
+    if attachments:
+        payload['attachment'] = attachments
     return payload
+
+
+def format_attachment_list(django_attachments):
+    """Convert Django (filename, content, mimetype) attachments into Brevo's [{'name': ..., 'content': base64}] shape."""
+    brevo_attachments = []
+    for attachment in django_attachments or []:
+        if not isinstance(attachment, tuple) or len(attachment) < 2 or not attachment[0]:
+            continue
+        file_name, file_content = attachment[0], attachment[1]
+        if isinstance(file_content, str):
+            file_content = file_content.encode('utf-8')
+        brevo_attachments.append({'name': file_name, 'content': base64.b64encode(file_content).decode('ascii')})
+    return brevo_attachments
 
 
 class BrevoEmailBackend(BaseEmailBackend):
@@ -109,11 +126,19 @@ class BrevoEmailBackend(BaseEmailBackend):
             raise BrevoEmailError(f'Could not reach Brevo: {connection_error}') from connection_error
 
 
-def send_notification_email(subject, text_body, recipient_emails, html_body=None):
-    """Send one notification email through the configured backend. Returns True when it was sent."""
-    email_message = EmailMultiAlternatives(subject, text_body, settings.DEFAULT_FROM_EMAIL, list(recipient_emails))
+def send_notification_email(subject, text_body, recipient_emails, html_body=None, cc_emails=None, attachments=None, reply_to=None):
+    """Send one notification email through the configured backend. Returns True when it was sent.
+
+    attachments: optional list of (file_name, file_bytes, mimetype) tuples.
+    """
+    email_message = EmailMultiAlternatives(
+        subject, text_body, settings.DEFAULT_FROM_EMAIL, list(recipient_emails),
+        cc=list(cc_emails or []), reply_to=[reply_to] if reply_to else None,
+    )
     if html_body:
         email_message.attach_alternative(html_body, 'text/html')
+    for file_name, file_bytes, mimetype in attachments or []:
+        email_message.attach(file_name, file_bytes, mimetype)
     try:
         return email_message.send() == 1
     except BrevoEmailError:

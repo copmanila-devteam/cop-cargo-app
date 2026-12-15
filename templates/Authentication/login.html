@@ -131,6 +131,7 @@
             {% endif %}
 
             <form action="#" method="POST">
+                <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
 
                 {% csrf_token %}
 
@@ -185,6 +186,9 @@
                 </div>
 
                 <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">Login</button>
+                <div class="text-center mt-3">
+                    <a href="{% url 'password_reset' %}" class="small text-success text-decoration-none">Forgot password?</a>
+                </div>
 
             </form>
 

@@ -11,7 +11,7 @@ class RegistrationForm(UserCreationForm):
 
     email = forms.EmailField(label='Email Address', widget=forms.EmailInput(attrs={'placeholder':'Ex. juandelacruz@gmail.com'}))
 
-    go_group_id = forms.CharField(label='Go Group ID', max_length=8, required=True)
+    go_group_id = forms.CharField(label='Go Group ID (optional)', max_length=8, required=False, widget=forms.TextInput(attrs={'placeholder':'Ex. 12345678'}))
 
 
     class Meta:
@@ -19,6 +19,18 @@ class RegistrationForm(UserCreationForm):
         model = UserType
 
         fields = ['go_group_id','first_name','last_name', 'email','password1', 'password2']
+
+    def clean_go_group_id(self):
+        """Optional: blank means no Go Group yet. When given it must be a whole number inside the allowed range."""
+        raw_group_id = (self.cleaned_data.get('go_group_id') or '').strip()
+        if not raw_group_id:
+            return None
+        if not raw_group_id.isdigit():
+            raise forms.ValidationError('Go Group ID must contain digits only')
+        group_id = int(raw_group_id)
+        if not 1000 <= group_id <= 99999999:
+            raise forms.ValidationError('Go Group ID must be between 1000 and 99999999')
+        return group_id
 
     def clean_first_name(self):
 
@@ -56,7 +68,7 @@ class RegistrationForm(UserCreationForm):
         last_name = cleaned_data.get('last_name')
 
 
-        if UserType.objects.filter(go_group_id=go_group_id).exists():
+        if go_group_id is not None and UserType.objects.filter(go_group_id=go_group_id).exists():
 
             self.add_error('go_group_id', 'Go Group ID already taken')
 

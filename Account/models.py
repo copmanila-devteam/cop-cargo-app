@@ -37,7 +37,7 @@ class UserType(AbstractUser):
     campus = models.ForeignKey('cashier.Campus', on_delete=models.SET_DEFAULT, default=1)
     last_name = models.CharField(max_length=150, blank=True, null=True)
     username = None
-    date_approved = models.DateField(null=True)
+    date_approved = models.DateField(null=True, blank=True)
     objects = MyUserManager()
     go_group_id = models.IntegerField(
 
@@ -45,6 +45,7 @@ class UserType(AbstractUser):
             MinValueValidator(1000),
             MaxValueValidator(99999999)
         ],
+        # Only leaders belong to a Go Group; other roles leave it empty. Many NULLs are allowed, a given number stays unique.
         null=True,
         blank=True,
         unique=True,
@@ -64,4 +65,4 @@ class AuthRoute(models.Model):
     updated_on = models.DateTimeField(auto_now=datetime.datetime.now)
 
     def __str__(self):
-        return self.name
+        return self.name

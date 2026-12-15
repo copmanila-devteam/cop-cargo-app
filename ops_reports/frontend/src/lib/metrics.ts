@@ -52,32 +52,32 @@ export const tierOf = (trip: Trip): Tier | null => {
 
 /** Peso not claimed by tier; the tier's trips are exactly the ones matchFilter returns for that flag. */
 export const notClaimedOf = (trip: Trip): { late: number; absent: number; partial: number } => {
-  const r = { late: 0, absent: 0, partial: 0 }, key = tierOf(trip);
-  if (key) r[key] = shortfallOf(trip);
-  return r;
+  const unclaimed = { late: 0, absent: 0, partial: 0 }, key = tierOf(trip);
+  if (key) unclaimed[key] = shortfallOf(trip);
+  return unclaimed;
 };
 
 export interface Scope { campus: string; service: string }
-export const inScope = (t: Pick<Trip, 'campus' | 'serviceCode'>, s: Scope) =>
-  (s.campus === 'All' || t.campus === s.campus) && (s.service === 'All' || t.serviceCode === s.service);
+export const inScope = (item: Pick<Trip, 'campus' | 'serviceCode'>, scope: Scope) =>
+  (scope.campus === 'All' || item.campus === scope.campus) && (scope.service === 'All' || item.serviceCode === scope.service);
 
 /** Records in a period within the campus/service scope; null for a missing previous period. */
-export const base = (dataset: Dataset, p: Period | null, s: Scope): Trip[] | null =>
-  p === null ? null : dataset.rows.filter(trip => inPeriod(trip, p) && inScope(trip, s));
+export const base = (dataset: Dataset, period: Period | null, scope: Scope): Trip[] | null =>
+  period === null ? null : dataset.rows.filter(trip => inPeriod(trip, period) && inScope(trip, scope));
 
-export function agg(l: Trip[], rule: UnpaidRule): Agg {
-  const totals: Agg = { trips: l.length, att: 0, requested: 0, released: 0, paidN: 0, unpaidN: 0, unpaidAmt: 0, late: 0, small: 0, leaders: 0,
+export function agg(trips: Trip[], rule: UnpaidRule): Agg {
+  const totals: Agg = { trips: trips.length, att: 0, requested: 0, released: 0, paidN: 0, unpaidN: 0, unpaidAmt: 0, late: 0, small: 0, leaders: 0,
     voucherGaps: 0, voucherGapAmt: 0, reimbursed: 0, notClaimed: 0, notClaimedLate: 0, notClaimedShort: 0, notClaimedAbsent: 0, notClaimedPartial: 0 };
   const leaderNames = new Set<string>();
-  for (const trip of l) {
+  for (const trip of trips) {
     totals.att += trip.memberCount; totals.requested += trip.subsidyAmount; totals.released += trip.releasedAmount;
     if (trip.releasedAmount) totals.paidN++;
     if (rule === 'short' ? trip.releasedAmount < trip.subsidyAmount : !trip.releasedAmount) {
       totals.unpaidN++;
       totals.unpaidAmt += rule === 'short' ? trip.subsidyAmount - trip.releasedAmount : trip.subsidyAmount;
     }
-    const n = notClaimedOf(trip);
-    totals.notClaimedLate += n.late; totals.notClaimedAbsent += n.absent; totals.notClaimedPartial += n.partial;
+    const unclaimed = notClaimedOf(trip);
+    totals.notClaimedLate += unclaimed.late; totals.notClaimedAbsent += unclaimed.absent; totals.notClaimedPartial += unclaimed.partial;
     if (trip.releasedAmount > 0 && !trip.voucherCode) { totals.voucherGaps++; totals.voucherGapAmt += trip.releasedAmount; }
     if (trip.lateMinutes != null) totals.late++;
     if (trip.memberCount < 10) totals.small++;
@@ -91,10 +91,10 @@ export function agg(l: Trip[], rule: UnpaidRule): Agg {
 }
 
 export type Tone = 'good' | 'warn' | 'bad';
-export const tone = (r: number): Tone => (r >= 90 ? 'good' : r >= 75 ? 'warn' : 'bad');
-export const gapTone = (s: number): Tone => (s <= 10 ? 'good' : s <= 25 ? 'warn' : 'bad');
-export const trend = (c: number, p: number | null | undefined, bad?: boolean): Tone | 'flat' =>
-  p == null || c === p ? 'flat' : (c > p) !== !!bad ? 'good' : 'bad';
+export const tone = (percent: number): Tone => (percent >= 90 ? 'good' : percent >= 75 ? 'warn' : 'bad');
+export const gapTone = (gapPercent: number): Tone => (gapPercent <= 10 ? 'good' : gapPercent <= 25 ? 'warn' : 'bad');
+export const trend = (current: number, previous: number | null | undefined, bad?: boolean): Tone | 'flat' =>
+  previous == null || current === previous ? 'flat' : (current > previous) !== !!bad ? 'good' : 'bad';
 export const payRate = (totals: Agg) => (totals.trips ? (totals.paidN / totals.trips) * 100 : 0);
 export const gapRate = (totals: Agg) => (totals.requested ? (totals.unpaidAmt / totals.requested) * 100 : 0);
 
@@ -107,24 +107,24 @@ export interface Comparison {
   wl: string; ml: string;
 }
 
-export function compare(dataset: Dataset, period: Period, s: Scope, rule: UnpaidRule): Comparison {
+export function compare(dataset: Dataset, period: Period, scope: Scope, rule: UnpaidRule): Comparison {
   const trips = dataset.rows.filter(trip => inPeriod(trip, period));
-  const ad = trips.reduce((a, trip) => (trip.date > a ? trip.date : a), '') || dataset.dmax;
-  const wk = addDays(ad, -mondayIndex(ad)), pw = addDays(wk, -7);
-  const mi = +ad.slice(5, 7) - 1, day = +ad.slice(8), full = day === mLast(dataset, mi);
-  const F = dataset.rows.filter(trip => inScope(trip, s));
-  const W: [Trip[], Trip[]] = [F.filter(trip => trip.weekStart === wk), F.filter(trip => trip.weekStart === pw)];
+  const latestDate = trips.reduce((latest, trip) => (trip.date > latest ? trip.date : latest), '') || dataset.dmax;
+  const latestWeek = addDays(latestDate, -mondayIndex(latestDate)), previousWeek = addDays(latestWeek, -7);
+  const monthIndex = +latestDate.slice(5, 7) - 1, day = +latestDate.slice(8), full = day === mLast(dataset, monthIndex);
+  const scopedTrips = dataset.rows.filter(trip => inScope(trip, scope));
+  const W: [Trip[], Trip[]] = [scopedTrips.filter(trip => trip.weekStart === latestWeek), scopedTrips.filter(trip => trip.weekStart === previousWeek)];
   const M: [Trip[], Trip[] | null] = [
-    F.filter(trip => trip.monthIndex === mi && +trip.date.slice(8) <= day),
-    mi > dataset.M0 ? F.filter(trip => trip.monthIndex === mi - 1 && (full || +trip.date.slice(8) <= day)) : null,
+    scopedTrips.filter(trip => trip.monthIndex === monthIndex && +trip.date.slice(8) <= day),
+    monthIndex > dataset.M0 ? scopedTrips.filter(trip => trip.monthIndex === monthIndex - 1 && (full || +trip.date.slice(8) <= day)) : null,
   ];
-  const prevMon = mi > dataset.M0 ? MON[mi - 1] : '–';
+  const prevMon = monthIndex > dataset.M0 ? MON[monthIndex - 1] : '–';
   return {
     W, M,
     w: [agg(W[0], rule), agg(W[1], rule)],
     m: [agg(M[0], rule), M[1] && agg(M[1], rule)],
-    wl: wkLabel(wk) + ' vs ' + wkLabel(pw),
-    ml: full ? MON[mi] + ' vs ' + prevMon + ' ' + dataset.year : '1–' + day + ' ' + MON[mi] + ' vs 1–' + day + ' ' + prevMon,
+    wl: wkLabel(latestWeek) + ' vs ' + wkLabel(previousWeek),
+    ml: full ? MON[monthIndex] + ' vs ' + prevMon + ' ' + dataset.year : '1–' + day + ' ' + MON[monthIndex] + ' vs 1–' + day + ' ' + prevMon,
   };
 }
 
@@ -135,32 +135,32 @@ export interface WeekSlot { weekStart: string; a: Agg; prev: Agg }
  * The standard WoW coverage: the last `n` weeks (default 3) ending with the week of the latest record
  * in the chosen period, each with the week before it for comparison.
  */
-export function weeklyWindow(dataset: Dataset, period: Period, s: Scope, rule: UnpaidRule, n = 3): WeekSlot[] {
+export function weeklyWindow(dataset: Dataset, period: Period, scope: Scope, rule: UnpaidRule, weekCount = 3): WeekSlot[] {
   const trips = dataset.rows.filter(trip => inPeriod(trip, period));
-  const ad = trips.reduce((a, trip) => (trip.date > a ? trip.date : a), '') || dataset.dmax;
-  const last = addDays(ad, -mondayIndex(ad));
-  const F = dataset.rows.filter(trip => inScope(trip, s));
-  const at = (w: string) => agg(F.filter(trip => trip.weekStart === w), rule);
-  return Array.from({ length: n }, (_, index) => {
-    const w = addDays(last, -7 * (n - 1 - index));
-    return { weekStart: w, a: at(w), prev: at(addDays(w, -7)) };
+  const latestDate = trips.reduce((latest, trip) => (trip.date > latest ? trip.date : latest), '') || dataset.dmax;
+  const last = addDays(latestDate, -mondayIndex(latestDate));
+  const scopedTrips = dataset.rows.filter(trip => inScope(trip, scope));
+  const totalsForWeek = (weekStart: string) => agg(scopedTrips.filter(trip => trip.weekStart === weekStart), rule);
+  return Array.from({ length: weekCount }, (_, index) => {
+    const slotWeek = addDays(last, -7 * (weekCount - 1 - index));
+    return { weekStart: slotWeek, a: totalsForWeek(slotWeek), prev: totalsForWeek(addDays(slotWeek, -7)) };
   });
 }
 
 export interface LeaderStat { name: string; trips: number; released: number; last: string; rows: Trip[]; campus: string }
 
-export function leaderStats(l: Trip[]): LeaderStat[] {
-  const m = new Map<string, { name: string; trips: number; released: number; last: string; rows: Trip[]; cc: Record<string, number> }>();
-  for (const trip of l) {
-    let leaderStat = m.get(trip.driverName);
-    if (!leaderStat) { leaderStat = { name: trip.driverName, trips: 0, released: 0, last: trip.timestamp, rows: [], cc: {} }; m.set(trip.driverName, leaderStat); }
+export function leaderStats(trips: Trip[]): LeaderStat[] {
+  const statsByLeader = new Map<string, { name: string; trips: number; released: number; last: string; rows: Trip[]; cc: Record<string, number> }>();
+  for (const trip of trips) {
+    let leaderStat = statsByLeader.get(trip.driverName);
+    if (!leaderStat) { leaderStat = { name: trip.driverName, trips: 0, released: 0, last: trip.timestamp, rows: [], cc: {} }; statsByLeader.set(trip.driverName, leaderStat); }
     leaderStat.trips++; leaderStat.released += trip.releasedAmount; leaderStat.rows.push(trip);
     leaderStat.cc[trip.campus] = (leaderStat.cc[trip.campus] ?? 0) + 1;
     if (trip.timestamp > leaderStat.last) leaderStat.last = trip.timestamp;
   }
-  return [...m.values()].map(({ cc, ...x }) => {
-    const cs = Object.keys(cc).sort((p, q) => cc[q] - cc[p]);
-    return { ...x, campus: cs[0] + (cs.length > 1 ? ' +' + (cs.length - 1) : '') };
+  return [...statsByLeader.values()].map(({ cc, ...x }) => {
+    const campusesMostFirst = Object.keys(cc).sort((first, second) => cc[second] - cc[first]);
+    return { ...x, campus: campusesMostFirst[0] + (campusesMostFirst.length > 1 ? ' +' + (campusesMostFirst.length - 1) : '') };
   });
 }
 
@@ -176,9 +176,9 @@ export const sumMembers = (tripRecords: Trip[]) => tripRecords.reduce((total, tr
 
 /** Booking approvals in a period and scope. Approved = the records; pending/rejected come from ds.approvals. */
 export interface ApprovalCounts { approved: number; pending: number; rejected: number; submitted: number; rate: number; known: boolean }
-export function approvalCounts(dataset: Dataset, p: Period, s: Scope): ApprovalCounts {
-  const approved = dataset.rows.filter(trip => inPeriod(trip, p) && inScope(trip, s)).length;
-  const bookings = dataset.approvals ? dataset.approvals.filter(booking => inPeriod(booking, p) && inScope(booking, s)) : [];
+export function approvalCounts(dataset: Dataset, period: Period, scope: Scope): ApprovalCounts {
+  const approved = dataset.rows.filter(trip => inPeriod(trip, period) && inScope(trip, scope)).length;
+  const bookings = dataset.approvals ? dataset.approvals.filter(booking => inPeriod(booking, period) && inScope(booking, scope)) : [];
   const pending = bookings.filter(booking => booking.status === 'pending').length;
   const rejected = bookings.filter(booking => booking.status === 'rejected').length;
   const submitted = approved + pending + rejected;

@@ -36,7 +36,7 @@ export function Overview() {
               <p className="sub">{ui.period === 'all' ? 'Monthly' : ui.period[0] === 'm' ? 'Weekly' : 'Daily'} attendees · {ui.campus === 'All' ? 'all campuses' : ui.campus} and {ui.service === 'All' ? 'all services' : ui.service}</p></div>
               <button className="go up" onClick={() => go('campuses')}>View report</button></div>
             <div className="lg"><span><i className="dot" />{pLabel(dataset, ui.period)} · {num(totals.att)}</span>
-              {p && pp ? <><span><i className="p" />{pLabel(dataset, pp)} · {num(p.att)}</span><span><PeriodDelta c={totals.att} p={p.att} tag={tag} /></span></> : null}</div>
+              {p && pp ? <><span><i className="p" />{pLabel(dataset, pp)} · {num(p.att)}</span><span><PeriodDelta current={totals.att} previous={p.att} tag={tag} /></span></> : null}</div>
             <AttendanceChart />
           </div>
           <div className="card lead"><div className="hd"><h2>Leading the way</h2></div>

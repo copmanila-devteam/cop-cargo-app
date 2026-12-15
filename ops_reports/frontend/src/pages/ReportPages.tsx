@@ -16,7 +16,7 @@ export function Campuses() {
     <>
       <CampusTable />
       <Pivot title={'Attendees by campus over ' + pLabel(dataset, ui.period)} sub="Select a cell to open its cashier records."
-        cols={buckets(dataset, ui.period)} cell={l => ({ main: num(sumMembers(l)), sub: l.length + ' trips' })} />
+        cols={buckets(dataset, ui.period)} cell={trips => ({ main: num(sumMembers(trips)), sub: trips.length + ' trips' })} />
     </>
   );
 }
@@ -29,7 +29,7 @@ export function Payouts() {
       <Pivot title={'Subsidy per campus over ' + pLabel(dataset, ui.period)}
         sub="Large figure is Amount Released, small figure is Subsidy Amount. Select a cell to open its cashier records."
         cols={buckets(dataset, ui.period)}
-        cell={trips => ({ main: peso(trips.reduce((s, trip) => s + trip.releasedAmount, 0)), sub: peso(trips.reduce((s, trip) => s + trip.subsidyAmount, 0)) })} />
+        cell={trips => ({ main: peso(trips.reduce((total, trip) => total + trip.releasedAmount, 0)), sub: peso(trips.reduce((s, trip) => s + trip.subsidyAmount, 0)) })} />
       <Pivot title="Payout status by campus" sub="Select a cell to open its cashier records."
         cols={[
           { label: 'Released', test: trip => trip.releasedAmount > 0, f: { flag: 'paid' } },
@@ -57,32 +57,32 @@ export function Vehicles() {
 type LKey = 'name' | 'campus' | 'trips' | 'last' | 'released';
 
 export function Leaders() {
-  const { dataset, ui, setUi, currentTrips: cur, go } = useReports();
-  const ls = leaderStats(cur).filter(leader => !ui.f.campus || leader.campus === ui.f.campus);
+  const { dataset, ui, setUi, currentTrips, go } = useReports();
+  const leaders = leaderStats(currentTrips).filter(leader => !ui.f.campus || leader.campus === ui.f.campus);
   const [pageRows, setPg] = useState(0);
-  const n = (f: (x: (typeof ls)[number]) => boolean) => ls.filter(f).length;
-  const q = ui.lq.trim().toLowerCase();
-  const bk = buckets(dataset, ui.period);
-  const { k, d } = ui.ls;
-  const list = ls.filter(x => !q || x.name.toLowerCase().includes(q)).sort((first, second) => {
-    const x = k === 'name' ? first.name.toLowerCase() : first[k], y = k === 'name' ? second.name.toLowerCase() : second[k];
-    return (x > y ? 1 : x < y ? -1 : first.name.localeCompare(second.name)) * d;
+  const countLeaders = (matches: (leader: (typeof leaders)[number]) => boolean) => leaders.filter(matches).length;
+  const searchText = ui.lq.trim().toLowerCase();
+  const periodBuckets = buckets(dataset, ui.period);
+  const { k: sortKey, d: sortDirection } = ui.ls;
+  const list = leaders.filter(leader => !searchText || leader.name.toLowerCase().includes(searchText)).sort((first, second) => {
+    const firstValue = sortKey === 'name' ? first.name.toLowerCase() : first[sortKey], secondValue = sortKey === 'name' ? second.name.toLowerCase() : second[sortKey];
+    return (firstValue > secondValue ? 1 : firstValue < secondValue ? -1 : first.name.localeCompare(second.name)) * sortDirection;
   });
   const pages = Math.max(1, Math.ceil(list.length / 6));
   const page = Math.min(pageRows, pages - 1);
   const shown = list.slice(page * 6, page * 6 + 6);
-  const sortBy = (key: LKey) => setUi(s => ({ ls: s.ls.k === key ? { k: key, d: s.ls.d === 1 ? -1 : 1 } : { k: key, d: key === 'name' || key === 'campus' ? 1 : -1 } }));
+  const sortBy = (key: LKey) => setUi(state => ({ ls: state.ls.k === key ? { k: key, d: state.ls.d === 1 ? -1 : 1 } : { k: key, d: key === 'name' || key === 'campus' ? 1 : -1 } }));
   const Th = ({ key2, t, c = '' }: { key2: LKey; t: string; c?: string }) => (
-    <th className={c}><button className={k === key2 ? 'on' : ''} onClick={() => sortBy(key2)}>{t}{k === key2 ? (d > 0 ? ' ↑' : ' ↓') : ''}</button></th>
+    <th className={c}><button className={sortKey === key2 ? 'on' : ''} onClick={() => sortBy(key2)}>{t}{sortKey === key2 ? (sortDirection > 0 ? ' ↑' : ' ↓') : ''}</button></th>
   );
 
   return (
     <>
       <div className="card strip" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>
-        <div><span>Leaders using the app</span><b>{ls.length}</b></div>
-        <div><span>Regular · 10 or more trips</span><b>{n(x => x.trips >= 10)}</b></div>
-        <div><span>Occasional · 2 to 9 trips</span><b>{n(x => x.trips > 1 && x.trips < 10)}</b></div>
-        <div><span>Logged once</span><b>{n(x => x.trips === 1)}</b></div>
+        <div><span>Leaders using the app</span><b>{leaders.length}</b></div>
+        <div><span>Regular · 10 or more trips</span><b>{countLeaders(leader => leader.trips >= 10)}</b></div>
+        <div><span>Occasional · 2 to 9 trips</span><b>{countLeaders(leader => leader.trips > 1 && leader.trips < 10)}</b></div>
+        <div><span>Logged once</span><b>{countLeaders(leader => leader.trips === 1)}</b></div>
       </div>
       <ServiceCard />
       <div className="card flush">
@@ -92,21 +92,21 @@ export function Leaders() {
         {list.length ? <>
           <div className="scroll"><table><thead><tr>
             <Th key2="name" t="Leader" /><Th key2="campus" t="Campus" c="l" /><Th key2="trips" t="Trips" />
-            {bk.map(bucket => <th key={bucket.label} className="c">{bucket.label}</th>)}
+            {periodBuckets.map(bucket => <th key={bucket.label} className="c">{bucket.label}</th>)}
             <Th key2="last" t="Last arrival" />{canSeeAmounts(VIEWER) ? <Th key2="released" t="Released" /> : null}
           </tr></thead><tbody>
-            {shown.map(x => (
-              <tr key={x.name}>
-                <td><button className="go" onClick={() => go('records', { leader: x.name })}>{x.name}</button></td>
-                <td className="l">{x.campus}</td><td><b>{x.trips}</b></td>
-                {bk.map(bucket => {
-                  const c = x.rows.filter(bucket.test).length;
-                  return <td key={bucket.label} className="c">{c
-                    ? <button className="heat" style={{ background: `rgba(10,125,90,${(0.12 + (Math.min(c, 5) / 5) * 0.5).toFixed(2)})` }}
-                        aria-label={`${x.name}, ${bucket.label}: ${c} trips`} onClick={() => go('records', { leader: x.name }, bucket.dr)}>{c}</button>
+            {shown.map(leader => (
+              <tr key={leader.name}>
+                <td><button className="go" onClick={() => go('records', { leader: leader.name })}>{leader.name}</button></td>
+                <td className="l">{leader.campus}</td><td><b>{leader.trips}</b></td>
+                {periodBuckets.map(bucket => {
+                  const tripCount = leader.rows.filter(bucket.test).length;
+                  return <td key={bucket.label} className="c">{tripCount
+                    ? <button className="heat" style={{ background: `rgba(10,125,90,${(0.12 + (Math.min(tripCount, 5) / 5) * 0.5).toFixed(2)})` }}
+                        aria-label={`${leader.name}, ${bucket.label}: ${tripCount} trips`} onClick={() => go('records', { leader: leader.name }, bucket.dr)}>{tripCount}</button>
                     : <span style={{ color: 'var(--line)' }}>·</span>}</td>;
                 })}
-                <td>{dateLabel(x.last)}</td>{canSeeAmounts(VIEWER) ? <td>{peso(x.released)}</td> : null}
+                <td>{dateLabel(leader.last)}</td>{canSeeAmounts(VIEWER) ? <td>{peso(leader.released)}</td> : null}
               </tr>
             ))}
           </tbody></table></div>

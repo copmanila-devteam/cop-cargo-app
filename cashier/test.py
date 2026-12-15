@@ -56,7 +56,7 @@ CENT = Decimal("0.01")
 
 # ---------------------------------------------------------------- expected values, straight from the sheet
 def _money(value):
-    digits = "".join(ch for ch in str(value if value is not None else "") if ch.isdigit() or ch == ".")
+    digits = "".join(character for character in str(value if value is not None else "") if character.isdigit() or character == ".")
     return Decimal(digits) if digits else None
 
 
@@ -84,22 +84,22 @@ def _expected_vehicles(row):
         part = part.strip()
         if part:
             part = VEHICLE_ALIASES.get(squash(part), part)
-            if norm(part) not in [norm(n) for n in names]:
+            if norm(part) not in [norm(name) for name in names]:
                 names.append(part)
     return names or [PLACEHOLDER_VEHICLE]
 
 
 def _distinct(prices):
-    return {p for p in prices if p} or set(prices)  # a 0.00 never counts against a real price
+    return {price for price in prices if price} or set(prices)  # a 0.00 never counts against a real price
 
 
 def read_expected(path):
     """-> (groups, student_rows). groups: {(city key, vehicle key): {...}} one per city + vehicle."""
-    ws = openpyxl.load_workbook(path, data_only=True).worksheets[0]
-    it = ws.iter_rows(values_only=True)
-    header = [clean(h) for h in next(it)]
+    worksheet = openpyxl.load_workbook(path, data_only=True).worksheets[0]
+    row_iterator = worksheet.iter_rows(values_only=True)
+    header = [clean(heading) for heading in next(row_iterator)]
     base_groups, student_rows = defaultdict(list), []
-    for excel_row, values in enumerate(it, start=2):
+    for excel_row, values in enumerate(row_iterator, start=2):
         row = dict(zip(header, values))
         if squash(row.get(H_TYPE)) != "CARGO":
             continue
@@ -118,23 +118,23 @@ def read_expected(path):
     # A city + vehicle with different prices is split by pick up location - but only if that removes the conflict.
     groups = {}
     for (city_key, vehicle_key), recs in base_groups.items():
-        keys = [(city_key, r["city"]) for r in recs]
-        if len(_distinct([r["price"] for r in recs])) > 1:
-            trial = [(city_key + norm(r["pickup"]), f"{r['city']} - {r['pickup']}") if r["pickup"] else (city_key, r["city"])
-                     for r in recs]
+        keys = [(city_key, record["city"]) for record in recs]
+        if len(_distinct([record["price"] for record in recs])) > 1:
+            trial = [(city_key + norm(record["pickup"]), f"{record['city']} - {record['pickup']}") if record["pickup"] else (city_key, record["city"])
+                     for record in recs]
             by_key = defaultdict(list)
-            for (k, _), r in zip(trial, recs):
-                by_key[k].append(r["price"])
-            if all(len(_distinct(v)) == 1 for v in by_key.values()):
+            for (group_key, _), record in zip(trial, recs):
+                by_key[group_key].append(record["price"])
+            if all(len(_distinct(key_prices)) == 1 for key_prices in by_key.values()):
                 keys = trial
-        for (k, label), r in zip(keys, recs):
-            g = groups.setdefault((k, vehicle_key), {"city": label, "vehicle": r["vehicle"], "rows": [], "prices": []})
-            g["rows"].append(r["row"])
-            g["prices"].append(r["price"])
-    for g in groups.values():
-        counts = Counter(p for p in g["prices"] if p) or Counter(g["prices"])
-        g["expected"] = max(counts, key=lambda p: (counts[p], p))
-        g["conflict"] = dict(counts) if len(counts) > 1 else None
+        for (group_key, label), record in zip(keys, recs):
+            group = groups.setdefault((group_key, vehicle_key), {"city": label, "vehicle": record["vehicle"], "rows": [], "prices": []})
+            group["rows"].append(record["row"])
+            group["prices"].append(record["price"])
+    for group in groups.values():
+        counts = Counter(price for price in group["prices"] if price) or Counter(group["prices"])
+        group["expected"] = max(counts, key=lambda price: (counts[price], price))
+        group["conflict"] = dict(counts) if len(counts) > 1 else None
     return groups, student_rows
 
 
@@ -146,11 +146,11 @@ def simulate_dropdowns(Matrix, campus, city_key, vehicle_key):
     if not rows:
         return 1, None, f"campus '{campus.name}' has no fares in the matrix"
     # Step 2 - City dropdown
-    cities = {norm(m.city.name): m.city.name for m in rows}
+    cities = {norm(matrix_row.city.name): matrix_row.city.name for matrix_row in rows}
     if city_key not in cities:
         return 2, None, f"city not in dropdown ({len(cities)} cities listed, none match)"
     # Step 3 - Vehicle dropdown for that city
-    vehicles = {norm(m.vehicle.name): m for m in rows if norm(m.city.name) == city_key}
+    vehicles = {norm(matrix_row.vehicle.name): matrix_row for matrix_row in rows if norm(matrix_row.city.name) == city_key}
     if vehicle_key not in vehicles:
         return 3, None, f"vehicle not in dropdown; options: {sorted(m.vehicle.name for m in vehicles.values())}"
     # Step 4 - Fare
@@ -173,9 +173,9 @@ def _result(test, parameters, expected, actual, passed, failed_step=None, remark
 def write_reports(results):
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    for i, r in enumerate(results, start=1):
-        r["no"] = i
-    passed = sum(r["result"] == "PASS" for r in results)
+    for result_number, result in enumerate(results, start=1):
+        result["no"] = result_number
+    passed = sum(result["result"] == "PASS" for result in results)
     summary = {
         "run_at": datetime.now().isoformat(timespec="seconds"),
         "excel_file": str(XLSX),
@@ -188,39 +188,39 @@ def write_reports(results):
     from openpyxl.styles import Font, PatternFill
     from openpyxl.utils import get_column_letter
 
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "Results"
+    workbook = openpyxl.Workbook()
+    worksheet = workbook.active
+    worksheet.title = "Results"
     cols = ["No", "Test", "Campus", "City", "Vehicle", "Excel rows", "Expected", "Actual", "Result", "Failed step", "Remark"]
-    ws.append(cols)
-    for r in results:
-        p = r["parameters"]
-        ws.append([
-            r["no"], r["test"], p.get("campus", ""), p.get("city", ""), p.get("vehicle", ""),
-            ", ".join(map(str, p.get("excel_rows", []))), str(r["expected"]), str(r["actual"]),
-            r["result"], r["failed_step"] or "", r["remark"],
+    worksheet.append(cols)
+    for result in results:
+        parameters = result["parameters"]
+        worksheet.append([
+            result["no"], result["test"], parameters.get("campus", ""), parameters.get("city", ""), parameters.get("vehicle", ""),
+            ", ".join(map(str, parameters.get("excel_rows", []))), str(result["expected"]), str(result["actual"]),
+            result["result"], result["failed_step"] or "", result["remark"],
         ])
-        cell = ws.cell(row=ws.max_row, column=cols.index("Result") + 1)
-        cell.fill = PatternFill("solid", fgColor="C6EFCE" if r["result"] == "PASS" else "FFC7CE")
+        cell = worksheet.cell(row=worksheet.max_row, column=cols.index("Result") + 1)
+        cell.fill = PatternFill("solid", fgColor="C6EFCE" if result["result"] == "PASS" else "FFC7CE")
         cell.font = Font(bold=True)
-    for c in ws[1]:
-        c.font = Font(bold=True, color="FFFFFF")
-        c.fill = PatternFill("solid", fgColor="305496")
+    for header_cell in worksheet[1]:
+        header_cell.font = Font(bold=True, color="FFFFFF")
+        header_cell.fill = PatternFill("solid", fgColor="305496")
     for idx, width in enumerate([6, 44, 10, 30, 16, 16, 12, 12, 8, 11, 70], start=1):
-        ws.column_dimensions[get_column_letter(idx)].width = width
-    ws.freeze_panes = "A2"
-    ws.auto_filter.ref = ws.dimensions
+        worksheet.column_dimensions[get_column_letter(idx)].width = width
+    worksheet.freeze_panes = "A2"
+    worksheet.auto_filter.ref = worksheet.dimensions
 
-    sm = wb.create_sheet("Summary", 0)
-    for k, v in summary.items():
-        sm.append([k.replace("_", " ").title(), v])
-    sm.column_dimensions["A"].width = 16
-    sm.column_dimensions["B"].width = 70
-    for row in sm.iter_rows(min_col=1, max_col=1):
+    summary_sheet = workbook.create_sheet("Summary", 0)
+    for summary_key, summary_value in summary.items():
+        summary_sheet.append([summary_key.replace("_", " ").title(), summary_value])
+    summary_sheet.column_dimensions["A"].width = 16
+    summary_sheet.column_dimensions["B"].width = 70
+    for row in summary_sheet.iter_rows(min_col=1, max_col=1):
         row[0].font = Font(bold=True)
 
     xlsx_path = REPORT_DIR / f"cargo_test_report_{stamp}.xlsx"
-    wb.save(xlsx_path)
+    workbook.save(xlsx_path)
     return json_path, xlsx_path, summary
 
 
@@ -242,32 +242,32 @@ class CargoLoaderTest(TestCase):
     def tearDownClass(cls):
         super().tearDownClass()
         if cls.results:
-            json_path, xlsx_path, s = write_reports(cls.results)
-            print(f"\nCargo test report: {s['passed']}/{s['total']} passed, {s['failed']} failed\n  {json_path}\n  {xlsx_path}")
+            json_path, xlsx_path, summary = write_reports(cls.results)
+            print(f"\nCargo test report: {summary['passed']}/{summary['total']} passed, {summary['failed']} failed\n  {json_path}\n  {xlsx_path}")
 
     def test_dropdown_simulation(self):
         """Pick Campus -> City -> Vehicle for every combination in the sheet and compare the fare."""
         Matrix = apps.get_model(APP, "Matrix")
         campus = apps.get_model(APP, "Campus").objects.get(pk=CAMPUS_ID)
-        for (city_key, vehicle_key), g in sorted(self.groups.items(), key=lambda kv: (kv[1]["city"], kv[1]["vehicle"])):
+        for (city_key, vehicle_key), group in sorted(self.groups.items(), key=lambda group_item: (group_item[1]["city"], group_item[1]["vehicle"])):
             step, actual, detail = simulate_dropdowns(Matrix, campus, city_key, vehicle_key)
-            params = {"campus": campus.name, "city": g["city"], "vehicle": g["vehicle"], "excel_rows": g["rows"]}
-            expected = f"{g['expected']:.2f}"
+            params = {"campus": campus.name, "city": group["city"], "vehicle": group["vehicle"], "excel_rows": group["rows"]}
+            expected = f"{group['expected']:.2f}"
             note = ""
-            if g["conflict"]:
+            if group["conflict"]:
                 note = ("Sheet has different prices for this city + vehicle "
-                        f"({', '.join(f'{p:.2f} x{n}' for p, n in g['conflict'].items())}); most common used. ")
+                        f"({', '.join(f'{p:.2f} x{n}' for p, n in group['conflict'].items())}); most common used. ")
             if step:
                 self.results.append(_result(
                     "Dropdown fare lookup", params, expected, None, False, step,
-                    f"{note}Step {step} failed. Expected: {g['city']} / {g['vehicle']} = {expected}. Actual: {detail}"))
-            elif actual != g["expected"]:
+                    f"{note}Step {step} failed. Expected: {group['city']} / {group['vehicle']} = {expected}. Actual: {detail}"))
+            elif actual != group["expected"]:
                 self.results.append(_result(
                     "Dropdown fare lookup", params, expected, f"{actual:.2f}", False, 4,
                     f"{note}Step 4 fare mismatch. Expected: {expected}. Actual: {actual:.2f}"))
             else:
                 self.results.append(_result("Dropdown fare lookup", params, expected, f"{actual:.2f}", True, remark=note.strip()))
-        failed = [r for r in self.results if r["result"] == "FAIL"]
+        failed = [result for result in self.results if result["result"] == "FAIL"]
         self.assertFalse(failed, f"{len(failed)} dropdown lookups failed - see the report")
 
     def test_matrix_integrity(self):
@@ -282,7 +282,7 @@ class CargoLoaderTest(TestCase):
         checks.append(("Every Matrix row uses campus Main (id 1)", f"{{{CAMPUS_ID}}}", str(campus_ids or "{}"), campus_ids == {CAMPUS_ID}))
 
         pairs = Counter(Matrix.objects.values_list("city_id", "vehicle_id"))
-        dupes = [k for k, n in pairs.items() if n > 1]
+        dupes = [pair for pair, pair_count in pairs.items() if pair_count > 1]
         checks.append(("No duplicate Matrix rows per city + vehicle", "0 duplicates", f"{len(dupes)} duplicates", not dupes))
 
         expected_rows, actual_rows = len(self.groups), Matrix.objects.count()
@@ -303,5 +303,5 @@ class CargoLoaderTest(TestCase):
 
         for name, expected, actual, ok in checks:
             self.results.append(_result(name, dict(base), expected, actual, ok, remark="" if ok else f"Expected: {expected}. Actual: {actual}"))
-        failed = [c[0] for c in checks if not c[3]]
+        failed = [check[0] for check in checks if not check[3]]
         self.assertFalse(failed, f"Integrity checks failed: {failed}")

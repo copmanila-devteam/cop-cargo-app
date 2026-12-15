@@ -29,7 +29,7 @@ SKIP = ['contenttypes', 'auth.permission', 'admin.logentry', 'sessions']
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    args = [argument for argument in sys.argv[1:] if not argument.startswith('--')]
     dump_only = '--dump-only' in sys.argv
     replace = '--replace' in sys.argv
     target_file = Path(args[0]).resolve() if args else BASE_DIR / 'db.sqlite3'
@@ -67,7 +67,7 @@ def main():
 
     # 1) Dump Postgres. IDs are kept, so links between tables stay the same.
     print(f'\nDumping Postgres data to {fixture} ...')
-    excludes = [x for s in SKIP for x in ('--exclude', s)]
+    excludes = [exclude_argument for skipped_label in SKIP for exclude_argument in ('--exclude', skipped_label)]
     call_command('dumpdata', *excludes, database='default', natural_foreign=True,
                  indent=2, output=str(fixture))
     print('[OK] Dump written.')

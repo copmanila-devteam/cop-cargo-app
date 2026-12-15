@@ -53,9 +53,9 @@ class Command(BaseCommand):
             (to_record if soft else to_run).append(key)
 
         self.stdout.write(self.style.MIGRATE_HEADING("Already in the database, not recorded (will be recorded only):"))
-        self.stdout.write("  " + "\n  ".join(f"{a}.{n}" for a, n in to_record) if to_record else "  none")
+        self.stdout.write("  " + "\n  ".join(f"{app_label}.{migration_name}" for app_label, migration_name in to_record) if to_record else "  none")
         self.stdout.write(self.style.MIGRATE_HEADING("Will really run:"))
-        self.stdout.write("  " + "\n  ".join(f"{a}.{n}" for a, n in to_run) if to_run else "  none")
+        self.stdout.write("  " + "\n  ".join(f"{app_label}.{migration_name}" for app_label, migration_name in to_run) if to_run else "  none")
 
         if not opts["apply"]:
             self.stdout.write(self.style.WARNING("\nDry run. Nothing changed. Run again with --apply to proceed."))

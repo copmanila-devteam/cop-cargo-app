@@ -83,37 +83,37 @@ def _parse_date(value, default):
 
 def cashier_queryset(user, start, end):
     """Mirror of AccountingView.post (the Export button)."""
-    qs = (
+    bookings = (
         Cashier.objects
         .select_related("leader", "start_location", "campus", "service_schedule__campus", "vehicle", "subsidy_type", "event")
         .prefetch_related("images", "voucher_set")
         .filter(date__gte=start, date__lte=end, approved_by__isnull=False)
         .order_by("-time_arrived")
     )
-    return _restrict_campus(qs, user)
+    return _restrict_campus(bookings, user)
 
 
-def _restrict_campus(qs, user):
+def _restrict_campus(bookings, user):
     """Pastor and Cashier only see their designated campus. Other users outside Campus Main
     (and not Admin/Management/Accounting) only see their own campus too."""
     campus = getattr(user, "campus", None)
     if user.is_superuser or getattr(user, "type", None) in ALL_CAMPUS_TYPES or campus is None:
-        return qs
+        return bookings
     if getattr(user, "type", None) in CAMPUS_LOCKED_TYPES or campus.name != "Campus Main":
-        qs = qs.filter(campus=campus)
-    return qs
+        bookings = bookings.filter(campus=campus)
+    return bookings
 
 
 def approvals_queue(user, start, end):
     """Bookings not approved yet: pending (awaiting a decision) or rejected. Counts only, no personal data."""
-    qs = _restrict_campus(
+    bookings = _restrict_campus(
         Cashier.objects
         .select_related("campus", "service_schedule")
         .filter(date__gte=start, date__lte=end, approved_by__isnull=True),
         user,
     )
     items = []
-    for pending_booking in qs:
+    for pending_booking in bookings:
         day, time = _service_parts(pending_booking)
         when = timezone.localtime(pending_booking.time_arrived).date() if pending_booking.time_arrived else pending_booking.date
         items.append({
@@ -128,10 +128,10 @@ def approvals_queue(user, start, end):
 
 def _service_parts(cashier):
     """"Campus Main | Sunday | 03:00 PM" -> ("Sunday", "03:00 PM"), same text as the export."""
-    s = cashier.service_schedule
-    if not s:
+    schedule = cashier.service_schedule
+    if not schedule:
         return "", ""
-    return s.get_days_display(), s.time.strftime("%I:%M %p")
+    return schedule.get_days_display(), schedule.time.strftime("%I:%M %p")
 
 
 ROLE_REMARK_TYPES = ("PTR", "FI", "ACNT")  # Pastor, Finance (cashier), Accountant
@@ -205,14 +205,14 @@ def collect_records(request, start, end):
     cashiers = [cashier for cashier in cashier_queryset(request.user, start, end) if cashier.time_arrived]
     attendees_by_cashier = {}
     details = (
-        CargoDetails.objects.filter(cashier_id__in=[c.id for c in cashiers])
+        CargoDetails.objects.filter(cashier_id__in=[cashier.id for cashier in cashiers])
         .select_related("cargo__attendee")
         .order_by("id")
     )
     for cargo_detail in details:
         attendees_by_cashier.setdefault(cargo_detail.cashier_id, []).append(cargo_detail.cargo.attendee if cargo_detail.cargo_id else None)
-    remarks_by_cashier = role_remarks_for([c.id for c in cashiers])
-    return [to_record(c, attendees_by_cashier.get(c.id, []), request, remarks_by_cashier.get(c.id)) for c in cashiers]
+    remarks_by_cashier = role_remarks_for([cashier.id for cashier in cashiers])
+    return [to_record(cashier, attendees_by_cashier.get(cashier.id, []), request, remarks_by_cashier.get(cashier.id)) for cashier in cashiers]
 
 
 def cached_records_and_approvals(request, start, end):
@@ -344,13 +344,13 @@ def users_api(request):
     """List of portal accounts for User permissions. Accounts are added and changed under Manage data."""
     if not has_permission(request.user, "manage_users"):
         return JsonResponse({"error": "Not allowed"}, status=403)
-    me = request.user
+    viewer = request.user
     role_names = dict(UserType.usertype_choices)
     access = {
         "allowed_types": sorted(ALLOWED_TYPES),
         "user_admin_types": sorted(USER_ADMIN_TYPES),
         "all_campus_types": sorted(ALL_CAMPUS_TYPES),
-        "roles": [{"code": c, "name": n} for c, n in UserType.usertype_choices],
+        "roles": [{"code": code, "name": name} for code, name in UserType.usertype_choices],
     }
     users = []
     for account in UserType.objects.select_related("campus").order_by("type", "first_name", "last_name"):
@@ -368,7 +368,7 @@ def users_api(request):
             "last_login": timezone.localtime(account.last_login).strftime("%Y-%m-%d") if account.last_login else None,
             "admin_url": None,  # accounts are edited under Manage data now
         })
-    return JsonResponse({"can_list": True, "me": me.email, "access": access, "users": users})
+    return JsonResponse({"can_list": True, "me": viewer.email, "access": access, "users": users})
 
 
 @login_required(login_url="login-cargo")

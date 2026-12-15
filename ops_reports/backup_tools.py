@@ -52,10 +52,10 @@ def make_database_backup(kind="manual", database_alias="default"):
         return destination
 
     if "postgresql" in engine and shutil.which("pg_dump"):
-        db = connection.settings_dict
+        database_settings = connection.settings_dict
         destination = BACKUP_FOLDER / f"db.{kind}.{stamp}.sql"
-        command = ["pg_dump", "-h", db.get("HOST") or "localhost", "-p", str(db.get("PORT") or 5432), "-U", db.get("USER") or "", "-f", str(destination), db["NAME"]]
-        environment = {**os.environ, "PGPASSWORD": db.get("PASSWORD") or ""}
+        command = ["pg_dump", "-h", database_settings.get("HOST") or "localhost", "-p", str(database_settings.get("PORT") or 5432), "-U", database_settings.get("USER") or "", "-f", str(destination), database_settings["NAME"]]
+        environment = {**os.environ, "PGPASSWORD": database_settings.get("PASSWORD") or ""}
         if subprocess.run(command, env=environment).returncode == 0:
             return destination
     raise BackupError("Could not make a backup. Back up the database yourself.")

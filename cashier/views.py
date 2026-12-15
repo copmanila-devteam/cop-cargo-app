@@ -1332,16 +1332,16 @@ class CashierView(LoginRequiredMixin, View):
             cashier_data = Cashier.objects.filter(Q(date__gte=start_date) & Q(date__lte=end_date),approved_by__isnull=False).order_by('-time_arrived') if user.campus.name == 'Campus Main' else Cashier.objects.filter(Q(date__gte=start_date) & Q(date__lte=end_date), approved_by__isnull=False ,campus=user.campus).order_by('-time_arrived')
 
 
-            wb = openpyxl.Workbook()
+            workbook = openpyxl.Workbook()
 
-            ws = wb.active
+            worksheet = workbook.active
 
-            ws.title = 'Cashier'
+            worksheet.title = 'Cashier'
 
 
             headers = ['Leader Name', 'Origin','Campus', 'Service Schedule', 'Date & Time Arrived', 'Vehicle Type','Number of Members','Subsidy Amount','Amount Released','Remarks']
 
-            ws.append(headers)
+            worksheet.append(headers)
 
 
             for row_num, cashier in enumerate(cashier_data, start=2):
@@ -1350,7 +1350,7 @@ class CashierView(LoginRequiredMixin, View):
 
                 time_arrived = cashier.time_arrived.astimezone()
 
-                ws.append(
+                worksheet.append(
 
                     [
 
@@ -1376,12 +1376,12 @@ class CashierView(LoginRequiredMixin, View):
 
                     ])
 
-                ws.cell(row=row_num, column=8).number_format = '0.00'
+                worksheet.cell(row=row_num, column=8).number_format = '0.00'
 
-                ws.cell(row=row_num, column=9).number_format = '0.00'
+                worksheet.cell(row=row_num, column=9).number_format = '0.00'
 
 
-            tab = Table(displayName="ProjectTable", ref=f"A1:{openpyxl.utils.get_column_letter(ws.max_column)}{ws.max_row}")
+            tab = Table(displayName="ProjectTable", ref=f"A1:{openpyxl.utils.get_column_letter(worksheet.max_column)}{worksheet.max_row}")
 
             style = TableStyleInfo(name="TableStyleMedium9", showFirstColumn=False,
 
@@ -1390,9 +1390,9 @@ class CashierView(LoginRequiredMixin, View):
 
             tab.tableStyleInfo = style
 
-            ws.add_table(tab)
+            worksheet.add_table(tab)
 
-            wb.save(response)
+            workbook.save(response)
 
             return response
 
@@ -1426,14 +1426,14 @@ class CashierView(LoginRequiredMixin, View):
             cashiers = list(base_qs)
 
             # Bulk fetch vouchers — no more N+1
-            cashier_ids = [c.id for c in cashiers]
+            cashier_ids = [cashier_row.id for cashier_row in cashiers]
             voucher_map = {
                 voucher.cashier_id: voucher.voucher_code
                 for voucher in Voucher.objects.filter(cashier_id__in=cashier_ids)
             }
 
             data = []
-            for i, cashier in enumerate(cashiers, start=1):
+            for row_number, cashier in enumerate(cashiers, start=1):
                 is_late = False
                 if cashier.time_arrived and cashier.service_schedule:
                     sched_dt = datetime.combine(cashier.date, cashier.service_schedule.time)
@@ -1446,7 +1446,7 @@ class CashierView(LoginRequiredMixin, View):
                 data_date_time_arrived = cashier.time_arrived.astimezone()
                 data.append({
                     'id': cashier.id,
-                    'row_num': i,
+                    'row_num': row_number,
                     'leader': {
                         'id': cashier.leader.id,
                         'first_name': cashier.leader.first_name,
@@ -1659,20 +1659,20 @@ class AccountingView(LoginRequiredMixin, View):
 
             cashier_data = Cashier.objects.filter(Q(date__gte=start_date) & Q(date__lte=end_date),approved_by__isnull=False).order_by('-time_arrived') if user.campus.name == 'Campus Main' else Cashier.objects.filter(Q(date__gte=start_date) & Q(date__lte=end_date), approved_by__isnull=False ,campus=user.campus).order_by('-time_arrived')
 
-            wb = openpyxl.Workbook()
-            ws = wb.active
+            workbook = openpyxl.Workbook()
+            worksheet = workbook.active
 
-            ws.title = 'Cashier'
+            worksheet.title = 'Cashier'
             headers = ['Leader Name', 'Origin','Campus', 'Service Schedule', 'Date & Time Arrived', 'Vehicle Type','Number of Members','Subsidy Amount','Amount Released','Remarks']
 
-            ws.append(headers)
+            worksheet.append(headers)
 
             for row_num, cashier in enumerate(cashier_data, start=2):
                 num_members = CargoDetails.objects.filter(cashier=cashier).count()
                 time_arrived = cashier.time_arrived.astimezone() if cashier.time_arrived else None
 
                 leader = cashier.leader
-                ws.append(
+                worksheet.append(
                     [
                         f'{leader.first_name} {leader.last_name}' if leader else '',
                         cashier.start_location.name if cashier.start_location else '',
@@ -1686,19 +1686,19 @@ class AccountingView(LoginRequiredMixin, View):
                         cashier.remarks,
                     ])
 
-                ws.cell(row=row_num, column=8).number_format = '0.00'
-                ws.cell(row=row_num, column=9).number_format = '0.00'
+                worksheet.cell(row=row_num, column=8).number_format = '0.00'
+                worksheet.cell(row=row_num, column=9).number_format = '0.00'
 
 
-            tab = Table(displayName="ProjectTable", ref=f"A1:{openpyxl.utils.get_column_letter(ws.max_column)}{ws.max_row}")
+            tab = Table(displayName="ProjectTable", ref=f"A1:{openpyxl.utils.get_column_letter(worksheet.max_column)}{worksheet.max_row}")
 
             style = TableStyleInfo(name="TableStyleMedium9", showFirstColumn=False,
 
                            showLastColumn=False, showRowStripes=True, showColumnStripes=False)
 
             tab.tableStyleInfo = style
-            ws.add_table(tab)
-            wb.save(response)
+            worksheet.add_table(tab)
+            workbook.save(response)
 
             return response
 
@@ -1729,14 +1729,14 @@ class AccountingView(LoginRequiredMixin, View):
             cashiers = list(base_qs)
 
             # Bulk fetch vouchers — no more N+1
-            cashier_ids = [c.id for c in cashiers]
+            cashier_ids = [cashier_row.id for cashier_row in cashiers]
             voucher_map = {
                 voucher.cashier_id: voucher.voucher_code
                 for voucher in Voucher.objects.filter(cashier_id__in=cashier_ids)
             }
 
             data = []
-            for i, cashier in enumerate(cashiers, start=1):
+            for row_number, cashier in enumerate(cashiers, start=1):
                 is_late = False
                 if cashier.time_arrived and cashier.service_schedule:
                     sched_dt = datetime.combine(cashier.date, cashier.service_schedule.time)
@@ -1749,7 +1749,7 @@ class AccountingView(LoginRequiredMixin, View):
                 data_date_time_arrived = cashier.time_arrived.astimezone()
                 data.append({
                     'id': cashier.id,
-                    'row_num': i,
+                    'row_num': row_number,
                     'leader': {
                         'id': cashier.leader.id,
                         'first_name': cashier.leader.first_name,
@@ -2408,21 +2408,21 @@ class ReportsView(LoginRequiredMixin, TemplateView):
                 ).order_by('-time_arrived')
             )
 
-            wb = openpyxl.Workbook()
-            ws = wb.active
-            ws.title = 'Cashier'
+            workbook = openpyxl.Workbook()
+            worksheet = workbook.active
+            worksheet.title = 'Cashier'
 
             headers = [
                 'Leader Name', 'Origin', 'Campus', 'Service Schedule',
                 'Date & Time Arrived', 'Vehicle Type', 'Number of Members',
                 'Subsidy Amount', 'Amount Released', 'Remarks'
             ]
-            ws.append(headers)
+            worksheet.append(headers)
 
             for row_num, cashier in enumerate(cashier_data, start=2):
                 num_members = CargoDetails.objects.filter(cashier=cashier).count()
                 time_arrived = cashier.time_arrived.astimezone()
-                ws.append([
+                worksheet.append([
                     f'{cashier.leader.first_name} {cashier.leader.last_name}',
                     cashier.start_location.name,
                     cashier.campus.name,
@@ -2434,12 +2434,12 @@ class ReportsView(LoginRequiredMixin, TemplateView):
                     cashier.amount_released,
                     cashier.remarks,
                 ])
-                ws.cell(row=row_num, column=8).number_format = '0.00'
-                ws.cell(row=row_num, column=9).number_format = '0.00'
+                worksheet.cell(row=row_num, column=8).number_format = '0.00'
+                worksheet.cell(row=row_num, column=9).number_format = '0.00'
 
             tab = Table(
                 displayName="ProjectTable",
-                ref=f"A1:{openpyxl.utils.get_column_letter(ws.max_column)}{ws.max_row}"
+                ref=f"A1:{openpyxl.utils.get_column_letter(worksheet.max_column)}{worksheet.max_row}"
             )
             style = TableStyleInfo(
                 name="TableStyleMedium9",
@@ -2449,8 +2449,8 @@ class ReportsView(LoginRequiredMixin, TemplateView):
                 showColumnStripes=False
             )
             tab.tableStyleInfo = style
-            ws.add_table(tab)
-            wb.save(response)
+            worksheet.add_table(tab)
+            workbook.save(response)
             return response
 
 
@@ -2511,21 +2511,21 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
 
             account_data = UserType.objects.filter(Q(date_approved__gte=start_date) & Q(date_approved__lte=end_date),is_active_leader=True, date_approved__isnull=False).order_by('-date_approved')
 
-            wb = openpyxl.Workbook()
+            workbook = openpyxl.Workbook()
 
-            ws = wb.active
+            worksheet = workbook.active
 
-            ws.title = 'Accounts'
+            worksheet.title = 'Accounts'
 
 
             headers = ['Go Group ID', 'First Name','Last Name', 'Email', 'Date Approved']
 
-            ws.append(headers)
+            worksheet.append(headers)
 
 
             for account in account_data:
 
-                ws.append(
+                worksheet.append(
 
                     [   account.go_group_id,
 
@@ -2540,7 +2540,7 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
                     ])
 
 
-            tab = Table(displayName="ProjectTable", ref=f"A1:{openpyxl.utils.get_column_letter(ws.max_column)}{ws.max_row}")
+            tab = Table(displayName="ProjectTable", ref=f"A1:{openpyxl.utils.get_column_letter(worksheet.max_column)}{worksheet.max_row}")
 
             style = TableStyleInfo(name="TableStyleMedium9", showFirstColumn=False,
 
@@ -2549,9 +2549,9 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
 
             tab.tableStyleInfo = style
 
-            ws.add_table(tab)
+            worksheet.add_table(tab)
 
-            wb.save(response)
+            workbook.save(response)
 
             return response
 

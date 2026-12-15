@@ -132,10 +132,10 @@ def price_and_student(row):
 
 
 def read_rows(path):
-    ws = openpyxl.load_workbook(path, data_only=True).worksheets[0]
-    it = ws.iter_rows(values_only=True)
-    header = [clean(heading) for heading in next(it)]
-    for excel_row, values in enumerate(it, start=2):
+    worksheet = openpyxl.load_workbook(path, data_only=True).worksheets[0]
+    row_iterator = worksheet.iter_rows(values_only=True)
+    header = [clean(heading) for heading in next(row_iterator)]
+    for excel_row, values in enumerate(row_iterator, start=2):
         if any(cell is not None for cell in values):
             yield excel_row, dict(zip(header, values))
 
@@ -147,7 +147,7 @@ def split_city(base, pickup):
 
 
 def distinct_prices(prices):
-    return {p for p in prices if p} or set(prices)  # a 0.00 never counts against a real price
+    return {price for price in prices if price} or set(prices)  # a 0.00 never counts against a real price
 
 
 def collect(path):

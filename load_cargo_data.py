@@ -21,7 +21,7 @@ class Command(BaseCommand):
     def handle(self, *args, xlsx, app, dry_run, **opts):
         try:
             City, Campus, Vehicle, SubsidyType, Matrix = (
-                apps.get_model(app, m) for m in ("City", "Campus", "Vehicle", "SubsidyType", "Matrix")
+                apps.get_model(app, model_name) for model_name in ("City", "Campus", "Vehicle", "SubsidyType", "Matrix")
             )
         except LookupError as exc:
             raise CommandError(f"{exc} (use --app to set the app label)")

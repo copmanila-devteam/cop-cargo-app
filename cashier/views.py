@@ -337,6 +337,38 @@ def service_event_options():
     )
 
 
+def booking_history_row(booking, voucher_code):
+    """One Trip History line for the leader: the trip, where it stands, who approved it and its voucher."""
+    pastor_approved = booking.approved_by_id is not None
+    released = pastor_approved and booking.completed
+    if booking.rejected:
+        status, status_label = 'rejected', 'Rejected'
+    elif released:
+        status, status_label = 'released', 'Released by the cashier'
+    elif pastor_approved:
+        status, status_label = 'approved', 'Approved by the Campus Pastor, for release at the cashier'
+    else:
+        status, status_label = 'pending', 'Waiting for Campus Pastor approval'
+    pastor_name = (booking.approved_by.get_full_name() or str(booking.approved_by)) if pastor_approved else ''
+    return {
+        'reference': booking.pk,
+        'origin': booking.start_location.name if booking.start_location else '',
+        'destination': booking.campus.name if booking.campus else '',
+        'service_schedule': str(booking.service_schedule) if booking.service_schedule else '',
+        'vehicle': booking.vehicle.name if booking.vehicle else '',
+        'plate_number': booking.plate_num,
+        'date_time_arrived': booking.time_arrived.astimezone().strftime('%B %d, %Y %I:%M:%S %p') if booking.time_arrived else '',
+        'subsidy_amount': float(booking.subsidy_amount),
+        'amount_released': float(booking.amount_released),
+        'status': status,
+        'status_label': status_label,
+        'pastor_approver': pastor_name,
+        'cashier_released': released,
+        # The voucher is shown only once both the Campus Pastor and the cashier have approved the trip
+        'voucher_code': voucher_code if released and voucher_code else '',
+    }
+
+
 class BookingHistoryView(LoginRequiredMixin, TemplateView):
 
     template_name = 'booking_history.html'
@@ -371,34 +403,12 @@ class BookingHistoryView(LoginRequiredMixin, TemplateView):
 
                 user = self.request.user
 
-                bookings = Cashier.objects.filter(leader=user, approved_by__isnull=False).order_by('-time_arrived')
-
-
-                booking_data = [
-
-                    {
-
-                    'origin':booking.start_location.name,
-
-                    'destination': booking.campus.name,
-
-                    'service_schedule':str(booking.service_schedule),
-
-                    'vehicle': booking.vehicle.name,
-
-                    'plate_number': booking.plate_num,
-
-                    'date_time_arrived':booking.time_arrived.astimezone().strftime('%B %d, %Y %I:%M:%S %p'),
-
-                    'subsidy_amount':float(booking.subsidy_amount),
-
-                    'amount_released':float(booking.amount_released),
-
-
-                    } for booking in bookings
-
-                ]
-
+                # Every trip of the leader is listed, with where it stands, so a new booking shows up right away
+                bookings = list(Cashier.objects.filter(leader=user)
+                                .select_related('start_location', 'campus', 'vehicle', 'service_schedule', 'approved_by')
+                                .order_by('-time_arrived'))
+                voucher_codes = dict(Voucher.objects.filter(cashier__in=bookings).values_list('cashier_id', 'voucher_code'))
+                booking_data = [booking_history_row(booking, voucher_codes.get(booking.pk)) for booking in bookings]
 
                 return JsonResponse({'status':'success','data_entries':booking_data})
 

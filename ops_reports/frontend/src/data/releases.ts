@@ -21,6 +21,8 @@ export const RELEASES: Release[] = [
     version: '1.23.0', date: '2026-12-15', title: 'Trip saved screen, clearer form errors and recipients typed per email',
     changes: [
       'After Complete Entry, the trip form shows a Trip saved screen with the reference number and the trip details. It stays until you choose Book another trip.',
+      'The Trip saved screen opens Trip History and reminds the leader to present the confirmation to the Campus Pastor.',
+      'Trip History lists every trip with its reference number, status and approvers. The voucher shows once the Campus Pastor and the cashier have both approved.',
       'Complete Entry is always available. If something is missing, the page scrolls to the first gap and marks each missing field in red with a message.',
       'When a trip cannot be saved, a red banner shows the actual error and stays on screen. Copy details for IT support copies it for escalation.',
       'Cashier, accountant and approval pages show errors in a banner that stays, with details to copy for IT support, instead of a pop-up.',

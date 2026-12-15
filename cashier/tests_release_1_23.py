@@ -37,12 +37,34 @@ class TripFormFeedbackTests(TestCase):
         self.assertEqual(summary["rental_rate"], "1,500.00")
         self.assertEqual(summary["remarks"], "(LATE - 5 mins)")
 
+    def test_trip_history_lists_pending_trips_and_hides_the_voucher_until_released(self):
+        from cashier.models import Voucher
+        pastor = get_user_model().objects.create_user(
+            email="pastor@example.org", password="correct-horse", type="ADMIN", campus=self.campus,
+            first_name="Paul", last_name="Reyes")
+        arrived = timezone.make_aware(datetime(2026, 12, 13, 9, 50))
+        pending = Cashier.objects.create(leader=self.leader, campus=self.campus, date=date(2026, 12, 13), time_arrived=arrived)
+        approved = Cashier.objects.create(leader=self.leader, campus=self.campus, date=date(2026, 12, 13), time_arrived=arrived, approved_by=pastor)
+        released = Cashier.objects.create(leader=self.leader, campus=self.campus, date=date(2026, 12, 13), time_arrived=arrived, approved_by=pastor, completed=True)
+        for trip in (approved, released):
+            Voucher.objects.create(cashier=trip, voucher_code="ABC1234")
+        self.client.force_login(self.leader)
+        body = self.client.get(reverse("booking-history"), HTTP_X_REQUESTED_WITH="XMLHttpRequest").json()
+        rows = {row["reference"]: row for row in body["data_entries"]}
+        self.assertEqual(body["status"], "success")
+        self.assertEqual((rows[pending.pk]["status"], rows[pending.pk]["pastor_approver"], rows[pending.pk]["voucher_code"]), ("pending", "", ""))
+        self.assertEqual((rows[approved.pk]["status"], rows[approved.pk]["pastor_approver"], rows[approved.pk]["voucher_code"]), ("approved", "Paul Reyes", ""))
+        self.assertEqual((rows[released.pk]["status"], rows[released.pk]["cashier_released"], rows[released.pk]["voucher_code"]), ("released", True, "ABC1234"))
+
     def test_trip_page_has_saved_panel_error_banner_and_usable_button(self):
         self.client.force_login(self.leader)
         page = self.client.get(reverse("cashier_entry")).content.decode()
         for element_id in ("trip-saved-panel", "trip-error-banner", "trip-error-copy"):
             self.assertIn(f'id="{element_id}"', page)
         self.assertIn("novalidate", page)
+        self.assertIn("View Trip History", page)
+        self.assertIn("Present this confirmation to your Campus Pastor for approval", page)
+        self.assertIn(f'href="{reverse("booking-history")}"', page)
         self.assertNotIn('data-trip-form-target="submitBtn" disabled', page)
 
     def test_incomplete_entry_answers_with_field_errors(self):

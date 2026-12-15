@@ -4,6 +4,15 @@ const app = Application.start();
 
 const $ = window.$;
 
+const STATUS_COLORS = { pending: '#d97706', approved: '#2563eb', released: '#059669', rejected: '#dc2626' };
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+const plainText = (value) => escapeHtml(value);
+const pesoAmount = (amount) => Number(amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const statusBadge = (booking) => `<span class="badge" style="background:${STATUS_COLORS[booking.status] || '#64748b'}; white-space: normal; text-align: left;">${escapeHtml(booking.status_label)}</span>`;
+const approversText = (booking) => `Campus Pastor: ${booking.pastor_approver || 'Pending'} | Cashier: ${booking.cashier_released ? 'Released' : 'Pending'}`;
+const approversHtml = (booking) => `Campus Pastor: <b>${escapeHtml(booking.pastor_approver || 'Pending')}</b><br>Cashier: <b>${booking.cashier_released ? 'Released' : 'Pending'}</b>`;
+const voucherHtml = (code) => code ? `<span class="badge bg-success">${escapeHtml(code)}</span>` : '<span class="text-muted">Not yet available</span>';
+
 class BookingHistory extends Controller{
 
     static targets = ["table", 'mobileContainer',
@@ -50,49 +59,43 @@ class BookingHistory extends Controller{
                             paging:true,
                             searching: true,
                             info: true,
+                            order: [],
                             columns: [
-                                { data: 'origin'},
-                                { data: 'destination'},
-                                { data: 'date_time_arrived'},
-                                { data: 'service_schedule'},
-                                { data: 'vehicle'},
-                                { data: 'plate_number'},
-                                { data: 'subsidy_amount',
-                                    render: (data) => {
-
-                                        return `${data}.00`
-                                    }
-                                },
-                                { data: 'amount_released',
-                                     render: (data) => {
-
-                                        return `${data}.00`
-                                    }
-                                },
+                                { data: 'reference', render: plainText },
+                                { data: 'status_label', render: (label, type, booking) => type === 'display' ? statusBadge(booking) : label },
+                                { data: 'pastor_approver', render: (name, type, booking) => type === 'display' ? approversHtml(booking) : approversText(booking) },
+                                { data: 'voucher_code', render: (code, type) => type === 'display' ? voucherHtml(code) : code },
+                                { data: 'origin', render: plainText },
+                                { data: 'destination', render: plainText },
+                                { data: 'date_time_arrived', render: plainText },
+                                { data: 'service_schedule', render: plainText },
+                                { data: 'vehicle', render: plainText },
+                                { data: 'plate_number', render: plainText },
+                                { data: 'subsidy_amount', render: amount => pesoAmount(amount) },
+                                { data: 'amount_released', render: amount => pesoAmount(amount) },
                             ]
-
                         })
 
                     if (data['data_entries'] && data['data_entries'].length > 0){
 
                         data['data_entries'].forEach(booking => {
                             const cardHtml = `
-                                <div class="card mb-3 shadow-sm border-start border-success border-4">
+                                <div class="card mb-3 shadow-sm border-start border-4" style="border-color: ${STATUS_COLORS[booking.status] || '#64748b'} !important;">
                                     <div class="card-body p-3">
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <span class="badge bg-light text-dark border">Plate Number: ${booking.plate_number}</span>
-                                          
+                                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+                                            <span class="badge bg-light text-dark border">Ref. No. ${escapeHtml(booking.reference)}</span>
+                                            ${statusBadge(booking)}
                                         </div>
-                                        
-                                        <h6 class="mb-1 fw-bold">${booking.service_schedule}</h6>
-                                        <p class="text-muted small mb-0">Vehicle: ${booking.vehicle || 'N/A'}</p>
-                                        <p class="text-muted small mb-0">Origin: ${booking.origin || 'N/A'}</p>
-                                        <p class="text-muted small mb-0">Destination: ${booking.destination || 'N/A'}</p>
-                                        <p class="text-muted small mb-0">Time Arrived: ${booking.date_time_arrived || 'N/A'}</p>
-                                        <p class="text-muted small mb-0">Subsidy Amount: ${booking.subsidy_amount}.00</p>
-                                        <p class="text-muted small mb-0">Amount Released: ${booking.amount_released}.00</p>
-                                        
-                                      
+                                        <h6 class="mb-1 fw-bold">${escapeHtml(booking.service_schedule)}</h6>
+                                        <p class="text-muted small mb-0">${approversHtml(booking)}</p>
+                                        <p class="text-muted small mb-0">Voucher: ${voucherHtml(booking.voucher_code)}</p>
+                                        <p class="text-muted small mb-0">Plate Number: ${escapeHtml(booking.plate_number || 'N/A')}</p>
+                                        <p class="text-muted small mb-0">Vehicle: ${escapeHtml(booking.vehicle || 'N/A')}</p>
+                                        <p class="text-muted small mb-0">Origin: ${escapeHtml(booking.origin || 'N/A')}</p>
+                                        <p class="text-muted small mb-0">Destination: ${escapeHtml(booking.destination || 'N/A')}</p>
+                                        <p class="text-muted small mb-0">Time Arrived: ${escapeHtml(booking.date_time_arrived || 'N/A')}</p>
+                                        <p class="text-muted small mb-0">Subsidy Amount: ${pesoAmount(booking.subsidy_amount)}</p>
+                                        <p class="text-muted small mb-0">Amount Released: ${pesoAmount(booking.amount_released)}</p>
                                     </div>
                                 </div>
                             `;

@@ -29,8 +29,8 @@ export function parseArrival(s: string): string {
   return `${m[3]}-${p(mon)}-${p(+m[2])}T${p(h)}:${m[5]}`;
 }
 
-const str = (v: unknown) => (v == null ? '' : String(v).trim());
-const int = (v: unknown) => Math.trunc(Number(v) || 0);
+const str = (value: unknown) => (value == null ? '' : String(value).trim());
+const int = (value: unknown) => Math.trunc(Number(value) || 0);
 
 /** Parse a cashier export uploaded by the user. Throws with a readable message if the layout changed. */
 export async function parseCashierExport(file: File): Promise<ApiRecord[]> {
@@ -38,9 +38,9 @@ export async function parseCashierExport(file: File): Promise<ApiRecord[]> {
   const ws = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: true, defval: null });
   const header = (rows[0] ?? []).map(str);
-  const bad = EXPORT_COLUMNS.some((c, i) => header[i] !== c);
+  const bad = EXPORT_COLUMNS.some((c, index) => header[index] !== c);
   if (bad) throw new Error(`Unexpected columns. Expected: ${EXPORT_COLUMNS.join(', ')}. Got: ${header.join(', ')}`);
-  return rows.slice(1).filter(r => r.some(v => v != null && v !== '')).map(r => {
+  return rows.slice(1).filter(r => r.some(value => value != null && value !== '')).map(r => {
     const parts = str(r[3]).split('|');
     return {
       leader_name: str(r[0]),
@@ -62,49 +62,49 @@ export async function parseCashierExport(file: File): Promise<ApiRecord[]> {
  * Three week-over-week comparisons ending at the latest week in the selected period:
  * W0 vs W-1, W-1 vs W-2, W-2 vs W-3 — overall, then per campus (when all campuses are selected).
  */
-export function wowRows(ds: Dataset, period: Period, scope: Scope, rule: UnpaidRule) {
-  const pr = ds.rows.filter(t => inPeriod(t, period));
-  const ad = pr.reduce((a, t) => (t.date > a ? t.date : a), '') || ds.dmax;
+export function wowRows(dataset: Dataset, period: Period, scope: Scope, rule: UnpaidRule) {
+  const pr = dataset.rows.filter(trip => inPeriod(trip, period));
+  const ad = pr.reduce((a, trip) => (trip.date > a ? trip.date : a), '') || dataset.dmax;
   const anchor = addDays(ad, -mondayIndex(ad));
-  const wks = [0, 1, 2, 3].map(i => addDays(anchor, -7 * i));
-  const ch = (a: number, b: number) => (b ? Math.round(((a - b) / b) * 1000) / 10 : null);
-  const block = (label: string, pred: (t: Trip) => boolean) => wks.slice(0, 3).map((w, i) => {
-    const pick = (wk: string) => agg(ds.rows.filter(t => inScope(t, scope) && pred(t) && t.weekStart === wk), rule);
-    const a = pick(w), b = pick(wks[i + 1]);
+  const wks = [0, 1, 2, 3].map(index => addDays(anchor, -7 * index));
+  const ch = (first: number, second: number) => (second ? Math.round(((first - second) / second) * 1000) / 10 : null);
+  const block = (label: string, pred: (trip: Trip) => boolean) => wks.slice(0, 3).map((w, index) => {
+    const pick = (wk: string) => agg(dataset.rows.filter(trip => inScope(trip, scope) && pred(trip) && trip.weekStart === wk), rule);
+    const totals = pick(w), b = pick(wks[index + 1]);
     return {
-      Scope: label, Week: wkLabel(w), 'Compared with': wkLabel(wks[i + 1]),
-      Trips: a.trips, 'Trips prev': b.trips, 'Trips WoW %': ch(a.trips, b.trips),
-      Attendees: a.att, 'Attendees prev': b.att, 'Attendees WoW %': ch(a.att, b.att),
-      Leaders: a.leaders, 'Leaders prev': b.leaders, 'Leaders WoW %': ch(a.leaders, b.leaders),
-      'Amount released': a.released, 'Released prev': b.released, 'Released WoW %': ch(a.released, b.released),
-      'Unpaid subsidy': a.unpaidAmt, 'Unpaid prev': b.unpaidAmt, 'Unpaid WoW %': ch(a.unpaidAmt, b.unpaidAmt),
+      Scope: label, Week: wkLabel(w), 'Compared with': wkLabel(wks[index + 1]),
+      Trips: totals.trips, 'Trips prev': b.trips, 'Trips WoW %': ch(totals.trips, b.trips),
+      Attendees: totals.att, 'Attendees prev': b.att, 'Attendees WoW %': ch(totals.att, b.att),
+      Leaders: totals.leaders, 'Leaders prev': b.leaders, 'Leaders WoW %': ch(totals.leaders, b.leaders),
+      'Amount released': totals.released, 'Released prev': b.released, 'Released WoW %': ch(totals.released, b.released),
+      'Unpaid subsidy': totals.unpaidAmt, 'Unpaid prev': b.unpaidAmt, 'Unpaid WoW %': ch(totals.unpaidAmt, b.unpaidAmt),
     };
   });
   return [
     ...block(scope.campus === 'All' ? 'All campuses' : 'Campus ' + scope.campus, () => true),
-    ...(scope.campus === 'All' ? ds.campuses.flatMap(c => block('Campus ' + c, t => t.campus === c)) : []),
+    ...(scope.campus === 'All' ? dataset.campuses.flatMap(c => block('Campus ' + c, trip => trip.campus === c)) : []),
   ];
 }
 
 /** Build and download an .xlsx: records, by-campus summary, and the last 3 weeks' WoW comparisons. */
-export function downloadXlsx(l: Trip[], ds: Dataset, period: Period, scope: Scope, rule: UnpaidRule, filename: string) {
-  const campuses = ds.campuses;
+export function downloadXlsx(l: Trip[], dataset: Dataset, period: Period, scope: Scope, rule: UnpaidRule, filename: string) {
+  const campuses = dataset.campuses;
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(l.map(t => ({
-    Leader: t.driverName, 'Date arrived': dateLabel(t.date), Time: timeLabel(t.timestamp), Origin: t.origin,
-    Campus: 'Campus ' + t.campus, Service: t.serviceDay + ' ' + t.serviceTime, Vehicle: t.vehicle, Members: t.memberCount,
-    'Subsidy amount': t.subsidyAmount, 'Amount released': t.releasedAmount, Remarks: t.remarks,
+  const ws = XLSX.utils.json_to_sheet(l.map(trip => ({
+    Leader: trip.driverName, 'Date arrived': dateLabel(trip.date), Time: timeLabel(trip.timestamp), Origin: trip.origin,
+    Campus: 'Campus ' + trip.campus, Service: trip.serviceDay + ' ' + trip.serviceTime, Vehicle: trip.vehicle, Members: trip.memberCount,
+    'Subsidy amount': trip.subsidyAmount, 'Amount released': trip.releasedAmount, Remarks: trip.remarks,
   })));
   ws['!cols'] = [22, 14, 10, 28, 18, 18, 10, 9, 14, 15, 50].map(wch => ({ wch }));
   XLSX.utils.book_append_sheet(wb, ws, 'Cashier records');
   const camps = campuses.map(c => {
-    const a = agg(l.filter(t => t.campus === c), rule);
-    return { Campus: c, Trips: a.trips, Leaders: a.leaders, Attendees: a.att, 'Subsidy amount': a.requested, 'Amount released': a.released, 'Unpaid subsidy': a.unpaidAmt };
+    const totals = agg(l.filter(trip => trip.campus === c), rule);
+    return { Campus: c, Trips: totals.trips, Leaders: totals.leaders, Attendees: totals.att, 'Subsidy amount': totals.requested, 'Amount released': totals.released, 'Unpaid subsidy': totals.unpaidAmt };
   }).filter(r => r.Trips);
   const s2 = XLSX.utils.json_to_sheet(camps);
   s2['!cols'] = [16, 8, 9, 10, 15, 16, 15].map(wch => ({ wch }));
   XLSX.utils.book_append_sheet(wb, s2, 'By campus');
-  const s3 = XLSX.utils.json_to_sheet(wowRows(ds, period, scope, rule));
+  const s3 = XLSX.utils.json_to_sheet(wowRows(dataset, period, scope, rule));
   s3['!cols'] = [16, 18, 18, ...Array(15).fill(12)].map(wch => ({ wch }));
   XLSX.utils.book_append_sheet(wb, s3, 'WoW last 3 weeks');
   XLSX.writeFile(wb, filename);

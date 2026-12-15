@@ -1,3 +1,4 @@
+import { DrillContext } from '../components/DrillContext';
 import { useTable } from '../lib/useTable';
 import { useReports } from '../state/ReportsContext';
 import { approvalCounts, inScope } from '../lib/metrics';
@@ -7,31 +8,35 @@ import { Carousel } from '../components/Carousel';
 
 /** Pastor view: bookings waiting for a decision. Decisions are made in the portal; this page shows where they are piling up. */
 export function Approvals() {
-  const { ds, ui, scope } = useReports();
-  const today = ds.exported.slice(0, 10) || ds.dmax;
+  const { dataset, ui, scope } = useReports();
+  const today = dataset.exported.slice(0, 10) || dataset.dmax;
   const age = (d: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 864e5));
-  const pending = (ds.approvals ?? [])
-    .filter(x => x.status === 'pending' && inPeriod(x, ui.period) && inScope(x, scope))
-    .sort((x, y) => (x.date < y.date ? -1 : 1));
+  const pending = (dataset.approvals ?? [])
+    .filter(booking => booking.status === 'pending' && inPeriod(booking, ui.period) && inScope(booking, scope))
+    // A click on a campus or service elsewhere opens this page filtered to it.
+    .filter(booking => (!ui.f?.campus || booking.campus === ui.f.campus) && (!ui.f?.service || booking.serviceCode === ui.f.service))
+    .sort((booking, y) => (booking.date < y.date ? 1 : -1));
   const byCampus = new Map<string, number>();
-  for (const x of pending) byCampus.set(x.campus, (byCampus.get(x.campus) ?? 0) + 1);
-  const campuses = [...byCampus.entries()].sort((x, y) => y[1] - x[1]);
-  const oldest = pending[0];
+  for (const booking of pending) byCampus.set(booking.campus, (byCampus.get(booking.campus) ?? 0) + 1);
+  const campuses = [...byCampus.entries()].sort((first, second) => second[1] - first[1]);
+  const oldest = pending[pending.length - 1];
   const table = useTable(pending, { pageSize: 6, text: booking => `${booking.campus} ${booking.serviceCode} ${booking.date}`, placeholder: 'Filter by campus or service',
-    filters: [{ key: 'campus', label: 'Campus', value: booking => booking.campus }, { key: 'service', label: 'Service', value: booking => booking.serviceCode }], initial: { k: 'date', d: 1 },
+    filters: [{ key: 'campus', label: 'Campus', value: booking => booking.campus }, { key: 'service', label: 'Service', value: booking => booking.serviceCode }], initial: { k: 'date', d: -1 },
     get: (booking, columnKey) => (columnKey === 'waiting' ? age(booking.date) : columnKey === 'service' ? booking.serviceCode : (booking as unknown as Record<string, unknown>)[columnKey]) });
-  if (!ds.approvals) return <div className="card empty">Approval data is only available from the live portal, not from an uploaded export.</div>;
-  const ac = approvalCounts(ds, ui.period, scope);
+  if (!dataset.approvals) return <div className="card empty">Approval data is only available from the live portal, not from an uploaded export.</div>;
+  const approvalTotals = approvalCounts(dataset, ui.period, scope);
   return (
     <section className="sec">
       <div className="hd"><div><h2>Pending approvals</h2>
-        <p className="sub">Bookings waiting for a decision. Pastors approve or reject them in Approval Pages.</p></div></div>
+        <p className="sub">Bookings waiting for a decision. Pastors approve or reject them in Approval Pages.</p></div>
+      </div>
+      <DrillContext noun={pending.length === 1 ? 'booking waiting for approval' : 'bookings waiting for approval'} count={pending.length} />
       <Carousel label="Approval figures">
-        <div className="card kpi warn"><div className="l">Waiting for a decision</div><div className="n">{num(ac.pending)}</div>
+        <div className="card kpi warn"><div className="l">Waiting for a decision</div><div className="n">{num(approvalTotals.pending)}</div>
           <div className="s">{oldest ? `Oldest is ${age(oldest.date)} day${age(oldest.date) === 1 ? '' : 's'} old (${dateLabel(oldest.date)})` : 'Nothing waiting'}</div></div>
-        <div className="card kpi"><div className="l">Rejected</div><div className="n">{num(ac.rejected)}</div><div className="s">in this selection</div></div>
-        <div className="card kpi"><div className="l">Approval rate</div><div className="n">{ac.submitted ? ac.rate.toFixed(0) + '%' : '–'}</div>
-          <div className="s">{num(ac.approved)} approved of {num(ac.submitted)} submitted</div></div>
+        <div className="card kpi"><div className="l">Rejected</div><div className="n">{num(approvalTotals.rejected)}</div><div className="s">in this selection</div></div>
+        <div className="card kpi"><div className="l">Approval rate</div><div className="n">{approvalTotals.submitted ? approvalTotals.rate.toFixed(0) + '%' : '–'}</div>
+          <div className="s">{num(approvalTotals.approved)} approved of {num(approvalTotals.submitted)} submitted</div></div>
       </Carousel>
       <div><h3 style={{ margin: '0 0 8px' }}>Where they are waiting</h3>
         {campuses.length ? <Carousel label="Pending by campus">{campuses.map(([c, n]) => (

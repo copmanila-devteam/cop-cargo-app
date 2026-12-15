@@ -9,12 +9,12 @@ export const ARRIVAL_ROLES: RoleKey[] = ['pastor', 'management', 'admin'];
 
 /** Latest day's arrivals by service: how many leaders arrived, how many late. Opens the roster. */
 export function ArrivalsPanel({ compact = false }: { compact?: boolean }) {
-  const { ds, scope, go } = useReports();
+  const { dataset, scope, go } = useReports();
   if (!ARRIVAL_ROLES.includes(roleFromViewer(VIEWER))) return null;
-  const day = ds.rows.filter(t => t.date === ds.dmax && inScope(t, scope));
+  const day = dataset.rows.filter(trip => trip.date === dataset.dmax && inScope(trip, scope));
   if (!day.length) return null;
   const by = new Map<string, typeof day>();
-  for (const t of day) by.set(t.serviceCode, [...(by.get(t.serviceCode) ?? []), t]);
+  for (const trip of day) by.set(trip.serviceCode, [...(by.get(trip.serviceCode) ?? []), trip]);
   if (compact) {
     const arrivedCount = day.length;
     const lateCount = day.filter(trip => matchFilter(trip, { flag: 'late' })).length;
@@ -22,23 +22,23 @@ export function ArrivalsPanel({ compact = false }: { compact?: boolean }) {
     return (
       <section className="card approvals-panel" aria-label="Arrivals">
         <div className="ap-l">
-          <div><h2>Arrivals on {ds.dmax}</h2>
+          <div><h2>Arrivals on {dataset.dmax}</h2>
             <p className="sub">{lateCount ? `${lateCount} late` : 'All on time'} · {num(memberCount)} members · {by.size} service{by.size === 1 ? '' : 's'}</p></div>
         </div>
         <div className="ap-r"><div className="ap-n">{num(arrivedCount)}</div>
-          <div className="ap-act"><button className="btn" onClick={() => go('roster')}>Open roster</button></div></div>
+          <div className="ap-act"><button className="btn" onClick={() => go('roster', {}, { d0: dataset.dmax, d1: dataset.dmax })}>Open roster</button></div></div>
       </section>
     );
   }
   return (
     <section className="sec">
-      <div className="hd"><div><h2>Arrivals on {ds.dmax}</h2><p className="sub">Leaders who reached the venue, by service.</p></div>
-        <button className="btn reload" onClick={() => go('roster')}>Open roster</button></div>
-      <Carousel label="Arrivals by service">{[...by.entries()].map(([svc, l]) => {
-        const late = l.filter(t => matchFilter(t, { flag: 'late' })).length;
+      <div className="hd"><div><h2>Arrivals on {dataset.dmax}</h2><p className="sub">Leaders who reached the venue, by service.</p></div>
+        <button className="btn reload" onClick={() => go('roster', {}, { d0: dataset.dmax, d1: dataset.dmax })}>Open roster</button></div>
+      <Carousel label="Arrivals by service">{[...by.entries()].map(([svc, trips]) => {
+        const late = trips.filter(trip => matchFilter(trip, { flag: 'late' })).length;
         return (
-          <button key={svc} className={'card stat' + (late ? ' warnc' : '')} onClick={() => go('roster')}>
-            <span>{svc}</span><b>{num(l.length)} arrived</b><em className={late ? 'w' : ''}>{late ? `${late} late` : 'All on time'} · {num(l.reduce((a, t) => a + t.memberCount, 0))} members</em></button>);
+          <button key={svc} className={'card stat' + (late ? ' warnc' : '')} onClick={() => go('roster', { service: svc }, { d0: dataset.dmax, d1: dataset.dmax })}>
+            <span>{svc}</span><b>{num(trips.length)} arrived</b><em className={late ? 'w' : ''}>{late ? `${late} late` : 'All on time'} · {num(trips.reduce((a, trip) => a + trip.memberCount, 0))} members</em></button>);
       })}</Carousel>
     </section>
   );

@@ -1,10 +1,10 @@
+import { addDays } from '../lib/format';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Agg, DateRange, Period, RecordFilter, Trip, UnpaidRule, View } from '../lib/types';
 import type { Dataset } from '../lib/dataset';
-import { prevPeriod } from '../lib/dataset';
+import { currentWeekMonday, prevPeriod } from '../lib/dataset';
 import { VIEWER } from '../lib/api';
 import { canFilterByCampus } from '../lib/roles';
-import { addDays, mondayIndex } from '../lib/format';
 import { agg, base, compare, type Comparison, type Scope } from '../lib/metrics';
 import { setDefaultPeriod, stateFromLocation, viewFromLocation, viewUrl } from '../lib/url';
 
@@ -55,7 +55,7 @@ const initialSettings: Settings = {
 };
 
 interface Ctx {
-  ds: Dataset;
+  dataset: Dataset;
   source: 'api' | 'upload';
   reload: () => void;
   replaceData: () => void;
@@ -63,10 +63,11 @@ interface Ctx {
   setUi: (patch: Partial<UiState> | ((s: UiState) => Partial<UiState>)) => void;
   settings: Settings;
   setSettings: (patch: Partial<Settings>) => void;
-  go: (view: View, f?: RecordFilter, dr?: Partial<DateRange> | null) => void;
+  /** Opens a page with a filter. `dr` = exact dates; `period` = the period it covers (e.g. 'all' for every pending booking). Without either, the current period carries over. */
+  go: (view: View, f?: RecordFilter, dateRange?: Partial<DateRange> | null, period?: Period) => void;
   scope: Scope;
-  cur: Trip[]; prev: Trip[] | null; a: Agg; p: Agg | null;
-  C: Comparison;
+  currentTrips: Trip[]; previousTrips: Trip[] | null; currentTotals: Agg; previousTotals: Agg | null;
+  comparison: Comparison;
 }
 
 const ReportsCtx = createContext<Ctx | null>(null);
@@ -77,13 +78,16 @@ export function useReports() {
   return c;
 }
 
-/** Every role opens on the current calendar week (Monday to Sunday). If that week has no records yet, on the newest week that does. */
-function openingPeriod(ds: Dataset): Period {
-  const now = new Date();
-  const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const currentWeekMonday = addDays(todayLocal, -mondayIndex(todayLocal));
-  if (ds.weeks.includes(currentWeekMonday)) return 'w' + currentWeekMonday;
-  return ds.weeks[0] ? 'w' + ds.weeks[0] : 'all';
+/**
+ * Every role opens on the previous calendar week until the current week has a booking (a trip or a booking
+ * waiting for approval); then it opens on the current week. The current week stays in the period list either way.
+ */
+function openingPeriod(dataset: Dataset): Period {
+  const currentMonday = currentWeekMonday();
+  if (dataset.year !== String(new Date().getFullYear())) return dataset.weeks[0] ? 'w' + dataset.weeks[0] : 'all'; // an old export
+  const currentWeekHasBooking = dataset.rows.some(trip => trip.weekStart === currentMonday)
+    || (dataset.approvals ?? []).some(booking => booking.weekStart === currentMonday);
+  return 'w' + (currentWeekHasBooking ? currentMonday : addDays(currentMonday, -7));
 }
 
 /** Cashier and Pastor are tied to their own campus, so a campus in the address or a click never narrows their view further. */
@@ -92,8 +96,8 @@ function withoutCampusFilter(state: UiState, campusFilterAllowed: boolean): UiSt
   return { ...state, campus: 'All', f: { ...state.f, campus: undefined } };
 }
 
-export function ReportsProvider(props: { ds: Dataset; source: 'api' | 'upload'; reload: () => void; replaceData: () => void; children: ReactNode }) {
-  const { ds } = props;
+export function ReportsProvider(props: { dataset: Dataset; source: 'api' | 'upload'; reload: () => void; replaceData: () => void; children: ReactNode }) {
+  const { dataset: ds } = props;
   const [openingPeriodChoice] = useState<Period>(() => { const choice = openingPeriod(ds); setDefaultPeriod(choice); return choice; });
   const [settings, setSettingsState] = useState<Settings>({ ...initialSettings, period: openingPeriodChoice });
   const campusFilterAllowed = canFilterByCampus(VIEWER);
@@ -114,24 +118,25 @@ export function ReportsProvider(props: { ds: Dataset; source: 'api' | 'upload'; 
   }, [ui.view, ui.period, ui.campus, ui.service, ui.f, ui.d0, ui.d1]);
 
   /** Opening another page is a normal page load at that page's own address; the selection travels with it. */
-  const go = useCallback<Ctx['go']>((view, f, dr) => {
-    window.location.assign(viewUrl(view, { period: ui.period, campus: ui.campus, service: ui.service, f, d0: dr?.d0, d1: dr?.d1 }));
+  const go = useCallback<Ctx['go']>((view, f, dateRange, period) => {
+    window.location.assign(viewUrl(view, { period: period ?? ui.period, campus: ui.campus, service: ui.service, f, d0: dateRange?.d0, d1: dateRange?.d1 }));
   }, [ui.period, ui.campus, ui.service]);
 
   const scope = useMemo(() => ({ campus: ui.campus, service: ui.service }), [ui.campus, ui.service]);
+  /** The selected period's trips and totals, and the period before it for comparisons. */
   const derived = useMemo(() => {
-    const cur = base(ds, ui.period, scope)!;
-    const prev = base(ds, prevPeriod(ds, ui.period), scope);
+    const currentTrips = base(ds, ui.period, scope)!;
+    const previousTrips = base(ds, prevPeriod(ds, ui.period), scope);
     return {
-      cur, prev,
-      a: agg(cur, settings.unpaid),
-      p: prev && agg(prev, settings.unpaid),
-      C: compare(ds, ui.period, scope, settings.unpaid),
+      currentTrips, previousTrips,
+      currentTotals: agg(currentTrips, settings.unpaid),
+      previousTotals: previousTrips && agg(previousTrips, settings.unpaid),
+      comparison: compare(ds, ui.period, scope, settings.unpaid),
     };
   }, [ds, ui.period, scope, settings.unpaid]);
 
   const value: Ctx = {
-    ds, source: props.source, reload: props.reload, replaceData: props.replaceData,
+    dataset: ds, source: props.source, reload: props.reload, replaceData: props.replaceData,
     ui, setUi, settings, setSettings, go, scope, ...derived,
   };
   return <ReportsCtx.Provider value={value}>{props.children}</ReportsCtx.Provider>;

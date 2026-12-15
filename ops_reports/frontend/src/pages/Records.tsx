@@ -1,3 +1,5 @@
+import { Combobox } from '../components/Combobox';
+import { DrillContext } from '../components/DrillContext';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useReports, type SortKey } from '../state/ReportsContext';
 import { approvalCounts, base, FLAG_LABEL, matchFilter, agg, notClaimedOf, remarkCountOf } from '../lib/metrics';
@@ -6,26 +8,26 @@ import { VIEWER, approveBooking, approveLeader, fetchPendingBookings, fetchPendi
 import { DebouncedInput } from '../components/DebouncedInput';
 import { ALL_ROWS } from '../lib/useTable';
 import { canFilterByCampus, canSeeAmounts, recordsLabel, roleFromViewer } from '../lib/roles';
-import { pLabel } from '../lib/dataset';
+import { pLabel, selectableWeeks } from '../lib/dataset';
 import { isoWeek } from '../lib/email';
 import type { Flag, RecordFilter, Trip } from '../lib/types';
 
 /** Records matching every filter on the cashier page, sorted. Also used by Export. */
 export function useTableRows(): Trip[] {
-  const { ds, ui, scope } = useReports();
+  const { dataset, ui, scope } = useReports();
   return useMemo(() => {
     const q = ui.q.trim().toLowerCase();
-    let l = base(ds, ui.d0 || ui.d1 ? 'all' : ui.period, scope)!
-      .filter(t => matchFilter(t, ui.f) && (!ui.d0 || t.date >= ui.d0) && (!ui.d1 || t.date <= ui.d1));
-    if (q) l = l.filter(t => (t.driverName + ' ' + t.origin + ' ' + t.voucherCode).toLowerCase().includes(q));
+    let trips = base(dataset, ui.d0 || ui.d1 ? 'all' : ui.period, scope)!
+      .filter(trip => matchFilter(trip, ui.f) && (!ui.d0 || trip.date >= ui.d0) && (!ui.d1 || trip.date <= ui.d1));
+    if (q) trips = trips.filter(trip => (trip.driverName + ' ' + trip.origin + ' ' + trip.voucherCode).toLowerCase().includes(q));
     const { k, d } = ui.sort;
-    return [...l].sort((a, b) => (a[k]! > b[k]! ? 1 : a[k]! < b[k]! ? -1 : a.id - b.id) * d);
-  }, [ds, ui.q, ui.d0, ui.d1, ui.period, ui.f, ui.sort, scope]);
+    return [...trips].sort((trip, b) => (trip[k]! > b[k]! ? 1 : trip[k]! < b[k]! ? -1 : trip.id - b.id) * d);
+  }, [dataset, ui.q, ui.d0, ui.d1, ui.period, ui.f, ui.sort, scope]);
 }
 
-const CHIP_LABEL: Record<keyof RecordFilter, (v: string) => string> = {
-  leader: v => 'Leader: ' + v, campus: v => 'Campus: ' + v, vehicle: v => 'Vehicle: ' + v,
-  service: v => v + ' service', flag: v => FLAG_LABEL[v],
+const CHIP_LABEL: Record<keyof RecordFilter, (value: string) => string> = {
+  leader: value => 'Leader: ' + value, campus: value => 'Campus: ' + value, vehicle: value => 'Vehicle: ' + value,
+  service: value => value + ' service', flag: value => FLAG_LABEL[value],
 };
 
 /** Weeks the portal's Export offers, "Week 1" to "Week 52", exactly as in the original Approval history page. */
@@ -38,9 +40,9 @@ function WeekExportForm() {
     <form className="export-form" method="POST" action="/approval-history/">
       <input type="hidden" name="csrfmiddlewaretoken" value={VIEWER?.csrf || ''} />
       <label>Week
-        <select name="week" defaultValue={EXPORT_WEEK_NAMES[0]}>
+        <Combobox name="week" defaultValue={EXPORT_WEEK_NAMES[0]}>
           {EXPORT_WEEK_NAMES.map(weekName => <option key={weekName} value={weekName}>{weekName}</option>)}
-        </select>
+        </Combobox>
       </label>
       <button type="submit" className="btn-export">Export</button>
     </form>
@@ -48,28 +50,28 @@ function WeekExportForm() {
 }
 
 function RecordsTable() {
-  const { ds, ui, setUi, settings, scope } = useReports();
-  const ap = approvalCounts(ds, ui.period, scope);
+  const { dataset, ui, setUi, settings, scope } = useReports();
+  const approvalTotals = approvalCounts(dataset, ui.period, scope);
   const l = useTableRows();
   const rowsPerPage = ui.per === ALL_ROWS ? Math.max(1, l.length) : ui.per;
   const pages = Math.max(1, Math.ceil(l.length / rowsPerPage));
   const page = Math.min(ui.page, pages);
   const s = (page - 1) * rowsPerPage;
   const pg = l.slice(s, s + rowsPerPage);
-  const a = agg(pg, settings.unpaid);
+  const totals = agg(pg, settings.unpaid);
   const money = canSeeAmounts(VIEWER);
   // When opened from the disbursement breakdown, show how these records add up to the figure on that card.
-  const nc = ui.f.flag === 'lateunpaid' || ui.f.flag === 'absent' || ui.f.flag === 'partial' || ui.f.flag === 'notclaimed'
-    ? l.reduce((x, t) => { const n = notClaimedOf(t); return { late: x.late + n.late, absent: x.absent + n.absent, partial: x.partial + n.partial }; }, { late: 0, absent: 0, partial: 0 }) : null;
-  const ds2 = pg.map(t => t.date).sort();
-  const fl = ui.f.flag === 'paid' || ui.f.flag === 'zero' ? ui.f.flag : '';
-  const months = Array.from({ length: ds.M1 - ds.M0 + 1 }, (_, i) => ds.M1 - i);
-  const pn = [...new Set([1, 2, 3, page - 1, page, page + 1, pages])].filter(n => n >= 1 && n <= pages).sort((x, y) => x - y);
+  const notClaimed = ui.f.flag === 'lateunpaid' || ui.f.flag === 'absent' || ui.f.flag === 'partial' || ui.f.flag === 'notclaimed'
+    ? l.reduce((x, trip) => { const n = notClaimedOf(trip); return { late: x.late + n.late, absent: x.absent + n.absent, partial: x.partial + n.partial }; }, { late: 0, absent: 0, partial: 0 }) : null;
+  const ds2 = pg.map(trip => trip.date).sort();
+  const releasedFilter = ui.f.flag === 'paid' || ui.f.flag === 'zero' ? ui.f.flag : '';
+  const months = Array.from({ length: dataset.M1 - dataset.M0 + 1 }, (_, index) => dataset.M1 - index);
+  const pn = [...new Set([1, 2, 3, page - 1, page, page + 1, pages])].filter(n => n >= 1 && n <= pages).sort((first, second) => first - second);
 
   const chips = (Object.keys(ui.f) as (keyof RecordFilter)[])
-    .filter(k => ui.f[k] != null && k !== 'campus' && !(k === 'flag' && (ui.f.flag === 'paid' || ui.f.flag === 'zero')));
-  const removeChip = (k: keyof RecordFilter) => setUi(st => { const f = { ...st.f }; delete f[k]; return { f, page: 1 }; });
-  const sortBy = (k: SortKey) => setUi(st => ({ sort: st.sort.k === k ? { k, d: st.sort.d === 1 ? -1 : 1 } : { k, d: 1 }, page: 1 }));
+    .filter(key => ui.f[key] != null && key !== 'campus' && !(key === 'flag' && (ui.f.flag === 'paid' || ui.f.flag === 'zero')));
+  const removeChip = (key: keyof RecordFilter) => setUi(state => { const f = { ...state.f }; delete f[key]; return { f, page: 1 }; });
+  const sortBy = (key: SortKey) => setUi(state => ({ sort: state.sort.k === key ? { k: key, d: state.sort.d === 1 ? -1 : 1 } : { k: key, d: 1 }, page: 1 }));
   const Th = ({ k, t, c = '' }: { k: SortKey; t: string; c?: string }) => (
     <th className={c}><button className={ui.sort.k === k ? 'on' : ''} onClick={() => sortBy(k)}>{t} {ui.sort.k === k ? (ui.sort.d > 0 ? '↑' : '↓') : '↕'}</button></th>
   );
@@ -78,13 +80,14 @@ function RecordsTable() {
 
   return (
     <>
+      <DrillContext noun={l.length === 1 ? 'record' : 'records'} count={l.length} amount={money ? l.reduce((total, trip) => total + trip.releasedAmount, 0) : undefined} />
       <div className="card strip sum">
-        <div><span>Source entries</span><b>{num(ds.rows.length)}</b><em>{num(l.length)} match the filters</em></div>
+        <div><span>Source entries</span><b>{num(dataset.rows.length)}</b><em>{num(l.length)} match the filters</em></div>
         <div><span>This page only · {pg.length} records</span><b style={{ fontSize: 16 }}>{pg.length ? (ds2[0] === ds2[ds2.length - 1] ? dateLabel(ds2[0]) : dShort(ds2[0]) + '–' + dateLabel(ds2[ds2.length - 1])) : '–'}</b></div>
-        {money ? <><div><span>Subsidy · page subtotal</span><b>{peso2(a.requested)}</b></div>
-        <div><span>Released · page subtotal</span><b style={{ color: 'var(--accent)' }}>{peso2(a.released)}</b></div></> : null}
-        <div><span>Booking approvals · {pLabel(ds, ui.period)}</span><b>{num(ap.approved)}</b>
-          <em>{ap.known ? `${num(ap.pending)} pending · ${num(ap.rejected)} rejected` : 'pending and rejected not in this export'}</em></div>
+        {money ? <><div><span>Subsidy · page subtotal</span><b>{peso2(totals.requested)}</b></div>
+        <div><span>Released · page subtotal</span><b style={{ color: 'var(--accent)' }}>{peso2(totals.released)}</b></div></> : null}
+        <div><span>Booking approvals · {pLabel(dataset, ui.period)}</span><b>{num(approvalTotals.approved)}</b>
+          <em>{approvalTotals.known ? `${num(approvalTotals.pending)} pending · ${num(approvalTotals.rejected)} rejected` : 'pending and rejected not in this export'}</em></div>
       </div>
       <div className="card flush">
         <div className="hd"><div><h2 style={{ fontSize: 19 }}>{recordsLabel(VIEWER)}</h2><p className="sub">{pg.length} visible source records · Original values retained · All amounts in PHP</p></div>
@@ -92,20 +95,20 @@ function RecordsTable() {
         {roleFromViewer(VIEWER) === 'pastor' ? <WeekExportForm /> : null}
         <div className="filters" style={{ padding: '0 22px 16px' }}>
           <label>Search records<DebouncedInput type="search" placeholder="Search leader, origin or voucher" value={ui.q} style={{ minWidth: 240 }} onValue={typedText => setUi({ q: typedText, page: 1 })} /></label>
-          {canFilterByCampus(VIEWER) ? <label>Campus<select value={ui.f.campus ?? ui.campus} onChange={e => setUi(st => ({ campus: e.target.value, f: { ...st.f, campus: undefined }, page: 1 }))}>
-            <option value="All">All campuses</option>{ds.campuses.map(c => <option key={c}>{c}</option>)}</select></label> : null}
-          <label>Service<select value={ui.service} onChange={e => setUi({ service: e.target.value, page: 1 })}>
-            <option value="All">All services</option>{ds.services.map(c => <option key={c}>{c}</option>)}</select></label>
-          <label>Period<select value={ui.period} disabled={!!(ui.d0 || ui.d1)} title={ui.d0 || ui.d1 ? 'Clear the date range to use a period' : undefined} onChange={e => setUi({ period: e.target.value, page: 1 })}>
+          {canFilterByCampus(VIEWER) ? <label>Campus<Combobox value={ui.f.campus ?? ui.campus} onChange={event => setUi(state => ({ campus: event.target.value, f: { ...state.f, campus: undefined }, page: 1 }))}>
+            <option value="All">All campuses</option>{dataset.campuses.map(c => <option key={c}>{c}</option>)}</Combobox></label> : null}
+          <label>Service<Combobox value={ui.service} onChange={event => setUi({ service: event.target.value, page: 1 })}>
+            <option value="All">All services</option>{dataset.services.map(c => <option key={c}>{c}</option>)}</Combobox></label>
+          <label>Period<Combobox value={ui.period} disabled={!!(ui.d0 || ui.d1)} title={ui.d0 || ui.d1 ? 'Clear the date range to use a period' : undefined} onChange={event => setUi({ period: event.target.value, page: 1 })}>
             <option value="all">All dates</option>
-            {months.map(m => <option key={m} value={'m' + m}>{MON[m]} {ds.year}</option>)}
-            {ds.weeks.map(w => <option key={w} value={'w' + w}>CW {isoWeek(w)} · {wkLabel(w)}</option>)}
-          </select></label>
-          <label>Released<select value={fl} onChange={e => setUi(st => { const f = { ...st.f }; if (e.target.value) f.flag = e.target.value as Flag; else delete f.flag; return { f, page: 1 }; })}>
-            <option value="">All records</option><option value="paid">Released</option><option value="zero">Nothing released</option></select></label>
+            {months.map(m => <option key={m} value={'m' + m}>{MON[m]} {dataset.year}</option>)}
+            {selectableWeeks(dataset).map(w => <option key={w} value={'w' + w}>CW {isoWeek(w)} · {wkLabel(w)}</option>)}
+          </Combobox></label>
+          <label>Released<Combobox value={releasedFilter} onChange={event => setUi(state => { const f = { ...state.f }; if (event.target.value) f.flag = event.target.value as Flag; else delete f.flag; return { f, page: 1 }; })}>
+            <option value="">All records</option><option value="paid">Released</option><option value="zero">Nothing released</option></Combobox></label>
           <label>Arrival date range<span className="dr">
-            <input type="date" aria-label="Start date" min={ds.dmin} max={ds.dmax} value={ui.d0} onChange={e => setUi({ d0: e.target.value, page: 1 })} /> →{' '}
-            <input type="date" aria-label="End date" min={ds.dmin} max={ds.dmax} value={ui.d1} onChange={e => setUi({ d1: e.target.value, page: 1 })} />
+            <input type="date" aria-label="Start date" min={dataset.dmin} max={dataset.dmax} value={ui.d0} onChange={event => setUi({ d0: event.target.value, page: 1 })} /> →{' '}
+            <input type="date" aria-label="End date" min={dataset.dmin} max={dataset.dmax} value={ui.d1} onChange={event => setUi({ d1: event.target.value, page: 1 })} />
           </span></label>
           <button className="go plain" style={{ paddingBottom: 11 }} onClick={reset}>Reset filters</button>
         </div>
@@ -113,11 +116,11 @@ function RecordsTable() {
           const t = CHIP_LABEL[k](String(ui.f[k]));
           return <button key={k} className="chip" aria-label={'Remove filter ' + t} onClick={() => removeChip(k)}>{t}</button>;
         })}</div> : null}
-        {nc ? <div className="note recon" role="status"><span>
-          <b>{num(l.length)} record{l.length === 1 ? '' : 's'}</b> in {ui.d0 || ui.d1 ? 'the chosen dates' : pLabel(ds, ui.period)}
+        {notClaimed ? <div className="note recon" role="status"><span>
+          <b>{num(l.length)} record{l.length === 1 ? '' : 's'}</b> in {ui.d0 || ui.d1 ? 'the chosen dates' : pLabel(dataset, ui.period)}
           {scope.campus !== 'All' || scope.service !== 'All' ? ' (campus and service filters apply)' : ''} add up to{' '}
-          <b>{peso(ui.f.flag === 'lateunpaid' ? nc.late : ui.f.flag === 'absent' ? nc.absent : ui.f.flag === 'partial' ? nc.partial : nc.late + nc.absent + nc.partial)} not claimed</b>
-          {ui.f.flag === 'notclaimed' ? <> ({peso(nc.late)} late + {peso(nc.absent)} absent + {peso(nc.partial)} partly released)</> : null}
+          <b>{peso(ui.f.flag === 'lateunpaid' ? notClaimed.late : ui.f.flag === 'absent' ? notClaimed.absent : ui.f.flag === 'partial' ? notClaimed.partial : notClaimed.late + notClaimed.absent + notClaimed.partial)} not claimed</b>
+          {ui.f.flag === 'notclaimed' ? <> ({peso(notClaimed.late)} late + {peso(notClaimed.absent)} absent + {peso(notClaimed.partial)} partly released)</> : null}
           , the same figure as the disbursement breakdown: the gap between each record's release and 50% of its fare. Records with no fare saved count as trips but add ₱0.
         </span></div> : null}
         {l.length ? <>
@@ -126,30 +129,30 @@ function RecordsTable() {
             <Th k="memberCount" t="Members" />{money ? <><Th k="subsidyAmount" t="Subsidy amount" /><Th k="releasedAmount" t="Amount released" />
             <th className="c">Released</th></> : null}<th className="c">Completed</th><th className="l">Voucher</th><th className="l">Actions</th>
           </tr></thead><tbody>
-            {pg.map((t, i) => (
-              <tr key={t.id} className="row" tabIndex={0} role="button" onClick={() => open(t.id, 'view')}
-                onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); open(t.id, 'view'); } }}>
-                <td style={{ color: 'var(--muted)' }}>{s + i + 1}</td>
-                <td className="l"><b>{t.driverName}</b></td>
-                <td className="l">{dateLabel(t.date)}<br /><span style={{ color: 'var(--muted)', fontSize: 12 }}>{timeLabel(t.timestamp)}</span></td>
-                <td className="l">Campus {t.campus}</td><td>{t.memberCount}</td>{money ? <><td>{peso2(t.subsidyAmount)}</td><td><b>{peso2(t.releasedAmount)}</b></td>
-                <td className="c">{t.releasedAmount ? <span className="ck" title="Released">✓</span> : <span className="ck no" title="Nothing released">–</span>}</td></> : null}
-                <td className="c">{t.isCompleted ? <span className="ck" title="Marked completed in the portal">✓</span> : <span className="ck no" title="Not marked completed">–</span>}</td>
-                <td className="l">{t.voucherCode || <span className="na">None</span>}</td>
+            {pg.map((trip, index) => (
+              <tr key={trip.id} className="row" tabIndex={0} role="button" onClick={() => open(trip.id, 'view')}
+                onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); open(trip.id, 'view'); } }}>
+                <td style={{ color: 'var(--muted)' }}>{s + index + 1}</td>
+                <td className="l"><b>{trip.driverName}</b></td>
+                <td className="l">{dateLabel(trip.date)}<br /><span style={{ color: 'var(--muted)', fontSize: 12 }}>{timeLabel(trip.timestamp)}</span></td>
+                <td className="l">Campus {trip.campus}</td><td>{trip.memberCount}</td>{money ? <><td>{peso2(trip.subsidyAmount)}</td><td><b>{peso2(trip.releasedAmount)}</b></td>
+                <td className="c">{trip.releasedAmount ? <span className="ck" title="Released">✓</span> : <span className="ck no" title="Nothing released">–</span>}</td></> : null}
+                <td className="c">{trip.isCompleted ? <span className="ck" title="Marked completed in the portal">✓</span> : <span className="ck no" title="Not marked completed">–</span>}</td>
+                <td className="l">{trip.voucherCode || <span className="na">None</span>}</td>
                 <td className="l"><span className="acts">
-                  <button className="a-view" onClick={e => { e.stopPropagation(); open(t.id, 'view'); }}>View</button>
-                  <button className={`a-rem ${remarkCountOf(t) ? '' : 'none'}`} onClick={e => { e.stopPropagation(); open(t.id, 'rem'); }}>Remarks <i>{remarkCountOf(t)}</i></button>
+                  <button className="a-view" onClick={event => { event.stopPropagation(); open(trip.id, 'view'); }}>View</button>
+                  <button className={`a-rem ${remarkCountOf(trip) ? '' : 'none'}`} onClick={event => { event.stopPropagation(); open(trip.id, 'rem'); }}>Remarks <i>{remarkCountOf(trip)}</i></button>
                 </span></td>
               </tr>
             ))}
           </tbody></table></div>
           <div className="note" style={{ margin: 0, borderRadius: 0 }}><span>ⓘ Released shows whether an amount was released on the record; Completed is the portal's own trip flag, not proof of payment. Subsidy and released amounts are independent source values.</span></div>
           <div className="pager">
-            <span>Rows per page <select value={ui.per} style={{ minWidth: 0, padding: '5px 8px', margin: '0 10px' }} onChange={e => setUi({ per: +e.target.value, page: 1 })}>
-              {[12, 25, 50].map(n => <option key={n} value={n}>{n}</option>)}<option value={ALL_ROWS}>All</option></select> Showing {s + 1}–{s + pg.length} of {l.length} entries</span>
+            <span>Rows per page <Combobox value={ui.per} style={{ minWidth: 0, padding: '5px 8px', margin: '0 10px' }} onChange={event => setUi({ per: +event.target.value, page: 1 })}>
+              {[12, 25, 50].map(n => <option key={n} value={n}>{n}</option>)}<option value={ALL_ROWS}>All</option></Combobox> Showing {s + 1}–{s + pg.length} of {l.length} entries</span>
             <span>
               <button disabled={page < 2} onClick={() => setUi({ page: page - 1 })}>← Previous</button>
-              {pn.map((n, i) => <span key={n}>{i && n - pn[i - 1] > 1 ? ' … ' : ''}<button className={n === page ? 'on' : ''} onClick={() => setUi({ page: n })}>{n}</button></span>)}
+              {pn.map((n, index) => <span key={n}>{index && n - pn[index - 1] > 1 ? ' … ' : ''}<button className={n === page ? 'on' : ''} onClick={() => setUi({ page: n })}>{n}</button></span>)}
               <button disabled={page >= pages} onClick={() => setUi({ page: page + 1 })}>Next →</button>
             </span>
           </div>
@@ -181,7 +184,7 @@ export function Records() {
       {activeTab === 'leaders' ? <LeaderAccountsTab /> : null}
       {activeTab === 'records' ? <RecordsTable /> : null}
       {activeTab === 'history' ? <iframe className="portal-frame" title="Approval history" src="/approval-history/" /> : null}
-      {activeTab === 'desk' ? <iframe className="portal-frame" title="Cashier desk" src="/" /> : null}
+      {activeTab === 'desk' ? <iframe className="portal-frame" title="Cashier desk" src="/?classic=1" /> : null}
     </>
   );
 }
@@ -249,8 +252,8 @@ function PendingBookingsTab() {
         <button className="btn ghost" onClick={reload} disabled={isLoading}>{isLoading ? 'Loading…' : 'Refresh'}</button></div>
       <div className="filters" style={{ padding: '0 22px 16px' }}>
         <label>Search<DebouncedInput type="search" placeholder="Search leader or campus" value={searchTerm} style={{ minWidth: 240 }} onValue={setSearchTerm} /></label>
-        <label>Service<select value={serviceFilter} onChange={event => setServiceFilter(event.target.value)}>
-          <option value="">All services</option><option value="regular">Regular service</option><option value="special">Special event</option></select></label>
+        <label>Service<Combobox value={serviceFilter} onChange={event => setServiceFilter(event.target.value)}>
+          <option value="">All services</option><option value="regular">Regular service</option><option value="special">Special event</option></Combobox></label>
       </div>
       {errorMessage ? <div className="empty" role="alert">{errorMessage}</div> : bookings.length ? (
         <div className="scroll"><table><thead><tr><th>#</th><th className="l">Leader</th><th className="l">Date & time arrived</th><th className="l">Campus</th><th className="l">Service</th><th className="l">Vehicle</th><th>Passengers</th><th className="l">Actions</th></tr></thead><tbody>

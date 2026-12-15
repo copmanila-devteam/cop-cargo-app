@@ -11,8 +11,8 @@ import type { RoleRemark, RoleRemarks } from '../lib/types';
 const NA = <span className="na">Not recorded</span>;
 
 export function RecordDrawer() {
-  const { ds, ui, setUi, go } = useReports();
-  const t = ui.open != null ? ds.rows.find(x => x.id === ui.open) : undefined;
+  const { dataset, ui, setUi, go } = useReports();
+  const t = ui.open != null ? dataset.rows.find(trip => trip.id === ui.open) : undefined;
   const closeRef = useRef<HTMLButtonElement>(null);
   const [proofOpen, setProofOpen] = useState(false);
   const close = () => { setProofOpen(false); setUi({ open: null }); };
@@ -20,7 +20,7 @@ export function RecordDrawer() {
   useEffect(() => {
     if (!t) return;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -61,14 +61,14 @@ export function RecordDrawer() {
           <>
             <div>
               <h6 className="lbl">Proof of attendance</h6>
-              <div className="gal">{[0, 1, 2].map(i => t.images[i] ? (
-                <button type="button" key={t.images[i]} className="ph has" onClick={() => setProofOpen(true)} aria-label="Open photos and passengers">
-                  <img src={t.images[i]} alt="" loading="lazy" />
+              <div className="gal">{[0, 1, 2].map(index => t.images[index] ? (
+                <button type="button" key={t.images[index]} className="ph has" onClick={() => setProofOpen(true)} aria-label="Open photos and passengers">
+                  <img src={t.images[index]} alt="" loading="lazy" />
                 </button>
               ) : (
-                <div className="ph" key={i}>
+                <div className="ph" key={index}>
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2" /><path d="m21 17-5-5-8 8" /></svg>
-                  <span>Photo {i + 1}</span>
+                  <span>Photo {index + 1}</span>
                 </div>
               ))}</div>
               <button type="button" className="btn ghost" style={{ width: '100%' }} onClick={() => setProofOpen(true)}>

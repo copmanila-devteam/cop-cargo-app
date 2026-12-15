@@ -9,13 +9,18 @@ import { dateLabel } from '../lib/format';
 export function ReleaseNotes() {
   const role = roleFromViewer(VIEWER);
   const [all, setAll] = useState(false);
-  const mine = RELEASES.filter(r => !r.audience || r.audience.includes(role));
+  const mine = RELEASES.filter(release => !release.audience || release.audience.includes(role));
   const list = all ? RELEASES : mine;
+  // Back to where the person came from; opened directly (no page before it on this site), go to the overview.
+  const goBack = () => { if (document.referrer.startsWith(window.location.origin)) window.history.back(); else window.location.assign('/reports/'); };
   return (
     <section className="sec">
       <div className="hd"><div><h2>What's new for {ROLE_LABEL[role]}</h2>
         <p className="sub">{all ? 'Every update' : `${mine.length} of ${RELEASES.length} updates matter to your role`}</p></div>
-        <button className="btn" onClick={() => setAll(!all)}>{all ? 'Show only mine' : 'Show all updates'}</button></div>
+        <span className="hd-act">
+          <button className="btn ghost" onClick={goBack}>← Back to previous page</button>
+          <button className="btn" onClick={() => setAll(!all)}>{all ? 'Show only mine' : 'Show all updates'}</button>
+        </span></div>
       <Carousel label="Release notes">{list.map(r => <ReleaseCard key={r.version} release={r} />)}</Carousel>
     </section>
   );
@@ -29,7 +34,7 @@ function ReleaseCard({ release: r }: { release: Release }) {
         <span className="sub">{dateLabel(r.date)}</span>
       </header>
       <ul style={{ margin: '10px 0 0', paddingLeft: 18, lineHeight: 1.6 }}>
-        {r.changes.map((c, i) => <li key={i}>{c}</li>)}
+        {r.changes.map((c, index) => <li key={index}>{c}</li>)}
       </ul>
     </article>
   );

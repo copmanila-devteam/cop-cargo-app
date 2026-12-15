@@ -1,3 +1,4 @@
+import { Combobox } from './Combobox';
 import { useEffect, useState } from 'react';
 import {
   fetchTeamsAlertSettings, saveTeamsAlertSettings, sendAlertsToTeams, sendTeamsTestMessage,
@@ -84,10 +85,10 @@ export function TeamsAlertsPanel({ alerts, dataDate }: TeamsAlertsPanelProps) {
           <input type="url" autoComplete="off" spellCheck={false} value={webhookLinkInput} onChange={event => setWebhookLinkInput(event.target.value)}
             placeholder={savedSettings.is_configured ? `Saved: ${savedSettings.webhook_preview}  (paste a new link to replace it)` : 'https://…webhook.office.com/…'} /></label>
         <label>Teams alerts
-          <select value={isTurnedOn ? 'on' : 'off'} onChange={event => setIsTurnedOn(event.target.value === 'on')}><option value="off">Off</option><option value="on">On</option></select></label>
+          <Combobox value={isTurnedOn ? 'on' : 'off'} onChange={event => setIsTurnedOn(event.target.value === 'on')}><option value="off">Off</option><option value="on">On</option></Combobox></label>
         <label>Send alerts that are
-          <select value={minimumLevel} onChange={event => setMinimumLevel(event.target.value as AlertLevel)}>
-            {savedSettings.levels.map(level => <option key={level.code} value={level.code}>{level.label}</option>)}</select></label>
+          <Combobox value={minimumLevel} onChange={event => setMinimumLevel(event.target.value as AlertLevel)}>
+            {savedSettings.levels.map(level => <option key={level.code} value={level.code}>{level.label}</option>)}</Combobox></label>
       </div>
       <div className="actions">
         <button className="btn" onClick={saveChanges} disabled={isBusy || !hasUnsavedChanges}>Save</button>

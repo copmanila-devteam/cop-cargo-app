@@ -51,49 +51,49 @@ const SOURCE_OF_KIND: Record<Insight['kind'], Rec['source']> = {
 };
 const SEVERITY_BASE = { high: 80, medium: 60, info: 40 } as const;
 
-export function buildChecks(a: Agg, ap: ApprovalCounts, unpaidFlag: 'short' | 'zero', role: RoleKey): Rec[] {
+export function buildChecks(totals: Agg, approvalTotals: ApprovalCounts, unpaidFlag: 'short' | 'zero', role: RoleKey): Rec[] {
   const out: Rec[] = [];
-  const w = (k: string) => WEIGHT[k][role];
-  if (a.unpaidN > 0 && role !== 'pastor') out.push({
-    id: 'check-unpaid', source: 'check', score: w('unpaid') + Math.min(a.unpaidN, 20) / 4,
-    title: `${a.unpaidN} booking${a.unpaidN === 1 ? '' : 's'} still unpaid`,
+  const w = (key: string) => WEIGHT[key][role];
+  if (totals.unpaidN > 0 && role !== 'pastor') out.push({
+    id: 'check-unpaid', source: 'check', score: w('unpaid') + Math.min(totals.unpaidN, 20) / 4,
+    title: `${totals.unpaidN} booking${totals.unpaidN === 1 ? '' : 's'} still unpaid`,
     detail: unpaidFlag === 'short' ? 'Released below the subsidy amount.' : 'Nothing released yet.',
-    impact: `${peso(a.unpaidAmt)} unpaid · ${pct(a.unpaidAmt, a.requested)} of requested`,
+    impact: `${peso(totals.unpaidAmt)} unpaid · ${pct(totals.unpaidAmt, totals.requested)} of requested`,
     action: { label: 'Review unpaid records', view: 'records', filter: { flag: unpaidFlag } },
   });
-  if (a.late > 0) out.push({
-    id: 'check-late', source: 'check', score: w('late') + Math.min(a.late, 20) / 4,
-    title: `${a.late} late arrival${a.late === 1 ? '' : 's'} on record`,
+  if (totals.late > 0) out.push({
+    id: 'check-late', source: 'check', score: w('late') + Math.min(totals.late, 20) / 4,
+    title: `${totals.late} late arrival${totals.late === 1 ? '' : 's'} on record`,
     detail: 'Late without a valid reason releases 0% of the subsidy; check which late trips were still paid.',
-    impact: `${a.late} trip${a.late === 1 ? '' : 's'} with a late remark`,
+    impact: `${totals.late} trip${totals.late === 1 ? '' : 's'} with a late remark`,
     action: { label: 'See late records', view: 'records', filter: { flag: 'late' } },
   });
-  if (a.voucherGaps > 0 && role !== 'pastor') out.push({
-    id: 'check-voucher', source: 'check', score: w('voucher') + Math.min(a.voucherGaps, 20) / 4,
-    title: `${a.voucherGaps} released payout${a.voucherGaps === 1 ? '' : 's'} without a voucher`,
+  if (totals.voucherGaps > 0 && role !== 'pastor') out.push({
+    id: 'check-voucher', source: 'check', score: w('voucher') + Math.min(totals.voucherGaps, 20) / 4,
+    title: `${totals.voucherGaps} released payout${totals.voucherGaps === 1 ? '' : 's'} without a voucher`,
     detail: 'Verify proof before the next weekly close; released payouts should carry a voucher reference.',
-    impact: `${peso(a.voucherGapAmt)} released without a voucher`,
+    impact: `${peso(totals.voucherGapAmt)} released without a voucher`,
     action: { label: 'Close the documentation loop', view: 'records', filter: { flag: 'novoucher' } },
   });
-  if (a.small > 0) out.push({
-    id: 'check-small', source: 'check', score: w('small') + Math.min(a.small, 20) / 4,
-    title: `${a.small} group${a.small === 1 ? '' : 's'} under 10 members`,
+  if (totals.small > 0) out.push({
+    id: 'check-small', source: 'check', score: w('small') + Math.min(totals.small, 20) / 4,
+    title: `${totals.small} group${totals.small === 1 ? '' : 's'} under 10 members`,
     detail: 'Small groups may not need a full vehicle.',
-    impact: `${pct(a.small, a.trips)} of this period's trips`,
+    impact: `${pct(totals.small, totals.trips)} of this period's trips`,
     action: { label: 'See small groups', view: 'records', filter: { flag: 'small' } },
   });
-  if (ap.known && ap.pending > 0) out.push({
-    id: 'check-pending', source: 'check', score: w('pending') + Math.min(ap.pending, 20) / 4,
-    title: `${ap.pending} booking${ap.pending === 1 ? '' : 's'} waiting for approval`,
+  if (approvalTotals.known && approvalTotals.pending > 0) out.push({
+    id: 'check-pending', source: 'check', score: w('pending') + Math.min(approvalTotals.pending, 20) / 4,
+    title: `${approvalTotals.pending} booking${approvalTotals.pending === 1 ? '' : 's'} waiting for approval`,
     detail: 'Still pending a decision.',
-    impact: `${ap.rate.toFixed(0)}% of ${ap.submitted} submitted are approved`,
-    action: { label: `See the ${ap.pending} pending booking${ap.pending === 1 ? '' : 's'}`, view: 'approvals' },
+    impact: `${approvalTotals.rate.toFixed(0)}% of ${approvalTotals.submitted} submitted are approved`,
+    action: { label: `See the ${approvalTotals.pending} pending booking${approvalTotals.pending === 1 ? '' : 's'}`, view: 'approvals' },
   });
-  if (ap.known && ap.rejected > 0) out.push({
-    id: 'check-rejected', source: 'check', score: w('rejected') + Math.min(ap.rejected, 20) / 4,
-    title: `${ap.rejected} booking${ap.rejected === 1 ? '' : 's'} rejected`,
+  if (approvalTotals.known && approvalTotals.rejected > 0) out.push({
+    id: 'check-rejected', source: 'check', score: w('rejected') + Math.min(approvalTotals.rejected, 20) / 4,
+    title: `${approvalTotals.rejected} booking${approvalTotals.rejected === 1 ? '' : 's'} rejected`,
     detail: 'Worth checking why they were turned down.',
-    impact: `${pct(ap.rejected, ap.submitted)} of submitted bookings`,
+    impact: `${pct(approvalTotals.rejected, approvalTotals.submitted)} of submitted bookings`,
     action: { label: 'Open the approvals summary', view: 'approvals' },
   });
   return out;
@@ -103,9 +103,9 @@ export function buildChecks(a: Agg, ap: ApprovalCounts, unpaidFlag: 'short' | 'z
 export type PendingByCampus = Record<string, number>;
 
 /** Rewords a campus forecast for the person reading it. Other model insights keep the server's wording. */
-function forecastFor(i: Insight, role: RoleKey, pending: PendingByCampus): Pick<Rec, 'title' | 'detail' | 'impact' | 'action'> {
-  const d = i.data;
-  if (!d) return { title: i.title, detail: i.detail, action: i.action };
+function forecastFor(insight: Insight, role: RoleKey, pending: PendingByCampus): Pick<Rec, 'title' | 'detail' | 'impact' | 'action'> {
+  const d = insight.data;
+  if (!d) return { title: insight.title, detail: insight.detail, action: insight.action };
   const range = `${d.low}–${d.high}`;
   const move = d.expected > d.last ? `up from ${d.last}` : d.expected < d.last ? `down from ${d.last}` : `the same as last week (${d.last})`;
   const waiting = pending[d.campus] ?? 0;
@@ -122,25 +122,25 @@ function forecastFor(i: Insight, role: RoleKey, pending: PendingByCampus): Pick<
       return {
         title: `${d.campus}: about ${d.bookings} bookings to pay out next week`,
         detail: `Expect about ${d.expected} attendees (range ${range}) in groups averaging ${d.avg_group}. Have subsidy cash ready for roughly ${d.bookings} bookings.`,
-        action: i.action,
+        action: insight.action,
       };
     case 'management':
       return {
         title: `${d.campus}: attendance heading to about ${d.expected}`,
         detail: `${d.trend[0].toUpperCase() + d.trend.slice(1)} trend, ${move} last week (range ${range}). About ${d.bookings} bookings at ${d.avg_group} per group: check vehicle capacity.`,
-        action: i.action,
+        action: insight.action,
       };
     default:
-      return { title: i.title, detail: i.detail, action: i.action };
+      return { title: insight.title, detail: insight.detail, action: insight.action };
   }
 }
 
 export function modelRecs(insights: Insight[], role: RoleKey, pending: PendingByCampus = {}): Rec[] {
-  return insights.filter(i => KIND_ROLES[i.kind].includes(role)).map(i => {
-    const w = i.kind === 'forecast' ? forecastFor(i, role, pending) : { title: i.title, detail: i.detail, impact: undefined, action: i.action };
-    return { id: 'model-' + i.id, source: SOURCE_OF_KIND[i.kind], ...w, score: SEVERITY_BASE[i.severity] + KIND_BONUS[i.kind][role] };
+  return insights.filter(insight => KIND_ROLES[insight.kind].includes(role)).map(insight => {
+    const w = insight.kind === 'forecast' ? forecastFor(insight, role, pending) : { title: insight.title, detail: insight.detail, impact: undefined, action: insight.action };
+    return { id: 'model-' + insight.id, source: SOURCE_OF_KIND[insight.kind], ...w, score: SEVERITY_BASE[insight.severity] + KIND_BONUS[insight.kind][role] };
   });
 }
 
 /** Highest score first; ties keep their order. */
-export const rank = (l: Rec[]) => [...l].sort((x, y) => y.score - x.score);
+export const rank = (l: Rec[]) => [...l].sort((first, second) => second.score - first.score);

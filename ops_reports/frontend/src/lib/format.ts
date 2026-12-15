@@ -1,25 +1,34 @@
+/** Short month and weekday names used in labels. */
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export const iso = (d: Date) => d.toISOString().slice(0, 10);
-export const utc = (s: string) => new Date(s + 'T00:00:00Z');
-export const addDays = (s: string, n: number) => { const d = utc(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
-export const mondayIndex = (date: string) => (utc(date).getUTCDay() + 6) % 7;
+/** "2026-12-15" from a Date (UTC). */
+export const iso = (date: Date) => date.toISOString().slice(0, 10);
+/** Midnight UTC of a "YYYY-MM-DD" date, so date maths never shifts with the viewer's time zone. */
+export const utc = (isoDate: string) => new Date(isoDate + 'T00:00:00Z');
+export const addDays = (isoDate: string, dayCount: number) => { const date = utc(isoDate); date.setUTCDate(date.getUTCDate() + dayCount); return iso(date); };
+/** 0 for Monday … 6 for Sunday. */
+export const mondayIndex = (isoDate: string) => (utc(isoDate).getUTCDay() + 6) % 7;
 
-export const peso = (n: number) => '₱' + Math.round(n).toLocaleString('en-US');
-export const peso2 = (n: number) => '₱' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const num = (n: number) => n.toLocaleString('en-US');
-export const pct = (a: number, b: number) => (b ? ((a / b) * 100).toFixed(1) + '%' : '–');
+export const peso = (amount: number) => '₱' + Math.round(amount).toLocaleString('en-US');
+export const peso2 = (amount: number) => '₱' + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const num = (count: number) => count.toLocaleString('en-US');
+/** "12.5%" of part in whole, or "–" when there is nothing to divide by. */
+export const pct = (part: number, whole: number) => (whole ? ((part / whole) * 100).toFixed(1) + '%' : '–');
 
-export const dShort = (s: string) => s.slice(8, 10) + ' ' + MON[+s.slice(5, 7) - 1];
-export const dateLabel = (s: string) => dShort(s) + ' ' + s.slice(0, 4);
-export const timeLabel = (ts: string) => {
-  const h = +ts.slice(11, 13);
-  return String(h % 12 || 12).padStart(2, '0') + ':' + ts.slice(14, 16) + (h < 12 ? ' AM' : ' PM');
+/** "15 Dec" */
+export const dShort = (isoDate: string) => isoDate.slice(8, 10) + ' ' + MON[+isoDate.slice(5, 7) - 1];
+/** "15 Dec 2026" */
+export const dateLabel = (isoDate: string) => dShort(isoDate) + ' ' + isoDate.slice(0, 4);
+/** "03:05 PM" from "YYYY-MM-DDTHH:MM". */
+export const timeLabel = (timestamp: string) => {
+  const hour = +timestamp.slice(11, 13);
+  return String(hour % 12 || 12).padStart(2, '0') + ':' + timestamp.slice(14, 16) + (hour < 12 ? ' AM' : ' PM');
 };
-export const wkLabel = (w: string) => {
-  const e = addDays(w, 6);
-  return (w.slice(5, 7) === e.slice(5, 7) ? w.slice(8, 10) : dShort(w)) + '–' + dShort(e) + ' ' + e.slice(0, 4);
+/** "07–13 Dec 2026" for the week starting on that Monday. */
+export const wkLabel = (weekMonday: string) => {
+  const weekEnd = addDays(weekMonday, 6);
+  return (weekMonday.slice(5, 7) === weekEnd.slice(5, 7) ? weekMonday.slice(8, 10) : dShort(weekMonday)) + '–' + dShort(weekEnd) + ' ' + weekEnd.slice(0, 4);
 };
 /** "15 Nov 2026" */
 export const exportLabel = (isoDate: string) => (isoDate ? dateLabel(isoDate.slice(0, 10)) : '–');

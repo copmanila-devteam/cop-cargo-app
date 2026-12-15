@@ -10,7 +10,7 @@ export function useInsights() {
   useEffect(() => {
     if (!live) return;
     const c = new AbortController();
-    fetchInsights(c.signal).then(setData).catch(e => { if (!c.signal.aborted) setErr(String(e.message ?? e)); });
+    fetchInsights(c.signal).then(setData).catch(error => { if (!c.signal.aborted) setErr(String(error.message ?? error)); });
     return () => c.abort();
   }, [live]);
   return { data, err, live };

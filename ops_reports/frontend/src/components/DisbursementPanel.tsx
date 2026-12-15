@@ -22,7 +22,7 @@ function TierList({ rows, tier }: { rows: Trip[]; tier: Tier }) {
   const { go } = useReports();
   const table = useTable(rows, { pageSize: 6, text: trip => `${trip.driverName} ${trip.campus} ${trip.date}`, placeholder: 'Filter by leader or campus',
     filters: [{ key: 'leader', label: 'Leader', value: trip => trip.driverName }, { key: 'campus', label: 'Campus', value: trip => trip.campus }],
-    get: (trip, columnKey) => (columnKey === 'leader' ? trip.driverName : columnKey === 'fare' ? trip.subsidyAmount : columnKey === 'released' ? trip.releasedAmount : columnKey === 'short' ? shortfallOf(trip) : (trip as unknown as Record<string, unknown>)[columnKey]) });
+    initial: { k: 'date', d: -1 }, get: (trip, columnKey) => (columnKey === 'leader' ? trip.driverName : columnKey === 'fare' ? trip.subsidyAmount : columnKey === 'released' ? trip.releasedAmount : columnKey === 'short' ? shortfallOf(trip) : (trip as unknown as Record<string, unknown>)[columnKey]) });
   return (
     <div className="disb-list">
       {table.search}
@@ -43,34 +43,34 @@ function TierList({ rows, tier }: { rows: Trip[]; tier: Tier }) {
  * to see the trips behind it on this page. Amounts and counts use the same tiers as the Records drill-down.
  */
 export function DisbursementPanel() {
-  const { a, cur, ds, ui } = useReports();
+  const { currentTotals: totals, currentTrips: cur, dataset, ui } = useReports();
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState<Tier | null>(null);
   if (!DISBURSEMENT_ROLES.includes(roleFromViewer(VIEWER))) return null;
-  const amount: Record<Tier, number> = { late: a.notClaimedLate, absent: a.notClaimedAbsent, partial: a.notClaimedPartial };
-  const trips = (t: Tier) => cur.filter(x => tierOf(x) === t);
+  const amount: Record<Tier, number> = { late: totals.notClaimedLate, absent: totals.notClaimedAbsent, partial: totals.notClaimedPartial };
+  const trips = (t: Tier) => cur.filter(trip => tierOf(trip) === t);
   const count: Record<Tier, number> = { late: trips('late').length, absent: trips('absent').length, partial: trips('partial').length };
   const total = count.late + count.absent + count.partial;
-  const entitled = a.reimbursed + a.notClaimed;
+  const entitled = totals.reimbursed + totals.notClaimed;
   const share = (n: number) => (entitled ? Math.max(0, Math.min(100, (n / entitled) * 100)) : 0);
   const n = (c: number) => `${num(c)} trip${c === 1 ? '' : 's'}`;
-  const list = sel ? trips(sel).sort((x, y) => (x.timestamp < y.timestamp ? 1 : -1)) : [];
+  const list = sel ? trips(sel).sort((trip, y) => (trip.timestamp < y.timestamp ? 1 : -1)) : [];
   return (
     <section className="card disb" aria-label="Disbursement breakdown">
       <div className="hd"><div><h2>Where the {ui.period === 'all' ? 'year-to-date ' : ''}subsidy went</h2>
-        <p className="sub">{pLabel(ds, ui.period)} · entitlement is 50% of the fare; the rest is not claimed</p></div>
-        <div className="disb-total"><span>Total disbursed (released)</span><b>{peso(a.released)}</b></div></div>
+        <p className="sub">{pLabel(dataset, ui.period)} · entitlement is 50% of the fare; the rest is not claimed</p></div>
+        <div className="disb-total"><span>Total disbursed (released)</span><b>{peso(totals.released)}</b></div></div>
       <div className="disb-bar" role="img" aria-label="Reimbursed versus not claimed">
-        <i className="r" style={{ width: share(a.reimbursed) + '%' }} />
-        <i className="l" style={{ width: share(a.notClaimedLate) + '%' }} />
-        <i className="s" style={{ width: share(a.notClaimedAbsent) + '%' }} />
-        <i className="p" style={{ width: share(a.notClaimedPartial) + '%' }} />
+        <i className="r" style={{ width: share(totals.reimbursed) + '%' }} />
+        <i className="l" style={{ width: share(totals.notClaimedLate) + '%' }} />
+        <i className="s" style={{ width: share(totals.notClaimedAbsent) + '%' }} />
+        <i className="p" style={{ width: share(totals.notClaimedPartial) + '%' }} />
       </div>
       <div className="disb-rows">
-        <div className="row r"><span className="k">1</span><div><b>Amount actually reimbursed to leaders</b><em>Everything released, including manual and rental amounts</em></div><strong>{peso(a.reimbursed)}</strong><span className="pc">{pct(a.reimbursed, entitled)}</span></div>
+        <div className="row r"><span className="k">1</span><div><b>Amount actually reimbursed to leaders</b><em>Everything released, including manual and rental amounts</em></div><strong>{peso(totals.reimbursed)}</strong><span className="pc">{pct(totals.reimbursed, entitled)}</span></div>
         <button className="row n" aria-expanded={open} onClick={() => { setOpen(!open); if (open) setSel(null); }}>
           <span className="k">2</span><div><b>Amount not claimed by the leader or group <span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span></b><em>{n(total)} · below the 50% entitlement · {open ? 'click to close' : 'click to open'}</em></div>
-          <strong>{peso(a.notClaimed)}</strong><span className="pc">{pct(a.notClaimed, entitled)}</span></button>
+          <strong>{peso(totals.notClaimed)}</strong><span className="pc">{pct(totals.notClaimed, entitled)}</span></button>
         {open ? TIERS.map(t => (
           <div key={t.tier} className="sub-wrap">
             <button className={`row sub ${t.cls}`} aria-expanded={sel === t.tier} onClick={() => setSel(sel === t.tier ? null : t.tier)}>

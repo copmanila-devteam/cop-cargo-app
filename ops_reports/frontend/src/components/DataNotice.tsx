@@ -17,10 +17,10 @@ function lastServiceSunday(): string {
  * "I understand" hides it in this browser until the newest record or the status changes.
  */
 export function DataNotice() {
-  const { ds, source } = useReports();
+  const { dataset, source } = useReports();
   const sunday = lastServiceSunday();
-  const ok = ds.dmax >= sunday;
-  const key = `cargo-notice-ok:${ds.dmax}:${ok ? 'ok' : 'stale'}`;
+  const ok = dataset.dmax >= sunday;
+  const key = `cargo-notice-ok:${dataset.dmax}:${ok ? 'ok' : 'stale'}`;
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(key) === '1'; } catch { return false; } });
   if (hidden) return null;
   const dismiss = () => { setHidden(true); try { localStorage.setItem(key, '1'); } catch { /* storage blocked */ } };
@@ -28,7 +28,7 @@ export function DataNotice() {
     return (
       <div className="fresh calm" role="note">
         <span className="pill">Up to date</span>
-        <span>{source === 'api' ? 'Live data' : 'Uploaded export'} · loaded {dateLabel(ds.exported)} · newest arrival {dateLabel(ds.dmax)} · recent weeks can still change</span>
+        <span>{source === 'api' ? 'Live data' : 'Uploaded export'} · loaded {dateLabel(dataset.exported)} · newest arrival {dateLabel(dataset.dmax)} · recent weeks can still change</span>
         <button type="button" className="go plain fresh-ok" onClick={dismiss}>Dismiss</button>
       </div>
     );
@@ -41,7 +41,7 @@ export function DataNotice() {
           ? 'live cashier records from the CarGo portal database, read each time this page loads.'
           : 'an uploaded cashier export, not live data.'}
         {ok ? '' : ` Sunday ${dateLabel(sunday)} is not in this data yet${source === 'api' ? ': this database may be a copy that has not been updated' : ': upload a newer export'}.`}
-        <br /><b>Loaded {dateLabel(ds.exported)}</b> · newest arrival {dateLabel(ds.dmax)}. Figures can still change when cashiers add or correct records, so recent weeks are provisional.
+        <br /><b>Loaded {dateLabel(dataset.exported)}</b> · newest arrival {dateLabel(dataset.dmax)}. Figures can still change when cashiers add or correct records, so recent weeks are provisional.
       </span>
       <button type="button" className="btn ghost fresh-ok" onClick={dismiss}>I understand</button>
     </div>

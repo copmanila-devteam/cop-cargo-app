@@ -36,34 +36,34 @@ const saveFb = (f: Fb) => { try { localStorage.setItem(FB_KEY, JSON.stringify(f)
  * "Not relevant" removes a card and the next one moves up.
  */
 export function Recommendations() {
-  const { a, ds, ui, scope, settings, go } = useReports();
+  const { currentTotals: totals, dataset, ui, scope, settings, go } = useReports();
   const { data, err, live } = useInsights();
   const [fb, setFb] = useState<Fb>(loadFb);
   const [open, setOpen] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const mark = (id: string, v: 'up' | 'down') => { const n = { ...fb, [id]: { v, note: fb[id]?.note, at: new Date().toISOString() } }; setFb(n); saveFb(n); setOpen(id); setDraft(fb[id]?.note ?? ''); };
+  const mark = (id: string, value: 'up' | 'down') => { const n = { ...fb, [id]: { v: value, note: fb[id]?.note, at: new Date().toISOString() } }; setFb(n); saveFb(n); setOpen(id); setDraft(fb[id]?.note ?? ''); };
   const note = (id: string) => { const n = { ...fb, [id]: { ...fb[id], note: draft.trim() || undefined } }; setFb(n); saveFb(n); setOpen(null); };
   const [offset, setOffset] = useState(0);
   const role = roleFromViewer(VIEWER);
 
   const all = useMemo(() => {
-    const checks = buildChecks(a, approvalCounts(ds, ui.period, scope), settings.unpaid === 'short' ? 'short' : 'zero', role);
+    const checks = buildChecks(totals, approvalCounts(dataset, ui.period, scope), settings.unpaid === 'short' ? 'short' : 'zero', role);
     const pending: Record<string, number> = {};
-    for (const x of ds.approvals ?? []) if (x.status === 'pending') pending[x.campus] = (pending[x.campus] ?? 0) + 1;
+    for (const booking of dataset.approvals ?? []) if (booking.status === 'pending') pending[booking.campus] = (pending[booking.campus] ?? 0) + 1;
     const models = data && data.available ? modelRecs(data.insights, role, pending) : [];
     return rank([...checks, ...models]);
-  }, [a, ds, ui.period, scope, settings.unpaid, data, role]);
+  }, [totals, dataset, ui.period, scope, settings.unpaid, data, role]);
 
-  const left = all.filter(r => fb[r.id]?.v !== 'down').sort((x, y) => Number(fb[y.id]?.v === 'up') - Number(fb[x.id]?.v === 'up'));
+  const left = all.filter(r => fb[r.id]?.v !== 'down').sort((first, second) => Number(fb[second.id]?.v === 'up') - Number(fb[first.id]?.v === 'up'));
   const start = left.length ? offset % left.length : 0;
-  const shown = left.length <= PAGE ? left : Array.from({ length: PAGE }, (_, i) => left[(start + i) % left.length]);
+  const shown = left.length <= PAGE ? left : Array.from({ length: PAGE }, (_, index) => left[(start + index) % left.length]);
   const waiting = live && !data && !err;
 
   return (
     <section className="sec" aria-label="Recommended for you">
       <div className="hd"><div><h2>Recommended for you</h2>
         <p className="sub">Checks are facts from this period. Forecasts come from models trained on past bookings, and plans from an optimiser working within the budget: patterns to check, not facts.</p></div></div>
-      {waiting ? <div className="grid g3" aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="card" style={{ display: 'grid', gap: 10 }}><Bar w="40%" h={18} /><Bar w="85%" h={16} /><Bar /></div>)}</div>
+      {waiting ? <div className="grid g3" aria-busy="true">{[0, 1, 2].map(index => <div key={index} className="card" style={{ display: 'grid', gap: 10 }}><Bar w="40%" h={18} /><Bar w="85%" h={16} /><Bar /></div>)}</div>
         : shown.length ? <div className="grid g3">
           {shown.map(r => (
             <div key={r.id} className="card rec">
@@ -77,8 +77,8 @@ export function Recommendations() {
                 <button className="skip" onClick={() => mark(r.id, 'down')}>Not relevant</button>
               </div>
               {open === r.id ? (
-                <form className="rec-fb" onSubmit={e => { e.preventDefault(); note(r.id); }}>
-                  <input aria-label="Tell us why (optional)" placeholder="Tell us why (optional)" value={draft} onChange={e => setDraft(e.target.value)} />
+                <form className="rec-fb" onSubmit={event => { event.preventDefault(); note(r.id); }}>
+                  <input aria-label="Tell us why (optional)" placeholder="Tell us why (optional)" value={draft} onChange={event => setDraft(event.target.value)} />
                   <button className="btn" type="submit">Send</button></form>
               ) : fb[r.id]?.note ? <p className="sub rec-fb-done">Feedback saved: {fb[r.id].note}</p> : null}
             </div>))}

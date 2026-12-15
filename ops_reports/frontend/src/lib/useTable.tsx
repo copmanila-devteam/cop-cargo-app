@@ -1,3 +1,4 @@
+import { Combobox } from '../components/Combobox';
 import { useState, type ReactNode } from 'react';
 import { useSort, type SortState } from './useSort';
 import { DebouncedInput } from '../components/DebouncedInput';
@@ -79,8 +80,8 @@ export function useTable<T>(rows: T[], options: Options<T>) {
       {choices.length > DROPDOWN_MAX_CHOICES
         ? <DebouncedInput type="text" aria-label={`Filter by ${filter.label.toLowerCase()}`} placeholder={`Any ${filter.label.toLowerCase()}`}
             suggestions={choices} value={filterValues[filter.key] ?? ''} onValue={typedText => setFilterValue(filter.key, typedText)} />
-        : <select aria-label={`Filter by ${filter.label.toLowerCase()}`} value={filterValues[filter.key] ?? ''} onChange={event => setFilterValue(filter.key, event.target.value)}>
-            <option value="">All</option>{choices.map(choice => <option key={choice} value={choice}>{choice}</option>)}</select>}
+        : <Combobox aria-label={`Filter by ${filter.label.toLowerCase()}`} value={filterValues[filter.key] ?? ''} onChange={event => setFilterValue(filter.key, event.target.value)}>
+            <option value="">All</option>{choices.map(choice => <option key={choice} value={choice}>{choice}</option>)}</Combobox>}
     </label>
   ));
   const search: ReactNode = filterControls.length ? <div className="tbl-filters">{searchBox}{filterControls}</div> : searchBox;
@@ -89,10 +90,10 @@ export function useTable<T>(rows: T[], options: Options<T>) {
   const pager: ReactNode = (
     <div className="pager">
       <span>
-        Rows per page <select className="pager-size" aria-label="Rows per page" value={pageSize}
+        Rows per page <Combobox className="pager-size" aria-label="Rows per page" value={pageSize}
           onChange={event => { setPageSize(Number(event.target.value)); setPageIndex(0); }}>
           {pageSizeChoices.map(choice => <option key={choice} value={choice}>{choice}</option>)}
-          <option value={ALL_ROWS}>All</option></select>
+          <option value={ALL_ROWS}>All</option></Combobox>
         {options.note ? options.note + ' · ' : ''}{sortedRows.length ? `Showing ${firstShown}–${lastShown} of ${sortedRows.length.toLocaleString('en-US')} entries` : anyFilterActive ? 'No matches' : 'No rows'}
       </span>
       <span>

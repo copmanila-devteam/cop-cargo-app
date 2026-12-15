@@ -16,8 +16,8 @@ export function ProofModal({ leader, subtitle, photos, passengers, onClose }: Pr
 
   useEffect(() => {
     // Capture phase, so Escape closes this window and not the record drawer behind it.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.stopPropagation(); onClose(); }
     };
     window.addEventListener('keydown', onKey, true);
     dialog.current?.focus();
@@ -27,7 +27,7 @@ export function ProofModal({ leader, subtitle, photos, passengers, onClose }: Pr
   const shown = photos[active];
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="proof-title" tabIndex={-1} ref={dialog} onClick={e => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="proof-title" tabIndex={-1} ref={dialog} onClick={event => event.stopPropagation()}>
         <header className="modal-head">
           <div>
             <h3 id="proof-title">Proof of attendance</h3>
@@ -44,8 +44,8 @@ export function ProofModal({ leader, subtitle, photos, passengers, onClose }: Pr
             </a>
             {photos.length > 1 ? (
               <div className="modal-thumbs">
-                {photos.map((src, i) => (
-                  <button type="button" key={src} className={i === active ? 'on' : ''} onClick={() => setActive(i)} aria-label={`Show photo ${i + 1}`} aria-pressed={i === active}>
+                {photos.map((src, index) => (
+                  <button type="button" key={src} className={index === active ? 'on' : ''} onClick={() => setActive(index)} aria-label={`Show photo ${index + 1}`} aria-pressed={index === active}>
                     <img src={src} alt="" loading="lazy" />
                   </button>
                 ))}
@@ -60,8 +60,8 @@ export function ProofModal({ leader, subtitle, photos, passengers, onClose }: Pr
           <h4>Passengers ({passengers.length})</h4>
           {passengers.length ? (
             <ol>
-              {passengers.map((p, i) => (
-                <li key={`${p.name}-${i}`}>
+              {passengers.map((p, index) => (
+                <li key={`${p.name}-${index}`}>
                   <span>{p.name || '(No name)'}</span>
                   {p.cop_id != null ? <span className="sub">COP ID {p.cop_id}</span> : null}
                 </li>

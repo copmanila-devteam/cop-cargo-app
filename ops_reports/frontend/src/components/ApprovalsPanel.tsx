@@ -10,27 +10,27 @@ export const APPROVAL_ROLES: RoleKey[] = ['pastor', 'admin', 'management'];
 
 /** Front-of-dashboard summary of bookings waiting for a decision. Details live on the Pending approvals page. */
 export function ApprovalsPanel() {
-  const { ds, ui, scope, go } = useReports();
+  const { dataset, ui, scope, go } = useReports();
   const role = roleFromViewer(VIEWER);
-  if (!APPROVAL_ROLES.includes(role) || !ds.approvals) return null;
-  const ac = approvalCounts(ds, ui.period, scope);
-  const pending = ds.approvals.filter(x => x.status === 'pending' && inPeriod(x, ui.period) && inScope(x, scope)).sort((x, y) => (x.date < y.date ? -1 : 1));
-  const today = ds.exported.slice(0, 10) || ds.dmax;
+  if (!APPROVAL_ROLES.includes(role) || !dataset.approvals) return null;
+  const approvalTotals = approvalCounts(dataset, ui.period, scope);
+  const pending = dataset.approvals.filter(booking => booking.status === 'pending' && inPeriod(booking, ui.period) && inScope(booking, scope)).sort((booking, y) => (booking.date < y.date ? 1 : -1));
+  const today = dataset.exported.slice(0, 10) || dataset.dmax;
   const age = (d: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 864e5));
   const by = new Map<string, number>();
-  for (const x of pending) by.set(x.campus, (by.get(x.campus) ?? 0) + 1);
-  const top = [...by.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3);
+  for (const booking of pending) by.set(booking.campus, (by.get(booking.campus) ?? 0) + 1);
+  const top = [...by.entries()].sort((first, second) => second[1] - first[1]).slice(0, 3);
   return (
-    <section className={`card approvals-panel${ac.pending ? ' has' : ''}`} aria-label="Pending approvals">
+    <section className={`card approvals-panel${approvalTotals.pending ? ' has' : ''}`} aria-label="Pending approvals">
       <div className="ap-l">
         <div><h2>Pending approvals</h2>
-          <p className="sub">{pending.length ? `Oldest has waited ${age(pending[0].date)} day${age(pending[0].date) === 1 ? '' : 's'} (${dateLabel(pending[0].date)})` : 'Nothing is waiting for a decision.'}</p></div>
-        {top.length ? <div className="ap-top">{top.map(([c, n]) => <button key={c} onClick={() => go('approvals')}><b>{n}</b> {c}</button>)}</div> : null}
+          <p className="sub">{pending.length ? `Oldest has waited ${age(pending[pending.length - 1].date)} day${age(pending[pending.length - 1].date) === 1 ? '' : 's'} (${dateLabel(pending[pending.length - 1].date)})` : 'Nothing is waiting for a decision.'}</p></div>
+        {top.length ? <div className="ap-top">{top.map(([c, n]) => <button key={c} onClick={() => go('approvals', { campus: c })}><b>{n}</b> {c}</button>)}</div> : null}
       </div>
       <div className="ap-r">
-        <div className="ap-n">{num(ac.pending)}</div>
+        <div className="ap-n">{num(approvalTotals.pending)}</div>
         <div className="ap-act">
-        <button className="btn" onClick={() => go('approvals')}>See all pending</button>
+        <button className="btn" onClick={() => go('approvals', {}, null, 'all')}>See all pending</button>
         </div>
       </div>
     </section>

@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);font-variant-numeric:tabular-nums}
-button,select,input{font:inherit;color:inherit}
+button,select,input,.combobox>input[role=combobox]{font:inherit;color:inherit}
 a{color:var(--accent);text-decoration:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .app{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100%}
@@ -38,7 +38,7 @@ h2{font-size:17px;margin:0;font-weight:600;text-wrap:balance}
 .btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 .filters{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
 .filters label{display:flex;flex-direction:column;gap:5px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
-select,input[type=search],input[type=url]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:170px;font-size:13px;text-transform:none;letter-spacing:0;font-weight:400}
+select,input[type=search],input[type=url],.combobox>input[role=combobox]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:170px;font-size:13px;text-transform:none;letter-spacing:0;font-weight:400}
 .vs{color:var(--muted);font-size:12px;padding-bottom:10px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;min-width:0}
 .card.flush{padding:0}
@@ -405,7 +405,7 @@ main{gap:20px}
 .nav .badge{margin-left:8px;min-width:18px;padding:0 6px;border-radius:99px;background:#c0392b;color:#fff;font-size:11px;line-height:18px;display:inline-block;text-align:center}
 .card.stat.on{border-color:var(--accent);background:var(--accent-soft)}
 .search{padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;max-width:360px}
-.filters{display:flex;gap:8px}.filters select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.filters{display:flex;gap:8px}.filters select,.filters .combobox>input[role=combobox]{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
 
 /* feedback inside the recommendation cards */
 .rec .skip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
@@ -475,7 +475,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
 .tbl-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .tbl-filters .search{margin:0;min-width:200px}
 .tf{display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.tf select,.tf input{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);max-width:200px;background:var(--surface)}
+.tf select,.tf input,.tf .combobox>input[role=combobox]{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);max-width:200px;background:var(--surface)}
 .filters .pill.cw{align-self:flex-end;margin-bottom:8px;padding:5px 11px;font-size:12px;white-space:nowrap}
 
 /* Where a recommendation's button leads. */
@@ -492,7 +492,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
   .fresh>span:not(.pill){flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .fresh .fresh-ok{flex:none;padding:4px 6px}
   .tbl-filters,.filters{gap:8px}
-  .tbl-filters .search,.tf select,.tf input{min-width:0;max-width:100%;width:100%}
+  .tbl-filters .search,.tf select,.tf input,.tf .combobox>input[role=combobox]{min-width:0;max-width:100%;width:100%}
   .tf{flex:1 1 140px}
   .pager{flex-wrap:wrap;gap:8px}
   .hd{flex-wrap:wrap;gap:8px}
@@ -522,7 +522,7 @@ td.l .acts{flex-wrap:wrap;align-items:flex-start;max-width:260px}
 /* Pastor Export: same Week choice and green outline Export button as the original Approval history page. */
 .export-form{display:flex;align-items:flex-end;gap:16px;padding:0 22px 16px}
 .export-form label{display:flex;flex-direction:column;gap:5px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.export-form select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;min-width:120px}
+.export-form select,.export-form .combobox>input[role=combobox]{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;min-width:120px}
 .export-form .btn-export{background:transparent;color:#198754;border:1px solid #198754;border-radius:8px;padding:7px 16px;font-weight:600;cursor:pointer}
 .export-form .btn-export:hover{background:#198754;color:#fff}
 .teams-panel{display:grid;gap:14px}
@@ -531,3 +531,106 @@ td.l .acts{flex-wrap:wrap;align-items:flex-start;max-width:260px}
 .teams-panel .actions{display:flex;gap:10px;flex-wrap:wrap}
 .teams-panel .sub{margin:0}
 .btn:disabled{opacity:.5;cursor:default}
+
+/* ---- Release 1.21: footer, toast, chips, permission matrix, manage data ---- */
+.app-footer{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:28px;padding:14px 0;border-top:1px solid var(--line,#e5e7eb);font-size:12px;color:var(--muted,#6b7280)}
+.app-footer a{color:var(--accent);text-decoration:none;font-weight:600}
+.app-footer a:hover{text-decoration:underline}
+.toast{position:fixed;right:20px;bottom:20px;z-index:60;display:flex;align-items:center;gap:8px;background:var(--ink,#111827);color:#fff;padding:10px 12px 10px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:13px}
+.toast .btn{padding:4px 10px;color:#fff;border-color:rgba(255,255,255,.4)}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.chip-row .chip::after{content:""}
+.chip-row .chip{background:var(--card,#fff);color:var(--ink,#111827);border:1px solid var(--line,#e5e7eb)}
+.chip-row .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip-row .chip-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6b7280)}
+.matrix td.c,.matrix th.c{text-align:center}
+.matrix select,.matrix .combobox>input[role=combobox]{font:inherit;padding:2px 4px}
+.matrix-group td{background:var(--accent-soft);font-weight:700;font-size:12px}
+.manage-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.manage-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+.manage-form label.check{flex-direction:row;align-items:center;gap:8px}
+.manage-form input,.manage-form select,.manage-form .combobox>input[role=combobox]{font:inherit;padding:6px 8px;border:1px solid var(--line,#ddd);border-radius:6px}
+.manage-form input[type=checkbox]{width:auto}
+
+/* ---------- Weekly report email page ---------- */
+.mail-page{display:grid;gap:14px}
+.mail-layout{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:16px;align-items:start}
+.mail-form{display:grid;gap:14px;position:sticky;top:16px}
+.mail-field{display:grid;gap:6px;margin:0}
+.mail-field>span{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mail-field input[type=text],.mail-field select,.mail-field textarea,.mail-field .combobox>input[role=combobox]{width:100%;box-sizing:border-box;padding:9px 11px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.mail-field textarea{resize:vertical;min-height:72px}
+.mail-field input:focus,.mail-field select:focus,.mail-field textarea:focus,.mail-field .combobox>input[role=combobox]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.mail-subject{margin:0;font-weight:600;line-height:1.4}
+.mail-checks{display:grid;gap:8px}
+.mail-checks label{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;cursor:pointer}
+.mail-decisions{margin:0 0 6px;padding-left:20px;display:grid;gap:6px;line-height:1.45}
+.mail-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+.mail-actions .btn{flex:1 1 auto;min-height:42px}
+.mail-status{min-height:1.4em;margin:0}
+.mail-preview{padding:14px}
+.mail-preview-label{margin:0 0 8px}
+.mail-paper{background:#fff;color:#000;border-radius:8px;padding:24px;overflow-x:auto;box-shadow:inset 0 0 0 1px #e5e7eb}
+.mail-paper img{max-width:100%;height:auto}
+@media (max-width:1100px){.mail-layout{grid-template-columns:minmax(0,1fr)}.mail-form{position:static}}
+@media (max-width:440px){.mail-paper{padding:14px}.mail-actions .btn{flex-basis:100%}}
+.mail-preview-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.mail-preview-bar .sub{margin:0}
+.mail-preview-tools{display:flex;gap:8px;flex-wrap:wrap}
+.mail-paper.editing{outline:2px dashed var(--accent);outline-offset:2px;cursor:text}
+
+/* ---------- Live board table ---------- */
+.live-table{width:100%;border-collapse:collapse}
+.live-table th,.live-table td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.live-table th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--bg)}
+.live-table .num{text-align:right}
+.live-table tr.clickable{cursor:pointer}
+.live-table tr.clickable:hover td{background:var(--accent-soft)}
+.live-table .linkish{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);text-align:left}
+.live-status{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+.live-status.late{background:var(--warn-soft);color:var(--warn)}
+
+/* ---------- Context card after a drill-down ---------- */
+.drill-context{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border-left:4px solid var(--accent);background:var(--accent-soft)}
+.drill-context-text{display:grid;gap:2px;min-width:0}
+.drill-context-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.drill-context-text b{font-size:15px;line-height:1.35}
+.drill-context-text .sub{margin:0}
+.drill-context-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:440px){.drill-context-actions{width:100%}.drill-context-actions .btn{flex:1;text-align:center}}
+
+/* ---------- In-place drill-down rows (Campus performance) ---------- */
+.drill-caret{display:inline-block;width:16px;color:var(--accent)}
+tr.drill-open>td{background:var(--accent-soft)}
+tr.drill-row td{font-size:13px;color:var(--ink)}
+tr.drill-row.depth-1 td:first-child{padding-left:30px}
+tr.drill-row.depth-2 td:first-child{padding-left:52px;color:var(--muted)}
+tr.drill-row.depth-2:hover td{background:var(--bg)}
+
+/* ---------- Combobox (replaces <select>) ---------- */
+.combobox{position:relative;display:inline-block;vertical-align:middle;max-width:100%}
+label>.combobox{display:block;margin-top:4px}
+.combobox>input[role=combobox]{padding-right:30px;cursor:pointer;text-overflow:ellipsis;box-sizing:border-box;width:100%}
+.combobox>input[role=combobox]:focus{cursor:text}
+.combobox.is-disabled>input{opacity:.6;cursor:not-allowed}
+.combobox-caret{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);font-size:11px}
+.combobox-list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;max-height:280px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(21,33,28,.14);min-width:max(100%,200px)}
+.combobox-option{padding:8px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.combobox-option.is-active{background:var(--accent-soft)}
+.combobox-option.is-selected{color:var(--accent);font-weight:600}
+.combobox-option.is-disabled{color:var(--muted);cursor:not-allowed}
+.combobox-group{padding:8px 10px 4px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.combobox-note{padding:8px 10px;color:var(--muted);font-size:12px}
+
+/* Search and filter row inside an edge-to-edge card (e.g. Manage data): line it up with the heading, not the card edge. */
+.card.flush>.search,.card.flush>.tbl-filters{margin:0 22px 14px;width:calc(100% - 44px);max-width:360px}
+.card.flush>.tbl-filters{max-width:none}
+@media (max-width:440px){.card.flush>.search{max-width:none}}
+/* Search beside the heading's action button: a search icon, the same height as the button. */
+.hd-act input.search{min-height:42px;padding-left:36px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2363716b' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center;border-radius:8px}
+.hd-act input.search:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+@media (max-width:640px){.hd-act{width:100%}.hd-act input.search{flex:1 1 auto;min-width:0;max-width:none}}
+/* Room for the arrow whatever padding the page gives its drop-downs, and options never inherit a label's small caps. */
+div.combobox>input[role=combobox]{padding-right:28px !important}
+.combobox-list{text-transform:none;letter-spacing:0;font-size:13px;font-weight:400;color:var(--ink)}
+.matrix .combobox-caret{right:4px}

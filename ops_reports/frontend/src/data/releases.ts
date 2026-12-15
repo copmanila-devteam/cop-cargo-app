@@ -18,6 +18,62 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.22.0', date: '2026-12-15', title: 'Weekly report email with the Ops Brief, sent with Brevo; Live board as a table',
+    changes: [
+      'The weekly report email shows a summary picture of the week in its body and attaches the full Ops Brief as a PNG.',
+      'The full Ops Brief covers the headline, weekly tiles, service days, the last 12 weeks against the usual week, money and late trips by campus, special events and the decisions.',
+      'Decisions are drawn from the data and the outlook models; they are no longer typed by hand.',
+      'Edit email lets you change the text before sending. Copy email and Open in mail app were removed: send with Brevo instead.',
+      'Emails show buttons instead of links, in CarGo green. Each button opens the sign-in page first, then the filtered page.',
+      'Send with Brevo is shown only to people with the "Send the weekly report email" permission.',
+      'The Live board lists vehicles in a table, newest first. Click a row to open that leader\'s records.',
+      'Report an issue now opens the IT request form, from the sidebar, the footer and the Issues page.',
+      'Every button in the weekly email opens the page already filtered: the week, unpaid trips, late check-ins, pending approvals, and the records behind each decision.',
+      'Classic Cashier, Accounting and Pastor pages show View reports, Release notes and Report an issue as buttons beside Refresh.',
+      'The Cashier desk tab shows the classic cashier page again instead of the reports.',
+      'Clicks drill down to what you clicked: Live board and roster rows open that leader on that day, arrival cards open the roster for that day and service, campus chips open pending approvals for that campus, Payment rate and Unreleased gap open the paid and unpaid records.',
+      'Alerts and cards open the same dates they count: pending approvals open every waiting booking (for that campus when the alert names one), arrivals and late arrivals open that day, weekly alerts open that week, and model findings open their date range.',
+      'Pages opened from a click show a Showing card at the top: what was clicked, how many records and how much was released, with Back and Clear filter. On Records, Pending approvals and the Service roster.',
+      'Campus performance drills down in place: click a campus to see its services, a service to see its leaders, and a leader to open their records.',
+      'Every drop-down is now a searchable box: click to see the options, or type to filter them (the list updates a second after you stop typing). Arrow keys, Enter and Escape work as before.',
+      'The reports open on the previous calendar week until the current week has a booking. The current week is always in the period list.',
+      'The sidebar title shows your role (for example Cashier Operations Intelligence); Management keeps Operations Intelligence.',
+      'The weekly email\'s week list shows only weeks with trips and opens on the current week, or the last week with trips.',
+    ],
+  },
+  {
+    version: '1.21.0', date: '2026-12-15', title: 'User permissions, Manage data, fine-grained alerts and hourly backups',
+    changes: [
+      'Everyone except Leaders now lands on the reports. Pastors and Cashiers keep a link to their classic page, and the classic pages link back to View reports.',
+      'Settings & permissions is now User permissions: a role matrix, with changes for single people, decides who approves bookings and accounts, verifies vouchers, edits fares, reads the audit log and manages backups.',
+      'New Manage data page replaces most of the Django admin site: accounts, fares (only for your own campus), campuses, cities, vehicles, services, events and subsidies. It asks for your password again, then stays open for 15 minutes.',
+      'Alerts can be filtered by type and campus. You can choose to get alerts by email, by type, campus and level. The Teams channel receives the same alerts.',
+      'The Live Board checks the portal every 30 seconds and shows a New badge and a message when a trip or a booking arrives.',
+      'Every list in Operations Intelligence shows the latest entry first.',
+      'The database is backed up automatically every hour (the last 72 hourly backups are kept).',
+      'Report an issue: anyone can send a report to the System Admin from the footer or the sidebar. Reports arrive on the Issues page.',
+      'The footer shows the version and links to Release notes on every page.',
+      'Run python manage.py migrate once for this release.',
+    ],
+  },
+  {
+    version: '1.20.0', date: '2026-12-13', title: 'Clearer password pages and a readable audit log',
+    changes: [
+      'The password reset pages use the standard Bootstrap form style and no longer load files from outside sites.',
+      'Reset emails are limited to 3 per address and 20 per network each hour.',
+      'The audit log shows names, trips and fares in words instead of ID numbers.',
+      'No database update is needed for this release.',
+    ],
+  },
+  {
+    version: '1.19.1', date: '2026-12-13', title: 'Reports open on the current calendar week',
+    changes: [
+      'Reports now open on the current calendar week (Monday to Sunday), even before it has approved records. The figures show zero until bookings are approved.',
+      'The current week is now listed in the period selectors. Earlier weeks can still be picked as before.',
+      'No database update is needed for this release.',
+    ],
+  },
+  {
     version: '1.19.0', date: '2026-12-07', title: 'No Portal menu for Accounting, and an All option for Rows per page',
     changes: [
       'The Accounting account no longer has a Portal group in the sidebar, no Approval Pages page and no Open the Accountant dashboard button. It works from the Workspace pages, Reconcile and Subsidy payouts.',

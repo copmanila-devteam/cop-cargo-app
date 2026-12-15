@@ -3,7 +3,7 @@ import type { Comparison } from '../lib/metrics';
 import { isWeekly } from '../lib/dataset';
 import { useReports } from '../state/ReportsContext';
 
-export interface DeltaOpts { bad?: boolean; pp?: boolean; abs?: (v: number) => string }
+export interface DeltaOpts { bad?: boolean; pp?: boolean; abs?: (value: number) => string }
 
 /** Change badge used under KPIs: "↑ 12.0% WoW". */
 export function Delta({ c, p, tag, o = {} }: { c: number; p: number | null; tag: string; o?: DeltaOpts }) {
@@ -20,7 +20,7 @@ export function Delta({ c, p, tag, o = {} }: { c: number; p: number | null; tag:
 
 /** WoW + MoM badges for one metric. */
 /** MoM is hidden when a single week is selected (weekly drill-down shows WoW only). */
-export function Both({ C, k, o }: { C: Comparison; k: keyof Agg | ((a: Agg) => number); o?: DeltaOpts }) {
+export function Both({ C, k, o }: { C: Comparison; k: keyof Agg | ((totals: Agg) => number); o?: DeltaOpts }) {
   const { ui } = useReports();
   const g = (x: Agg | null) => (x ? (typeof k === 'function' ? k(x) : x[k]) : null);
   return (

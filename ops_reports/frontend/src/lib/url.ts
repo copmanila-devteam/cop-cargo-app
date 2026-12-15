@@ -17,12 +17,12 @@ export function viewUrl(view: View, s: UrlState = {}): string {
   if (s.period && s.period !== defaultPeriod) q.set('period', s.period);
   if (s.campus && s.campus !== 'All') q.set('campus', s.campus);
   if (s.service && s.service !== 'All') q.set('service', s.service);
-  const f = s.f ?? {};
-  if (f.flag) q.set('flag', f.flag);
-  if (f.leader != null) q.set('leader', f.leader);
-  if (f.campus) q.set('fcampus', f.campus);
-  if (f.vehicle) q.set('vehicle', f.vehicle);
-  if (f.service) q.set('fservice', f.service);
+  const filter = s.f ?? {};
+  if (filter.flag) q.set('flag', filter.flag);
+  if (filter.leader != null) q.set('leader', filter.leader);
+  if (filter.campus) q.set('fcampus', filter.campus);
+  if (filter.vehicle) q.set('vehicle', filter.vehicle);
+  if (filter.service) q.set('fservice', filter.service);
   if (s.d0) q.set('d0', s.d0);
   if (s.d1) q.set('d1', s.d1);
   // Pastor and Cashier open on their records, so the overview needs a flag the server lets through
@@ -42,14 +42,17 @@ export function viewFromLocation(loc: Pick<Location, 'pathname' | 'hash'> = wind
 /** Filters and scope carried by the address. */
 export function stateFromLocation(loc: Pick<Location, 'search'> = window.location) {
   const q = new URLSearchParams(loc.search);
-  const f: RecordFilter = {};
-  const flag = q.get('flag'); if (flag) f.flag = flag as Flag;
-  const leader = q.get('leader'); if (leader !== null) f.leader = leader;
-  const fc = q.get('fcampus'); if (fc) f.campus = fc;
-  const vh = q.get('vehicle'); if (vh) f.vehicle = vh;
-  const fs = q.get('fservice'); if (fs) f.service = fs;
+  const filter: RecordFilter = {};
+  const flag = q.get('flag'); if (flag) filter.flag = flag as Flag;
+  const leader = q.get('leader'); if (leader !== null) filter.leader = leader;
+  const fc = q.get('fcampus'); if (fc) filter.campus = fc;
+  const vh = q.get('vehicle'); if (vh) filter.vehicle = vh;
+  const fs = q.get('fservice'); if (fs) filter.service = fs;
   return {
     period: q.get('period') || defaultPeriod, campus: q.get('campus') || 'All', service: q.get('service') || 'All',
-    f, d0: q.get('d0') || '', d1: q.get('d1') || '',
+    f: filter, d0: q.get('d0') || '', d1: q.get('d1') || '',
   };
 }
+
+/** 'Report an issue' opens the IT request form (also set as IT_REQUEST_FORM_URL in settings.py for the classic pages). */
+export const IT_REQUEST_FORM_URL = 'https://cop-shortly.replit.app/form-it-request';

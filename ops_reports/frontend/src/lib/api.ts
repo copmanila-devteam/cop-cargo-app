@@ -1,3 +1,4 @@
+import { requestPasswordConfirmation } from './reauth';
 import type { ApiResponse, InsightsResponse } from './types';
 
 /** Signed-in viewer from the last records response; null when data came from an upload. */
@@ -62,13 +63,20 @@ export interface IssueDetail { issue: IssueSummary; messages: IssueMessage[] }
 const ISSUES_URL = API_URL.replace(/records\/?$/, 'issues/');
 
 /** Sends JSON to a portal reports endpoint and returns the answer, or throws with the message the server gave. */
-async function sendPortalJson<T>(url: string, payload?: object): Promise<T> {
-  const response = await fetch(url, {
-    method: payload ? 'POST' : 'GET', credentials: 'same-origin',
-    headers: { Accept: 'application/json', ...(payload ? { 'Content-Type': 'application/json', 'X-CSRFToken': VIEWER?.csrf || '' } : {}) },
-    body: payload ? JSON.stringify(payload) : undefined,
-  });
-  const body = await response.json().catch(() => ({}));
+type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+
+async function sendPortalJson<T>(url: string, payload?: object, method?: HttpMethod): Promise<T> {
+  const verb: HttpMethod = method ?? (payload ? 'POST' : 'GET');
+  const sendOnce = async () => {
+    const response = await fetch(url, {
+      method: verb, credentials: 'same-origin',
+      headers: { Accept: 'application/json', ...(verb !== 'GET' ? { 'Content-Type': 'application/json', 'X-CSRFToken': VIEWER?.csrf || '' } : {}) },
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+    return { response, body: await response.json().catch(() => ({})) };
+  };
+  let { response, body } = await sendOnce();
+  if (response.status === 403 && body?.reauth_required && await requestPasswordConfirmation()) ({ response, body } = await sendOnce());
   if (!response.ok) throw new Error(body?.error || body?.message || `The portal returned ${response.status}.`);
   return body as T;
 }
@@ -179,3 +187,70 @@ export interface MaintenanceState {
 const MAINTENANCE_URL = API_URL.replace(/records\/?$/, 'maintenance/');
 export const fetchMaintenance = () => sendPortalJson<MaintenanceState | SetupNeeded>(MAINTENANCE_URL);
 export const saveMaintenance = (changes: { is_enabled: boolean; message: string; expected_back: string }) => sendPortalJson<MaintenanceState | SetupNeeded>(MAINTENANCE_URL, changes);
+
+/* ---------- User permissions matrix and Manage data (password re-confirmation applies) ---------- */
+
+const API_ROOT = API_URL.replace(/records\/?$/, '');
+
+export const confirmPassword = (password: string) => sendPortalJson<{ seconds_left: number }>(`${API_ROOT}reauth/`, { password });
+
+export interface PermissionDefinition { code: string; label: string; group: string; is_system: boolean }
+export interface MatrixCell { role: string; permission: string; allowed: boolean; default: boolean }
+export interface MatrixPerson {
+  id: number; name: string; email: string; role: string; campus: string;
+  /** permission code -> true/false for this person only; a missing code follows the role. */
+  changes: Record<string, boolean>;
+  effective: Record<string, boolean>;
+}
+export interface PermissionMatrix { roles: { code: string; name: string }[]; permissions: PermissionDefinition[]; cells: MatrixCell[]; people: MatrixPerson[] }
+export const fetchPermissionMatrix = () => sendPortalJson<PermissionMatrix>(`${API_ROOT}permissions/`);
+/** Give either `role` or `user_id`. `allowed: null` on a person removes the personal change so they follow their role again. */
+export const savePermission = (change: { role?: string; user_id?: number; permission: string; allowed: boolean | null }) =>
+  sendPortalJson<{ ok: boolean }>(`${API_ROOT}permissions/`, change);
+
+export interface ManageField { name: string; label: string; kind: string; required: boolean; choices: { value: string; label: string }[] }
+export interface ManageRow { id: number; values: Record<string, unknown>; text: Record<string, string> }
+export interface ManageTable { key: string; label: string; fields: ManageField[]; rows: ManageRow[]; can_delete: boolean }
+export const fetchManageTables = () => sendPortalJson<{ tables: { key: string; label: string }[] }>(`${API_ROOT}manage/`);
+export const fetchManageTable = (tableKey: string) => sendPortalJson<ManageTable>(`${API_ROOT}manage/${tableKey}/`);
+export const createManageRow = (tableKey: string, values: Record<string, unknown>) => sendPortalJson<{ row: ManageRow }>(`${API_ROOT}manage/${tableKey}/`, values);
+export const updateManageRow = (tableKey: string, rowId: number, values: Record<string, unknown>) =>
+  sendPortalJson<{ row: ManageRow }>(`${API_ROOT}manage/${tableKey}/${rowId}/`, values, 'PATCH');
+export const deleteManageRow = (tableKey: string, rowId: number) => sendPortalJson<{ ok: boolean }>(`${API_ROOT}manage/${tableKey}/${rowId}/`, undefined, 'DELETE');
+
+/* ---------- Notifications: alert feed, own email opt-in, live updates ---------- */
+
+export interface AlertCategory { code: string; label: string }
+export interface ServerAlert { id: string; category: string; campus: string; count: number; level: AlertLevel; title: string; detail: string; view: 'approvals' | 'issues' }
+export const fetchAlertFeed = () => sendPortalJson<{ alerts: ServerAlert[]; categories: AlertCategory[] }>(`${API_ROOT}alerts/feed/`);
+
+export interface NotificationPreferences {
+  email: string; email_enabled: boolean; categories: string[]; campuses: string[]; minimum_level: AlertLevel;
+  available_categories: AlertCategory[]; available_campuses: string[]; levels: { code: AlertLevel; label: string }[]; teams_channel_on: boolean;
+}
+export const fetchNotificationPreferences = () => sendPortalJson<NotificationPreferences>(`${API_ROOT}notifications/`);
+export const saveNotificationPreferences = (changes: Partial<Pick<NotificationPreferences, 'email_enabled' | 'categories' | 'campuses' | 'minimum_level'>>) =>
+  sendPortalJson<NotificationPreferences>(`${API_ROOT}notifications/`, changes);
+
+export interface LiveUpdates { latest_trip_id: number; latest_trip_at: string; trips_today: number; pending_trips: number }
+export const fetchLiveUpdates = () => sendPortalJson<LiveUpdates>(`${API_ROOT}updates/`);
+
+/* ---------- Report an issue (any signed-in person) ---------- */
+
+export interface ReportedIssue { id: number; subject: string; status: string; created_at: string; resolved_at: string }
+export interface ReportedIssueList { issues: ReportedIssue[]; categories: string[] }
+const REPORT_ISSUE_URL = `${API_ROOT}issues/report/`;
+export const fetchReportedIssues = () => sendPortalJson<ReportedIssueList>(REPORT_ISSUE_URL);
+export const reportIssue = (report: { category: string; subject: string; message: string; page: string }) => sendPortalJson<{ issue: ReportedIssue }>(REPORT_ISSUE_URL, report);
+
+/** Weekly report email, sent through Brevo by the server (see ops_reports/report_email_views.py). */
+export interface ReportEmailPayload {
+  subject: string; html_body: string; text_body: string;
+  to: string[]; cc: string[];
+  /** The Ops Brief picture as base64 PNG, attached to the email. */
+  ops_brief_png?: string; ops_brief_name?: string;
+  /** The short summary picture shown inside the email body (the server hosts it, since Brevo cannot embed pictures). */
+  summary_png?: string;
+}
+const REPORT_EMAIL_URL = API_URL.replace(/records\/?$/, 'report-email/send/');
+export const sendReportEmail = (payload: ReportEmailPayload) => sendPortalJson<{ ok: boolean; message: string }>(REPORT_EMAIL_URL, payload);

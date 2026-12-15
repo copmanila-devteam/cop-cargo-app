@@ -31,9 +31,8 @@ export const assignedCampusOf = (viewer: ApiResponse['viewer'] | null | undefine
   return (role === 'pastor' || role === 'cashier') && viewer?.campus ? viewer.campus : '';
 };
 
-/** Sidebar and page title: "Campus Main Operations Intelligence" for Pastor and Cashier, "<Role> Operations Intelligence" for the rest. */
-export const productNameFor = (viewer: ApiResponse['viewer'] | null | undefined) =>
-  assignedCampusOf(viewer) ? `${assignedCampusOf(viewer)} Operations Intelligence` : productName(roleFromViewer(viewer));
+/** Sidebar and page title: "<Role> Operations Intelligence" (e.g. Cashier), plain "Operations Intelligence" for Management. The campus shows under the signed-in name. */
+export const productNameFor = (viewer: ApiResponse['viewer'] | null | undefined) => productName(roleFromViewer(viewer));
 
 /** The line under the signed-in name: the campus for Pastor and Cashier, the role for everyone else. */
 export const accountSubtitleFor = (viewer: ApiResponse['viewer'] | null | undefined) =>
@@ -62,6 +61,6 @@ export const canFilterByCampus = (viewer: ApiResponse['viewer'] | null | undefin
 /** The portal page where each role acts on what the dashboards show. Roles without portal access have no entry, so no button is shown to them. */
 const PORTAL_LINK: Partial<Record<RoleKey, { label: string; url: string }>> = {
   pastor: { label: 'Open the old view', url: '/approvals_list/' },
-  cashier: { label: 'Open the old view', url: '/' },
+  cashier: { label: 'Open the old view', url: '/?classic=1' },
 };
 export const portalLinkFor = (viewer: ApiResponse['viewer'] | null | undefined) => PORTAL_LINK[roleFromViewer(viewer)] ?? null;

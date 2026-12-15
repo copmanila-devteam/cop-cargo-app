@@ -43,11 +43,11 @@ function median(values: number[]): number {
 }
 
 /** Amount released in each of the last regular weeks that had trips, oldest first, ending at `monday`. */
-function recentWeeklyReleases(ds: Dataset, monday: string, rule: UnpaidRule): number[] {
+function recentWeeklyReleases(dataset: Dataset, monday: string, rule: UnpaidRule): number[] {
   const releases: number[] = [];
   for (let index = RECENT_WEEKS - 1; index >= 0; index--) {
     const weekStart = addDays(monday, -7 * index);
-    const regularTrips = ds.rows.filter((trip: Trip) => trip.weekStart === weekStart && !trip.isSpecialEvent);
+    const regularTrips = dataset.rows.filter((trip: Trip) => trip.weekStart === weekStart && !trip.isSpecialEvent);
     if (regularTrips.length) releases.push(agg(regularTrips, rule).released);
   }
   return releases;

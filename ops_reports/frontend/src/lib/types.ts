@@ -43,7 +43,7 @@ export interface ApiResponse {
   /** Pending and rejected bookings in the same range (approved ones are in `records`). */
   approvals?: ApprovalItem[];
   /** Who is signed in (sent by the portal API). can_settings = may open Settings & permissions (Admin only). */
-  viewer?: { email: string; name?: string; type: string; role: string; can_settings: boolean; campus?: string; csrf?: string; logout_url?: string };
+  viewer?: { email: string; name?: string; type: string; role: string; can_settings: boolean; permissions?: string[]; campus?: string; csrf?: string; logout_url?: string };
 }
 
 /** A remark left on a record in the portal. */
@@ -113,10 +113,10 @@ export type UnpaidRule = 'short' | 'zero';
 export type View =
   | 'overview' | 'approvals' | 'campuses' | 'payouts' | 'leaders' | 'vehicles'
   | 'records' | 'settings' | 'definitions' | 'releases' | 'email'
-  | 'alerts' | 'reconcile' | 'roster' | 'liveboard' | 'issues' | 'fares' | 'audit' | 'health' | 'backups';
+  | 'alerts' | 'reconcile' | 'roster' | 'liveboard' | 'issues' | 'fares' | 'audit' | 'health' | 'backups' | 'manage' | 'reportissue';
 
 export const VIEWS: View[] = ['overview', 'approvals', 'campuses', 'payouts', 'leaders', 'vehicles', 'records', 'settings', 'definitions', 'releases', 'email',
-  'alerts', 'reconcile', 'roster', 'liveboard', 'issues', 'fares', 'audit', 'health', 'backups'];
+  'alerts', 'reconcile', 'roster', 'liveboard', 'issues', 'fares', 'audit', 'health', 'backups', 'manage', 'reportissue'];
 
 export interface Agg {
   trips: number; att: number; requested: number; released: number;

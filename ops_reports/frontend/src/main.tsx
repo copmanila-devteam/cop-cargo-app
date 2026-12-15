@@ -36,14 +36,30 @@ function Root() {
       if (!r.records.length) throw new Error('The CarGo API returned no records.');
       saveCachedRecords(range.start, range.end, r);
       setLoad({ s: 'ready', ds: buildDataset(r.records, r.exported_at || today(), r.approvals), source: 'api' });
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return;
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') return;
       if (rememberedResponse) return; // keep showing what is on screen when only the refresh failed
-      setLoad({ s: 'need-upload', reason: (e as Error).message });
+      setLoad({ s: 'need-upload', reason: (error as Error).message });
     }
   }, []);
 
   useEffect(() => { const c = new AbortController(); fromApi(c.signal); return () => c.abort(); }, [fromApi]);
+
+  // Real time: re-download today's records every minute. Shows the new data only when it arrives; a failed refresh keeps the screen as it is.
+  useEffect(() => {
+    if (load.s !== 'ready' || load.source !== 'api') return;
+    const refreshEveryMs = 60_000;
+    const timer = window.setInterval(async () => {
+      try {
+        const range = { start: `${today().slice(0, 4)}-01-01`, end: today() };
+        const fresh = await fetchRecords(range);
+        if (!fresh.records.length) return;
+        saveCachedRecords(range.start, range.end, fresh);
+        setLoad({ s: 'ready', ds: buildDataset(fresh.records, fresh.exported_at || today(), fresh.approvals), source: 'api' });
+      } catch { /* keep the data on screen; the next tick retries */ }
+    }, refreshEveryMs);
+    return () => window.clearInterval(timer);
+  }, [load.s, load.s === 'ready' ? load.source : '']);
 
   const onFile = async (file?: File) => {
     if (!file) return;
@@ -52,7 +68,7 @@ function Root() {
       const recs = await parseCashierExport(file);
       if (!recs.length) throw new Error('That file has no records.');
       setLoad({ s: 'ready', ds: buildDataset(recs, today()), source: 'upload' });
-    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    } catch (error) { setErr((error as Error).message); } finally { setBusy(false); }
   };
 
   if (load.s === 'loading') return <AppSkeleton />;
@@ -65,7 +81,7 @@ function Root() {
           <p>Upload a cashier export instead (CarGo portal → Cashier dashboard → Export, saved as “Cashier Report … .xlsx”).</p>
           <label className="btn" style={{ alignSelf: 'flex-start' }}>
             {busy ? 'Reading…' : 'Choose .xlsx file'}
-            <input type="file" accept=".xlsx" hidden onChange={e => onFile(e.target.files?.[0])} />
+            <input type="file" accept=".xlsx" hidden onChange={event => onFile(event.target.files?.[0])} />
           </label>
           {err ? <p className="w">{err}</p> : null}
           <button className="go plain" style={{ alignSelf: 'flex-start' }} onClick={() => fromApi()}>Try the API again</button>
@@ -74,7 +90,7 @@ function Root() {
     );
   }
   return (
-    <ReportsProvider key={load.ds.exported + load.ds.rows.length + load.source} ds={load.ds} source={load.source}
+    <ReportsProvider key={load.ds.exported + load.ds.rows.length + load.source} dataset={load.ds} source={load.source}
       reload={() => fromApi()} replaceData={() => setLoad({ s: 'need-upload', reason: 'you chose to upload an export.' })}>
       <App />
     </ReportsProvider>

@@ -15,9 +15,9 @@ const SLICE_OPACITY = [1, 0.62, 0.4, 0.25];
  * (lib/email.ts), so the dashboard and the email always agree.
  */
 export function WeeklyReportPanel() {
-  const { ds, ui, scope, go } = useReports();
-  const scopedTrips = ds.rows.filter(trip => inScope(trip, scope));
-  const mondays = weeklyWindow(ds, ui.period, scope, WEEKLY_REPORT_UNPAID_RULE).map(week => week.weekStart);
+  const { dataset, ui, scope, go } = useReports();
+  const scopedTrips = dataset.rows.filter(trip => inScope(trip, scope));
+  const mondays = weeklyWindow(dataset, ui.period, scope, WEEKLY_REPORT_UNPAID_RULE).map(week => week.weekStart);
   const latestMonday = mondays[mondays.length - 1];
   if (!latestMonday) return null;
   const weekTotals: Agg[] = mondays.map(monday => agg(regularTripsOf(scopedTrips.filter(trip => trip.weekStart === monday)), WEEKLY_REPORT_UNPAID_RULE));

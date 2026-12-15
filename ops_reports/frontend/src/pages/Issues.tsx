@@ -1,6 +1,8 @@
+import { Combobox } from '../components/Combobox';
 import { useCallback, useEffect, useState } from 'react';
 import { createIssue, fetchIssue, fetchIssues, updateIssue, type IssueDetail, type IssueList, type IssueStatus, type IssueSummary } from '../lib/api';
 import { useTable } from '../lib/useTable';
+import { IT_REQUEST_FORM_URL } from '../lib/url';
 
 const inputStyle = { width: '100%', padding: '6px 8px', font: 'inherit', border: '1px solid var(--line,#ddd)', borderRadius: 6 } as const;
 
@@ -23,8 +25,8 @@ function NewIssueForm({ campuses, onCreated, onCancel }: { campuses: string[]; o
         <header className="modal-head"><h3>Log an issue</h3></header>
         <div className="modal-body">
           <label>Subject<input style={inputStyle} value={subject} maxLength={200} onChange={event => setSubject(event.target.value)} /></label>
-          <label>Campus<select style={inputStyle} value={campus} onChange={event => setCampus(event.target.value)}>
-            <option value="">No campus</option>{campuses.map(campusName => <option key={campusName} value={campusName}>{campusName}</option>)}</select></label>
+          <label>Campus<Combobox style={inputStyle} value={campus} onChange={event => setCampus(event.target.value)}>
+            <option value="">No campus</option>{campuses.map(campusName => <option key={campusName} value={campusName}>{campusName}</option>)}</Combobox></label>
           <label>Details<textarea style={{ ...inputStyle, minHeight: 80 }} value={message} onChange={event => setMessage(event.target.value)} /></label>
           {errorText ? <p className="w" style={{ margin: 0 }}>{errorText}</p> : null}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
@@ -58,10 +60,10 @@ function IssueDialog({ issueId, list, onClose, onChanged }: { issueId: number; l
         </header>
         <div className="modal-body">
           {issue ? <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <label style={{ flex: '1 1 180px' }}>Status<select style={inputStyle} value={issue.status} disabled={isSaving} onChange={event => save({ status: event.target.value as IssueStatus })}>
-              {list.statuses.map(choice => <option key={choice.code} value={choice.code}>{choice.label}</option>)}</select></label>
-            <label style={{ flex: '1 1 180px' }}>Assigned to<select style={inputStyle} value={issue.assigned_to ?? ''} disabled={isSaving} onChange={event => save({ assigned_to: event.target.value ? Number(event.target.value) : null })}>
-              <option value="">Nobody</option>{list.assignees.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+            <label style={{ flex: '1 1 180px' }}>Status<Combobox style={inputStyle} value={issue.status} disabled={isSaving} onChange={event => save({ status: event.target.value as IssueStatus })}>
+              {list.statuses.map(choice => <option key={choice.code} value={choice.code}>{choice.label}</option>)}</Combobox></label>
+            <label style={{ flex: '1 1 180px' }}>Assigned to<Combobox style={inputStyle} value={issue.assigned_to ?? ''} disabled={isSaving} onChange={event => save({ assigned_to: event.target.value ? Number(event.target.value) : null })}>
+              <option value="">Nobody</option>{list.assignees.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</Combobox></label>
           </div> : null}
           {detail ? (detail.messages.length
             ? <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>{detail.messages.map(message => <li key={message.id}><b>{message.author}</b> <span className="sub">{message.created_at}</span><br />{message.body}</li>)}</ol>
@@ -78,7 +80,24 @@ function IssueDialog({ issueId, list, onClose, onChanged }: { issueId: number; l
 }
 
 /** Leader issues and escalations: logged, assigned and resolved here by Operations Admin and System Admin. */
+/** Issues inbox for people who resolve issues. New problems are reported through the IT request form. */
 export function Issues() {
+  return (
+    <section className="sec">
+      <div className="hd"><div><h2>Issues</h2><p className="sub">Resolve reported problems. To report a new one, use the IT request form.</p></div>
+        <a className="btn ghost" href={IT_REQUEST_FORM_URL} target="_blank" rel="noopener noreferrer">Report an issue</a></div>
+      <IssuesInbox />
+    </section>
+  );
+}
+
+/** Old /reports/reportissue/ links: forward to the IT request form. */
+export function ReportIssuePage() {
+  window.location.replace(IT_REQUEST_FORM_URL);
+  return <div className="card empty">Opening the IT request form…</div>;
+}
+
+function IssuesInbox() {
   const [list, setList] = useState<IssueList | null>(null);
   const [errorText, setErrorText] = useState('');
   const [openIssueId, setOpenIssueId] = useState<number | null>(null);
@@ -97,8 +116,8 @@ export function Issues() {
   });
   const unresolvedCount = (list?.issues ?? []).filter(issue => issue.status !== 'resolved').length;
   return (
-    <section className="sec">
-      <div className="hd"><div><h2>Issues</h2><p className="sub">Leader issues and escalations to resolve.{list ? ` ${unresolvedCount} not resolved yet.` : ''}</p></div>
+    <div className="sec">
+      <div className="hd"><p className="sub">Leader issues and escalations to resolve.{list ? ` ${unresolvedCount} not resolved yet.` : ''}</p>
         <button className="btn" onClick={() => setIsLogging(true)} disabled={!list}>Log an issue</button></div>
       {errorText ? <div className="note"><span>Could not load issues: {errorText}</span></div> : null}
       {table.search}
@@ -121,6 +140,6 @@ export function Issues() {
       </div>
       {isLogging && list ? <NewIssueForm campuses={list.campuses} onCancel={() => setIsLogging(false)} onCreated={() => { setIsLogging(false); load(); }} /> : null}
       {openIssueId !== null && list ? <IssueDialog issueId={openIssueId} list={list} onClose={() => setOpenIssueId(null)} onChanged={load} /> : null}
-    </section>
+    </div>
   );
 }

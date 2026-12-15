@@ -7,7 +7,7 @@ import { Children, useRef, type ReactNode } from 'react';
 export function Carousel({ children, label }: { children: ReactNode; label: string }) {
   const n = Children.toArray(children).length;
   const ref = useRef<HTMLDivElement>(null);
-  const move = (dir: 1 | -1) => { const el = ref.current; if (el) el.scrollBy({ left: dir * el.clientWidth, behavior: 'smooth' }); };
+  const move = (dir: 1 | -1) => { const element = ref.current; if (element) element.scrollBy({ left: dir * element.clientWidth, behavior: 'smooth' }); };
   return (
     <div className="carousel-wrap">
       <div ref={ref} className="carousel" role="region" aria-label={label} tabIndex={n > 3 ? 0 : undefined}>{children}</div>

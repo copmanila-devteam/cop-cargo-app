@@ -1,3 +1,4 @@
+import { Combobox } from './Combobox';
 import { useEffect, useState } from 'react';
 import { fetchMaintenance, needsSetup, saveMaintenance, type MaintenanceState } from '../lib/api';
 
@@ -39,7 +40,7 @@ export function MaintenancePanel() {
         <span className={'pill' + (saved.is_enabled ? ' w' : '')}>{saved.is_enabled ? 'On' : 'Off'}</span></div>
       <div className="filters">
         <label>Maintenance mode
-          <select value={isTurnedOn ? 'on' : 'off'} disabled={!saved.can_change} onChange={event => setIsTurnedOn(event.target.value === 'on')}><option value="off">Off</option><option value="on">On</option></select></label>
+          <Combobox value={isTurnedOn ? 'on' : 'off'} disabled={!saved.can_change} onChange={event => setIsTurnedOn(event.target.value === 'on')}><option value="off">Off</option><option value="on">On</option></Combobox></label>
         <label>Expected back (optional)
           <input type="text" maxLength={100} disabled={!saved.can_change} value={expectedBack} onChange={event => setExpectedBack(event.target.value)} placeholder="around 4:30 PM" /></label>
         <label className="wide">Message (optional)

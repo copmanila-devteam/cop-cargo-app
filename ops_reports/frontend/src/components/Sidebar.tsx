@@ -3,7 +3,7 @@ import { VIEWER } from '../lib/api';
 import type { View } from '../lib/types';
 import { ROUTES, navItems } from '../routes';
 import { accountSubtitleFor, portalLinkFor, productNameFor, roleFromViewer } from '../lib/roles';
-import { viewUrl } from '../lib/url';
+import { viewUrl, IT_REQUEST_FORM_URL } from '../lib/url';
 import { buildAlerts } from '../lib/alerts';
 import { clearCachedRecords } from '../lib/recordsCache';
 import { useReports } from '../state/ReportsContext';
@@ -30,13 +30,15 @@ const NAV_ICON_PATHS: Record<View, string> = {
   email: 'M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1zM22 6l-10 7L2 6',
   definitions: 'M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5zM4 19.5V21h16',
   releases: 'M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.8 5.5 21l2-7.5L2 9h7z',
+  manage: 'M4 6h16M4 12h16M4 18h10M18 16v4M16 18h4',
+  reportissue: 'M4 21V4M4 4h13l-2 4 2 4H4',
 };
 
 /** Initials for the avatar: the first letters of the first two words of the name. */
 const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join('');
 
-export function Sidebar({ active, isAdmin }: { active: View; isAdmin: boolean }) {
-  const { source, ds, ui } = useReports();
+export function Sidebar({ active, isAdmin, newTripCount = 0 }: { active: View; isAdmin: boolean; newTripCount?: number }) {
+  const { source, dataset, ui } = useReports();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   /** Escape closes the phone menu, as people expect from a drawer. */
   useEffect(() => {
@@ -45,11 +47,11 @@ export function Sidebar({ active, isAdmin }: { active: View; isAdmin: boolean })
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [isMenuOpen]);
-  const alertCount = buildAlerts(ds, roleFromViewer(VIEWER)).length;
+  const alertCount = buildAlerts(dataset, roleFromViewer(VIEWER)).length;
   const portalPages = navItems('portal', isAdmin);
   const classicView = portalPages.length ? portalLinkFor(VIEWER) : null;
-  const link = (v: View) => (
-    <a key={v} href={viewUrl(v, { period: ui.period, campus: ui.campus, service: ui.service })} className={active === v ? 'on' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[v]} /></svg>{v === 'records' && portalPages.includes(v) ? `${roleFromViewer(VIEWER) === 'pastor' ? 'Pastor' : 'Cashier'} view` : ROUTES[v].label}{v === 'alerts' && alertCount ? <span className="badge" aria-label={`${alertCount} alerts`}>{alertCount}</span> : null}</a>
+  const link = (value: View) => (
+    <a key={value} href={value === 'reportissue' ? IT_REQUEST_FORM_URL : viewUrl(value, { period: ui.period, campus: ui.campus, service: ui.service })} {...(value === 'reportissue' ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={active === value ? 'on' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[value]} /></svg>{value === 'records' && portalPages.includes(value) ? `${roleFromViewer(VIEWER) === 'pastor' ? 'Pastor' : 'Cashier'} view` : ROUTES[value].label}{value === 'alerts' && alertCount ? <span className="badge" aria-label={`${alertCount} alerts`}>{alertCount}</span> : null}{value === 'liveboard' && newTripCount ? <span className="badge" aria-label="New updates on the live board">New</span> : null}</a>
   );
   return (
     <nav className={`side${isMenuOpen ? ' menu-open' : ''}`} aria-label="Workspace">

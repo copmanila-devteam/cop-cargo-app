@@ -16,17 +16,17 @@ import { WeeklyReportPanel } from '../components/WeeklyReportPanel';
 import { Recommendations } from '../components/Recommendations';
 
 export function Overview() {
-  const { ds, ui, cur, prev, a, p, settings, go } = useReports();
+  const { dataset, ui, currentTrips: cur, previousTrips: prev, currentTotals: totals, previousTotals: p, settings, go } = useReports();
   const rule = settings.unpaid;
   const money = canSeeAmounts(VIEWER);
   const role = roleFromViewer(VIEWER);
-  const camps = ds.campuses.map(c => [c, agg(cur.filter(t => t.campus === c), rule)] as const).filter(x => x[1].trips);
-  const topA = [...camps].sort((x, y) => y[1].att - x[1].att)[0];
-  const topP = [...camps].sort((x, y) => y[1].released - x[1].released)[0];
-  const topAPrev = topA && prev ? agg(prev.filter(t => t.campus === topA[0]), rule) : null;
-  const up = p && a.att > p.att;
+  const camps = dataset.campuses.map(c => [c, agg(cur.filter(trip => trip.campus === c), rule)] as const).filter(x => x[1].trips);
+  const topA = [...camps].sort((first, second) => second[1].att - first[1].att)[0];
+  const topP = [...camps].sort((first, second) => second[1].released - first[1].released)[0];
+  const topAPrev = topA && prev ? agg(prev.filter(trip => trip.campus === topA[0]), rule) : null;
+  const up = p && totals.att > p.att;
   const tag = ui.period[0] === 'w' ? 'WoW' : 'MoM';
-  const pp = prevPeriod(ds, ui.period);
+  const pp = prevPeriod(dataset, ui.period);
 
   const attendance = (
     <>
@@ -35,15 +35,15 @@ export function Overview() {
             <div className="hd"><div><h2>{up ? 'Attendance is building momentum' : 'Attendance over the period'}</h2>
               <p className="sub">{ui.period === 'all' ? 'Monthly' : ui.period[0] === 'm' ? 'Weekly' : 'Daily'} attendees · {ui.campus === 'All' ? 'all campuses' : ui.campus} and {ui.service === 'All' ? 'all services' : ui.service}</p></div>
               <button className="go up" onClick={() => go('campuses')}>View report</button></div>
-            <div className="lg"><span><i className="dot" />{pLabel(ds, ui.period)} · {num(a.att)}</span>
-              {p && pp ? <><span><i className="p" />{pLabel(ds, pp)} · {num(p.att)}</span><span><PeriodDelta c={a.att} p={p.att} tag={tag} /></span></> : null}</div>
+            <div className="lg"><span><i className="dot" />{pLabel(dataset, ui.period)} · {num(totals.att)}</span>
+              {p && pp ? <><span><i className="p" />{pLabel(dataset, pp)} · {num(p.att)}</span><span><PeriodDelta c={totals.att} p={p.att} tag={tag} /></span></> : null}</div>
             <AttendanceChart />
           </div>
           <div className="card lead"><div className="hd"><h2>Leading the way</h2></div>
             {topA ? <>
               <h6>🏆 Most campus attendees</h6>
               <div className="big"><span>{topA[0]} campus</span><b>{num(topA[1].att)}</b></div>
-              <p className="sub">{pct(topA[1].att, a.att)} of all attendees
+              <p className="sub">{pct(topA[1].att, totals.att)} of all attendees
                 {topAPrev && topAPrev.att ? ` · ${topA[1].att >= topAPrev.att ? '+' : ''}${(((topA[1].att - topAPrev.att) / topAPrev.att) * 100).toFixed(1)}% ${tag}` : ''}</p>
               {money ? <>
                 <hr />
@@ -69,7 +69,7 @@ export function Overview() {
           <div className="grid g3 how">
             <div><b>Groups, people and bookings</b><p>CarGo = a campus transport group / trip, not freight. One cashier record is one trip with one vehicle booking. Attendees are the Number of Members on the record. Leaders are counted once per period.</p></div>
             <div><b>Requested ≠ released</b><p>Requested is the Subsidy Amount column and paid is the Amount Released column; they are recorded independently. Unpaid is the part of a Subsidy Amount not covered by the Amount Released on the same record. Payment rate is records with any release over all records.</p></div>
-            <div><b>Scope and comparisons</b><p>Figures cover {num(ds.rows.length)} cashier entries from {dateLabel(ds.dmin)} to {dateLabel(ds.dmax)}. WoW and MoM compare the chosen week or month with the one before; pp means percentage points. Seat utilization counts attendees up to each vehicle's offered seats; voucher gaps are released payouts with no voucher code saved.</p></div>
+            <div><b>Scope and comparisons</b><p>Figures cover {num(dataset.rows.length)} cashier entries from {dateLabel(dataset.dmin)} to {dateLabel(dataset.dmax)}. WoW and MoM compare the chosen week or month with the one before; pp means percentage points. Seat utilization counts attendees up to each vehicle's offered seats; voucher gaps are released payouts with no voucher code saved.</p></div>
           </div>
         </div>
     </>

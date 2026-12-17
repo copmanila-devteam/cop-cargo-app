@@ -20,6 +20,9 @@ export const RELEASES: Release[] = [
   {
     version: '1.23.1', date: '2026-12-17', title: 'Automated checks before each update',
     changes: [
+      'Buttons, fonts and colours now look the same on every page, including the maintenance page.',
+      'The CarGO logo now shows as the icon on the browser tab.',
+      'User permissions now shows a loading spinner until the page is ready, instead of other content.',
       'Each role\'s pages can now be opened and checked automatically before an update goes live. Nothing changes in how the portal works.',
     ],
   },

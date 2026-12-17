@@ -1,0 +1,113 @@
+"""Run every automated test with one command and write a log and a report.
+
+    python run_all_tests.py
+
+Output goes to test-reports/<date-time>/: report.md (PASS/FAIL summary) and one log per step.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+PROJECT_FOLDER = Path(__file__).resolve().parent
+FRONTEND_FOLDER = PROJECT_FOLDER / "ops_reports" / "frontend"
+# cashier/test.py is left out: it needs cargo_list.xlsx, which is not in the repository
+DJANGO_TEST_LABELS = ["Account", "ops_reports", "cashier.tests_release_1_23", "e2e"]
+
+
+def test_environment():
+    """Environment for the test processes. Real environment variables win over .env."""
+    environment = dict(os.environ, DJANGO_DEBUG="True", DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1,testserver",
+                       PYTHONUTF8="1", NO_COLOR="1")
+    if not (PROJECT_FOLDER / ".env").exists():
+        environment.setdefault("DJANGO_SECRET_KEY", "test-only-not-a-real-secret")
+    return environment
+
+
+def copy_built_reports_app(log_file):
+    """Put the built React app where Django serves it."""
+    built_folder = FRONTEND_FOLDER / "dist"
+    template_folder = PROJECT_FOLDER / "templates" / "ops_reports"
+    asset_folder = PROJECT_FOLDER / "static" / "ops_reports" / "assets"
+    template_folder.mkdir(parents=True, exist_ok=True)
+    asset_folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(built_folder / "index.html", template_folder / "index.html")
+    for asset in (built_folder / "assets").iterdir():
+        shutil.copy2(asset, asset_folder / asset.name)
+    log_file.write("Built reports app copied to templates/ and static/.\n")
+
+
+def run_command(command, folder, log_file):
+    subprocess.run(command, cwd=folder, env=test_environment(), stdout=log_file, stderr=subprocess.STDOUT, check=True)
+
+
+def build_steps():
+    """(name, action) pairs in the order they run. An action raises when its step fails."""
+    npm = shutil.which("npm")
+    if npm is None:
+        raise SystemExit("npm was not found. Install Node.js 22 or newer, then run this again.")
+    steps = []
+    if not (FRONTEND_FOLDER / "node_modules" / "vitest").exists():
+        steps.append(("Install frontend packages", lambda log: run_command([npm, "ci"], FRONTEND_FOLDER, log)))
+    steps += [
+        ("React tests", lambda log: run_command([npm, "test"], FRONTEND_FOLDER, log)),
+        ("Build reports app", lambda log: run_command([npm, "run", "build"], FRONTEND_FOLDER, log)),
+        ("Copy built app", copy_built_reports_app),
+        ("Django and browser tests",
+         lambda log: run_command([sys.executable, "manage.py", "test", *DJANGO_TEST_LABELS, "--verbosity", "2", "--noinput"], PROJECT_FOLDER, log)),
+    ]
+    return steps
+
+
+def test_count_in(log_text):
+    """'12 tests' from a Vitest or Django log, or an empty string."""
+    found = re.search(r"Ran (\d+) tests?", log_text) or re.search(r"Tests\s+.*?\((\d+)\)", log_text)
+    return f"{found.group(1)} tests" if found else ""
+
+
+def main():
+    report_folder = PROJECT_FOLDER / "test-reports" / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    report_folder.mkdir(parents=True)
+    result_rows = []
+    build_failed = False
+    for number, (name, action) in enumerate(build_steps(), start=1):
+        log_path = report_folder / f"{number}-{name.lower().replace(' ', '-')}.log"
+        # Django tests still run after a React failure, but not against a missing or stale build
+        if build_failed and name in ("Copy built app", "Django and browser tests"):
+            result_rows.append((name, "SKIPPED", "", 0, ""))
+            continue
+        print(f"Running: {name} ...", flush=True)
+        started = time.monotonic()
+        status = "PASS"
+        with log_path.open("w", encoding="utf-8") as log_file:
+            try:
+                action(log_file)
+            except (subprocess.CalledProcessError, OSError) as error:
+                status = "FAIL"
+                log_file.write(f"\n{error}\n")
+                build_failed = build_failed or name in ("Install frontend packages", "Build reports app", "Copy built app")
+        seconds = round(time.monotonic() - started)
+        log_text = log_path.read_text(encoding="utf-8", errors="replace")
+        result_rows.append((name, status, test_count_in(log_text), seconds, log_path.name))
+        print(f"  {status} ({seconds}s)", flush=True)
+
+    all_passed = all(row[1] == "PASS" for row in result_rows)
+    report_lines = [
+        f"# Test report: {'PASS' if all_passed else 'FAIL'}",
+        "", f"Run on {datetime.now():%Y-%m-%d %H:%M}.", "",
+        "| Step | Result | Tests | Seconds | Log |", "|---|---|---|---|---|",
+        *[f"| {name} | {status} | {count} | {seconds} | {log_name} |" for name, status, count, seconds, log_name in result_rows],
+        "", "Not run: cashier/test.py (needs cargo_list.xlsx).",
+    ]
+    report_path = report_folder / "report.md"
+    report_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
+    print(f"\n{'PASS' if all_passed else 'FAIL'}. Report: {report_path}")
+    return 0 if all_passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

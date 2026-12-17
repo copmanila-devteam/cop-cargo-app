@@ -25,6 +25,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from pathlib import Path
 
 import os
+import tempfile
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 
@@ -279,6 +280,9 @@ DATABASES = {
         'ENGINE': 'django.db.backends.sqlite3',
 
         'NAME': BASE_DIR / 'db.sqlite3',
+
+        # Tests use a database file: the default in-memory one fails when the browser tests send requests at the same time
+        'TEST': {'NAME': Path(tempfile.gettempdir()) / 'cargo_test.sqlite3'},
 
     }
 

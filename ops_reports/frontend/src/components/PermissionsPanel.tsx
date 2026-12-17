@@ -1,5 +1,7 @@
 import { Combobox } from './Combobox';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Loader } from './Skeleton';
 import { fetchPermissionMatrix, savePermission, type PermissionMatrix } from '../lib/api';
 
 type PersonChoice = 'role' | 'allow' | 'deny';
@@ -7,7 +9,7 @@ const choiceOf = (changes: Record<string, boolean>, code: string): PersonChoice 
 const allowedFromChoice = (choice: PersonChoice): boolean | null => (choice === 'role' ? null : choice === 'allow');
 
 /** The user role matrix: which role may do what, plus changes for one person. Asks for the password again (15 minutes). */
-export function PermissionsPanel() {
+export function PermissionsPanel({ children }: { children?: ReactNode }) {
   const [matrix, setMatrix] = useState<PermissionMatrix | null>(null);
   const [errorText, setErrorText] = useState('');
   const [savedText, setSavedText] = useState('');
@@ -28,7 +30,7 @@ export function PermissionsPanel() {
     try { await savePermission(change); setSavedText('Saved.'); await load(); } catch (error) { setErrorText((error as Error).message); }
   };
 
-  if (!matrix) return <div className="card empty">{errorText || 'Loading permissions…'}</div>;
+  if (!matrix) return errorText ? <><div className="card empty">{errorText}</div>{children}</> : <div className="card"><Loader message="Loading user permissions…" /></div>;
 
   const groups = [...new Set(matrix.permissions.map(permission => permission.group))];
   const people = matrix.people.filter(person => !personSearch.trim() || `${person.name} ${person.email}`.toLowerCase().includes(personSearch.trim().toLowerCase()));
@@ -67,6 +69,7 @@ export function PermissionsPanel() {
           })}
         </tbody></table></div> : <div className="empty" style={{ padding: 16 }}>Choose a person to see and change their permissions.</div>}
       </div>
+      {children}
     </>
   );
 }

@@ -5,8 +5,8 @@ import { App } from './App';
 import { AppSkeleton } from './components/Skeleton';
 import { ReportsProvider } from './state/ReportsContext';
 import { buildDataset, type Dataset } from './lib/dataset';
-import { fetchRecords } from './lib/api';
-import { readCachedRecords, saveCachedRecords } from './lib/recordsCache';
+import { fetchRecords, rememberViewer } from './lib/api';
+import { currentSignInToken, readCachedRecords, saveCachedRecords } from './lib/recordsCache';
 import { parseCashierExport } from './lib/xlsxio';
 
 type Load =
@@ -27,6 +27,8 @@ function Root() {
     // Show the remembered data straight away when there is some, then replace it with the fresh download.
     const rememberedResponse = readCachedRecords(range.start, range.end);
     if (rememberedResponse?.records.length) {
+      // The CSRF token is not stored with the records; the cookie holds it, so Log out works straight away.
+      rememberViewer(rememberedResponse.viewer && { ...rememberedResponse.viewer, csrf: currentSignInToken() });
       setLoad({ s: 'ready', ds: buildDataset(rememberedResponse.records, rememberedResponse.exported_at || today(), rememberedResponse.approvals), source: 'api' });
     } else {
       setLoad({ s: 'loading' });

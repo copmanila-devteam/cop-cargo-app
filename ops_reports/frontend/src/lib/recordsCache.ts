@@ -15,7 +15,7 @@ const STORAGE_KEY_PREFIX = 'cargo-records-cache:';
 
 interface StoredRecords { savedAt: number; response: ApiResponse }
 
-function currentSignInToken(): string {
+export function currentSignInToken(): string {
   const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
   return match ? match[1] : '';
 }

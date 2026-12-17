@@ -11,7 +11,8 @@ export function Settings() {
   const { dataset, settings, setSettings, setUi, source, reload, replaceData } = useReports();
   return (
     <>
-      <PermissionsPanel />
+      {/* The settings below wait for the permissions, so they never appear alone as if they were the page. */}
+      <PermissionsPanel>
       <div className="hd" style={{ marginTop: 8 }}><div><h2>Reporting &amp; system settings</h2><p className="sub">Reporting rules apply to every page; maintenance mode is for the System Admin.</p></div></div>
       <MaintenancePanel />
       <div className="grid g2">
@@ -41,6 +42,7 @@ export function Settings() {
           </div>
         </div>
       </div>
+      </PermissionsPanel>
     </>
   );
 }

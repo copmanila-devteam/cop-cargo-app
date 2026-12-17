@@ -14,16 +14,13 @@ export function TableSkeleton({ rows = 6, cols = 5 }: { rows?: number; cols?: nu
   );
 }
 
-export function AppSkeleton() {
+/** Spinner with a short message, so a page that is still loading is never mistaken for another page. */
+export function Loader({ message = 'Loading…' }: { message?: string }) {
   return (
-    <div className="sk-app" aria-busy="true" aria-label="Loading cashier records">
-      <div className="sk-side"><Bar width="60%" height={26} /><Bar width="80%" height={10} />{Array.from({ length: 8 }, (_, index) => <Bar key={index} width="85%" />)}</div>
-      <div className="sk-main">
-        <Bar width="40%" height={30} /><Bar width="55%" />
-        <div className="sk-row" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>{Array.from({ length: 4 }, (_, index) => <div key={index} className="sk" style={{ height: 96 }} />)}</div>
-        <div className="sk" style={{ height: 260 }} />
-        <TableSkeleton />
-      </div>
-    </div>
+    <div className="loader" role="status"><i className="spinner" aria-hidden="true" /><span>{message}</span></div>
   );
+}
+
+export function AppSkeleton() {
+  return <div className="loader-screen" aria-busy="true"><Loader message="Loading CarGO…" /></div>;
 }

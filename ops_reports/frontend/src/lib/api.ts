@@ -4,6 +4,9 @@ import type { ApiResponse, InsightsResponse } from './types';
 /** Signed-in viewer from the last records response; null when data came from an upload. */
 export let VIEWER: ApiResponse['viewer'] | null = null;
 
+/** Cached records carry the viewer too: without it a page first draws as if for a different role. */
+export const rememberViewer = (viewer: ApiResponse['viewer'] | undefined) => { VIEWER = viewer ?? null; };
+
 /** Override at build time with VITE_API_URL if the endpoint lives elsewhere. */
 export const API_URL: string = import.meta.env.VITE_API_URL ?? '/reports/api/records/';
 

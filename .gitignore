@@ -254,3 +254,6 @@ graphify-out/
 # Built reports frontend: made by build_frontend.bat, never committed
 /static/ops_reports/assets/
 /templates/ops_reports/index.html
+
+# Output of run_all_tests.py
+/test-reports/

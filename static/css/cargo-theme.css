@@ -1,0 +1,79 @@
+/* One look for every CarGO page. Same colors and font as the reports app (ops_reports/frontend/src/styles.css).
+   !important is needed because some pages style their own buttons further down the page. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  --cargo-accent: #0a7d5a;
+  --cargo-accent-dark: #075c42;
+  --cargo-accent-soft: #e6f3ed;
+  --cargo-danger: #c53030;
+  --cargo-danger-dark: #9b2424;
+  --cargo-background: #f3f6f4;
+  --cargo-ink: #15211c;
+  --cargo-muted: #63716b;
+  --cargo-line: #e2e8e4;
+  --cargo-radius: 8px;
+  --cargo-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-font-sans-serif: var(--cargo-font);
+  --bs-body-font-family: var(--cargo-font);
+  --bs-primary: #0a7d5a;
+  --bs-primary-rgb: 10, 125, 90;
+  --bs-success: #0a7d5a;
+  --bs-success-rgb: 10, 125, 90;
+  --bs-link-color: #0a7d5a;
+  --bs-link-color-rgb: 10, 125, 90;
+  --bs-link-hover-color: #075c42;
+  --bs-link-hover-color-rgb: 7, 92, 66;
+}
+
+body { font-family: var(--cargo-font) !important; background: var(--cargo-background) !important; color: var(--cargo-ink); }
+h1, h2, h3, h4, h5, h6, button, input, select, textarea, table { font-family: var(--cargo-font) !important; }
+
+/* Buttons: shared shape */
+.btn, .submit-btn, .view-detail-btn, .refresh-btn, .logout-btn, .btn-approve, .btn-reject,
+.voucher-submit-btn, .voucher-cancel-btn, .btn-voucher-verify, .remarks-btn {
+  border-radius: var(--cargo-radius) !important; font-weight: 600 !important;
+}
+
+/* Main action */
+.btn-primary, .btn-success, .btn-info, .btn-emerald, .submit-btn, .retry-btn, .view-detail-btn, .refresh-btn,
+.btn-approve, .voucher-submit-btn, .remarks-btn-submit, .btn-voucher-verify {
+  background: var(--cargo-accent) !important; border-color: var(--cargo-accent) !important; color: #fff !important;
+}
+.btn-primary:hover, .btn-success:hover, .btn-info:hover, .btn-emerald:hover, .submit-btn:hover, .retry-btn:hover,
+.view-detail-btn:hover, .refresh-btn:hover, .btn-approve:hover, .voucher-submit-btn:hover,
+.remarks-btn-submit:hover, .btn-voucher-verify:hover, .btn-voucher-verify.btn-completed {
+  background: var(--cargo-accent-dark) !important; border-color: var(--cargo-accent-dark) !important;
+}
+
+/* Secondary action with an outline */
+.btn-outline-primary, .btn-outline-success, .btn-outline-info {
+  background: #fff !important; border-color: var(--cargo-accent) !important; color: var(--cargo-accent) !important;
+}
+.btn-outline-primary:hover, .btn-outline-success:hover, .btn-outline-info:hover {
+  background: var(--cargo-accent-soft) !important; color: var(--cargo-accent-dark) !important;
+}
+
+/* Destructive action */
+.btn-danger, .btn-reject, .logout-btn {
+  background: var(--cargo-danger) !important; border-color: var(--cargo-danger) !important; color: #fff !important;
+}
+.btn-danger:hover, .btn-reject:hover, .logout-btn:hover {
+  background: var(--cargo-danger-dark) !important; border-color: var(--cargo-danger-dark) !important;
+}
+.btn-outline-danger { border-color: var(--cargo-danger) !important; color: var(--cargo-danger) !important; }
+.btn-outline-danger:hover { background: var(--cargo-danger) !important; color: #fff !important; }
+
+/* Cancel and close */
+.btn-secondary, .btn-outline-secondary, .voucher-cancel-btn, .remarks-btn-close {
+  background: #fff !important; border: 1px solid var(--cargo-line) !important; color: var(--cargo-ink) !important;
+}
+.btn-secondary:hover, .btn-outline-secondary:hover, .voucher-cancel-btn:hover, .remarks-btn-close:hover {
+  background: var(--cargo-background) !important;
+}
+
+/* Headers, badges and text accents */
+.remarks-header, .version-badge, .count-badge { background: var(--cargo-accent) !important; }
+.text-primary, .text-success { color: var(--cargo-accent) !important; }
+.text-muted { color: var(--cargo-muted) !important; }
+a:not(.btn) { color: var(--cargo-accent); }

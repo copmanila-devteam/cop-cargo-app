@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -269,7 +270,7 @@
                         </div>
                         <div class="detail-item" style="grid-column: span 2;">
                             <span class="detail-label">Service Schedule</span>
-                            <span class="detail-value" style="color: #667eea; font-weight: 700;">${formattedSchedule}</span>
+                            <span class="detail-value" style="color: #0a7d5a; font-weight: 700;">${formattedSchedule}</span>
                         </div>
                         <div class="detail-item">
                             <span class="detail-label">Vehicle</span>
@@ -611,7 +612,7 @@
             background: #e53e3e;
         }
 
-        .refresh-btn:hover { background: #5568d3; }
+        .refresh-btn:hover { background: #075c42; }
         .logout-btn:hover { background: #c53030; }
 
         .loading, .error {
@@ -622,7 +623,7 @@
             margin-bottom: 20px;
         }
 
-        .loading { color: #667eea; font-weight: 600; }
+        .loading { color: #0a7d5a; font-weight: 600; }
         .error { color: #e53e3e; background: #fff5f5; border: 1px solid #fc8181; }
 
         .hidden { display: none; }
@@ -677,7 +678,7 @@
         }
 
         .btn-voucher-verify {
-            background: #553c9a;
+            background: #0a7d5a;
             color: white;
             border: none;
             padding: 4px 10px;
@@ -688,7 +689,7 @@
             transition: all 0.3s;
         }
         .btn-voucher-verify:hover:not(:disabled) {
-            background: #44337a;
+            background: #075c42;
             transform: translateY(-1px);
             box-shadow: 0 2px 6px rgba(85,60,154,0.35);
         }
@@ -739,7 +740,7 @@
             color: white;
         }
 
-        .modal-loading, .modal-error { padding: 40px; text-align: center; color: #667eea; font-weight: 600; }
+        .modal-loading, .modal-error { padding: 40px; text-align: center; color: #0a7d5a; font-weight: 600; }
         .modal-error { color: #e53e3e; }
 
         .detail-section {
@@ -747,7 +748,7 @@
             border-bottom: 1px solid #e2e8f0;
         }
         .detail-section:last-child { border-bottom: none; }
-        .detail-section h5 { color: #667eea; margin-bottom: 15px; font-size: 18px; font-weight: 700; }
+        .detail-section h5 { color: #0a7d5a; margin-bottom: 15px; font-size: 18px; font-weight: 700; }
 
         .detail-grid {
             display: grid;
@@ -768,7 +769,7 @@
             background: #f8fafc; padding: 12px; border-radius: 12px;
             border: 2px solid #e2e8f0; transition: all 0.3s;
         }
-        .photo-item:hover { border-color: #667eea; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102,126,234,0.15); }
+        .photo-item:hover { border-color: #0a7d5a; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(10,125,90,0.15); }
         .voucher-preview { width: 100%; height: 200px; object-fit: cover; cursor: zoom-in; border: 1px solid #cbd5e0; border-radius: 8px; }
         .photo-timestamp { margin: 8px 0 0 0; font-size: 11px; color: #718096; text-align: center; }
         .no-photo-placeholder { text-align: center; padding: 30px; background: #f7fafc; border-radius: 12px; color: #a0aec0; font-style: italic; border: 1px solid #e2e8f0; }
@@ -798,7 +799,7 @@
         }
         .modal-body-scroll::-webkit-scrollbar { width: 8px; }
         .modal-body-scroll::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
-        .modal-body-scroll::-webkit-scrollbar-thumb { background: #667eea; border-radius: 10px; }
+        .modal-body-scroll::-webkit-scrollbar-thumb { background: #0a7d5a; border-radius: 10px; }
 
         /* ── Voucher Modal Specific ── */
         .voucher-modal-body { padding: 30px; }
@@ -821,8 +822,8 @@
             transition: border-color 0.2s, box-shadow 0.2s;
         }
         .voucher-input-wrap input:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102,126,234,0.2);
+            border-color: #0a7d5a;
+            box-shadow: 0 0 0 3px rgba(10,125,90,0.2);
         }
         .voucher-hint {
             font-size: 12px;
@@ -888,6 +889,8 @@
         }
         .input-shake { animation: shake 0.4s ease-in-out; border-color: #fc8181 !important; }
     </style>
+    <link rel="icon" type="image/webp" href="{% static 'img/cargo-logo-favicon.webp' %}">
+    <link rel="stylesheet" href="{% static 'css/cargo-theme.css' %}">
 </head>
 <body>
     {% include 'partials/support_error_banner.html' %}

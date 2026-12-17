@@ -18,6 +18,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.23.1', date: '2026-12-17', title: 'Automated checks before each update',
+    changes: [
+      'Each role\'s pages can now be opened and checked automatically before an update goes live. Nothing changes in how the portal works.',
+    ],
+  },
+  {
     version: '1.23.0', date: '2026-12-15', title: 'Trip saved screen, clearer form errors and recipients typed per email',
     changes: [
       'After Complete Entry, the trip form shows a Trip saved screen with the reference number and the trip details. It stays until you choose Book another trip.',

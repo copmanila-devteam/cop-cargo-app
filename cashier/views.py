@@ -93,6 +93,37 @@ def release_notes(request):
     # Hardcoded release notes for now - could be moved to a model or markdown file later
     releases = [
         {
+            'version': '1.23.1',
+            'date': date(2026, 12, 17),
+            'title': 'Automated checks before each update',
+            'changes': [
+                "Each role's pages can now be opened and checked automatically before an update goes live. Nothing changes in how the portal works.",
+            ]
+        },
+        {
+            'version': '1.23.0',
+            'date': date(2026, 12, 15),
+            'title': 'Trip saved screen, clearer form errors and recipients typed per email',
+            'changes': [
+                'After Complete Entry, a Trip saved screen shows the reference number and trip details.',
+                'Trip History lists every trip. Click one to open its confirmation with status, approvers and voucher.',
+                'Missing fields are marked in red with a message.',
+                'Errors stay on screen in a banner, with details to copy for IT support.',
+                'Weekly report email: To and Cc are typed for every send.',
+            ]
+        },
+        {
+            'version': '1.22.0',
+            'date': date(2026, 12, 15),
+            'title': 'Weekly report email with the Ops Brief; Live board as a table',
+            'changes': [
+                'The weekly report email shows a summary picture and attaches the full Ops Brief.',
+                'The text can be edited before sending. Emails are sent with Brevo.',
+                'Emails show buttons instead of links.',
+                'Sending needs the "Send the weekly report email" permission.',
+            ]
+        },
+        {
             'version': '1.21.0',
             'date': date(2026, 12, 15),
             'title': 'Reports first, user permissions, hourly backups',

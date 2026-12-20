@@ -11,7 +11,7 @@ class RegistrationForm(UserCreationForm):
 
     email = forms.EmailField(label='Email Address', widget=forms.EmailInput(attrs={'placeholder':'Ex. juandelacruz@gmail.com'}))
 
-    go_group_id = forms.CharField(label='Go Group ID (optional)', max_length=8, required=False, widget=forms.TextInput(attrs={'placeholder':'Ex. 12345678'}))
+    go_group_id = forms.CharField(label='Go Group ID (Optional)', max_length=8, required=False, widget=forms.TextInput(attrs={'placeholder':'Ex. 12345678'}))
 
 
     class Meta:

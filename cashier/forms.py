@@ -170,15 +170,13 @@ class PassengerForm(forms.Form):
 
     label="COP ID",
 
-    min_value=10000,
-
     max_value=999999,
 
     widget=forms.NumberInput(attrs={
 
         'class': 'form-control',
 
-        'placeholder': '6-digit COP ID. If None leave it blank',
+        'placeholder': 'Leave blank if the member has no COP ID',
 
         'id': 'id_cop_id',
 
@@ -187,8 +185,6 @@ class PassengerForm(forms.Form):
     }),
 
     error_messages={
-
-        'min_value': 'COP ID must be at least 6 digits.',
 
         'max_value': 'COP ID cannot exceed 6 digits.',
 
@@ -383,16 +379,14 @@ class InviteClaimForm(forms.ModelForm):
     cop_id = forms.IntegerField(
         required=False,
         label='COP ID',
-        min_value=10000,
         max_value=999999,
         widget=forms.NumberInput(attrs={
             'class': 'form-control',
-            'placeholder': '6-digit COP ID. If None leave it blank',
+            'placeholder': 'Leave blank if the member has no COP ID',
             'oninput': 'javascript: if (this.value.length > 6) this.value = this.value.slice(0, 6);',
             'inputmode': 'numeric',
         }),
         error_messages={
-            'min_value': 'COP ID must be at least 6 digits.',
             'max_value': 'COP ID cannot exceed 6 digits.',
         },
     )

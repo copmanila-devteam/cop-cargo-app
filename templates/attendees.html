@@ -50,7 +50,7 @@
                                     <div class="modal-body">
                                         <div class="mb-3">
                                             <label class="form-label" for="{{ form.cop_id.id_for_label }}">
-                                                COP ID <span class="text-muted fw-normal">(optional)</span>
+                                                COP ID <span class="text-muted fw-normal">(Optional)</span>
                                             </label>
                                             {{ form.cop_id }}
                                             <div class="form-text">Leave blank if the member does not have a COP ID.</div>
@@ -65,7 +65,7 @@
                                         </div>
                                         <div class="mb-3">
                                             <label class="form-label" for="{{ form.middle_name.id_for_label }}">
-                                                Middle name <span class="text-muted fw-normal">(optional)</span>
+                                                Middle name <span class="text-muted fw-normal">(Optional)</span>
                                             </label>
                                             {{ form.middle_name }}
                                             <ul class="text-danger small mb-0" data-attendees-target="middlenameerrors"
@@ -78,13 +78,13 @@
                                                 aria-live="polite"></ul>
                                         </div>
                                         <div class="mb-3">
-                                            <label class="form-label" for="{{ form.mobile.id_for_label }}">Mobile number</label>
+                                            <label class="form-label" for="{{ form.mobile.id_for_label }}">Mobile number{% if not form.mobile.field.required %} <span class="text-muted fw-normal">(Optional)</span>{% endif %}</label>
                                             {{ form.mobile }}
                                             <ul class="text-danger small mb-0" data-attendees-target="mobileerrors"
                                                 aria-live="polite"></ul>
                                         </div>
                                         <div class="mb-3">
-                                            <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>
+                                            <label class="form-label" for="{{ form.email.id_for_label }}">Email{% if not form.email.field.required %} <span class="text-muted fw-normal">(Optional)</span>{% endif %}</label>
                                             {{ form.email }}
                                             <ul class="text-danger small mb-0" data-attendees-target="emaierrors"
                                                 aria-live="polite"></ul>

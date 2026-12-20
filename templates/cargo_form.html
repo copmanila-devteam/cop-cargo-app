@@ -23,7 +23,7 @@
                     <div id="trip-error-message"></div>
                     <pre id="trip-error-details"></pre>
                     <button type="button" class="btn btn-sm btn-outline-danger" id="trip-error-copy">Copy details for IT support</button>
-                    <a class="btn btn-sm btn-link text-danger" href="{{ it_request_form_url }}" target="_blank" rel="noopener">Report an issue</a>
+                    <a class="btn btn-sm btn-link text-danger" href="{{ report_issue_url|default:it_request_form_url }}"{% if not report_issue_is_in_app %} target="_blank" rel="noopener noreferrer"{% endif %}>Report an issue</a>
                 </div>
                 <button type="button" class="btn-close" aria-label="Dismiss" id="trip-error-dismiss"></button>
             </div>
@@ -124,7 +124,7 @@
                                {{ form.subsidy_type }}
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label">Plate Number*</label>
+                                <label class="form-label">Plate Number{% if form.plate_num.field.required %}*{% else %} <span class="text-muted fw-normal">(Optional)</span>{% endif %}</label>
                                 {{ form.plate_num }}
                             </div>
                             <div class="col-md-3">
@@ -219,16 +219,15 @@
                         <form data-passenger-form-target="form">
 
                             <div class="mb-3">
-                                <label class="form-label" for="id_cop_id">Authorized ID (COP ID)</label>
+                                <label class="form-label" for="id_cop_id">Authorized ID (COP ID) <span class="text-muted fw-normal">(Optional)</span></label>
                                 <input type="number"
                                     class="form-control"
                                     name="cop_id"
                                     id="id_cop_id"
-                                    min="100000"
                                     max="999999"
-                                    placeholder="COP ID (6-digit)"
+                                    placeholder="Leave blank if the member has no COP ID"
                                     oninput="if (this.value.length > 6) this.value = this.value.slice(0, 6);">
-                                <div class="form-text" style="font-size: 11px;">Must be exactly 6 digits.</div>
+                                <div class="form-text" style="font-size: 11px;">Leave blank if the member has no COP ID.</div>
                             </div>
 
                             <div class="mb-3">
@@ -240,7 +239,7 @@
 
                             <div class="mb-3">
                                 <label for="{{ passenger_form.middle_name.id_for_label }}" class="form-label">
-                                    {{ passenger_form.middle_name.label }}
+                                    {{ passenger_form.middle_name.label }}{% if not passenger_form.middle_name.field.required %} <span class="text-muted fw-normal">(Optional)</span>{% endif %}
                                 </label>
                                 {{ passenger_form.middle_name }}
                             </div>
@@ -1095,9 +1094,6 @@ Stimulus.register("passenger-form", class extends Controller {
             return notify?.show("Please enter both first and last names", "danger");
         }
 
-        if (copId !== "" && copId.length !== 6) {
-            return notify?.show("COP ID must be exactly 6 digits", "danger");
-        }
 
         const displayCopId = copId || "";
 
@@ -1279,9 +1275,6 @@ Stimulus.register("passenger-form", class extends Controller {
                     return notify?.show("Please enter both first and last names", "danger");
                 }
 
-                if (copId !== "" && copId.length !== 6) {
-                    return notify?.show("COP ID must be exactly 6 digits", "danger");
-                }
 
                 // 4. Set display fallback for the UI card
                 const displayCopId = copId || "";

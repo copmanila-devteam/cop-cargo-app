@@ -21,7 +21,7 @@
             </div>
         <div class="card shadow-sm">
             <div class="card-body p-4">
-                <h1 class="h5 fw-bold mb-1"> Hello, kapatid! </h1>
+                <h1 class="h5 fw-bold mb-1"> Hello! </h1>
                     <p>You have been invited by <span class="text-success">{{ leader.first_name }} {{ leader.last_name }}</span> to join the CarGO!</p>
                  <hr>
                     <p class="text-muted small mb-4">
@@ -46,7 +46,7 @@
                     <div class="row g-3">
                         {% for field in form %}
                         <div class="col-md-6">
-                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="text-muted fw-normal">(Optional)</span>{% endif %}</label>
                             {{ field }}
                             {% for error in field.errors %}
                             <div class="text-danger small mt-1">{{ error }}</div>

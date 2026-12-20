@@ -1,4 +1,5 @@
 import { requestPasswordConfirmation } from './reauth';
+import { completePreferences } from './notificationPreferences';
 import type { ApiResponse, InsightsResponse } from './types';
 
 /** Signed-in viewer from the last records response; null when data came from an upload. */
@@ -233,9 +234,9 @@ export interface NotificationPreferences {
   email: string; email_enabled: boolean; categories: string[]; campuses: string[]; minimum_level: AlertLevel;
   available_categories: AlertCategory[]; available_campuses: string[]; levels: { code: AlertLevel; label: string }[]; teams_channel_on: boolean;
 }
-export const fetchNotificationPreferences = () => sendPortalJson<NotificationPreferences>(`${API_ROOT}notifications/`);
+export const fetchNotificationPreferences = () => sendPortalJson<Partial<NotificationPreferences>>(`${API_ROOT}notifications/`).then(completePreferences);
 export const saveNotificationPreferences = (changes: Partial<Pick<NotificationPreferences, 'email_enabled' | 'categories' | 'campuses' | 'minimum_level'>>) =>
-  sendPortalJson<NotificationPreferences>(`${API_ROOT}notifications/`, changes);
+  sendPortalJson<Partial<NotificationPreferences>>(`${API_ROOT}notifications/`, changes).then(completePreferences);
 
 export interface LiveUpdates { latest_trip_id: number; latest_trip_at: string; trips_today: number; pending_trips: number }
 export const fetchLiveUpdates = () => sendPortalJson<LiveUpdates>(`${API_ROOT}updates/`);

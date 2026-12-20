@@ -6,6 +6,19 @@ from Account.auth import Usertype
 PORTAL_ROOT_PATH = '/'
 
 
+def may_open_role_page(user, home_roles, shared_permission=None):
+    """
+    A classic page belongs to its home role (for example the Cashier desk to 'FI'). It also opens for one
+    person of another role when the System Admin gave that person the permission the page is for.
+    """
+    if user.type in home_roles:
+        return True
+    if shared_permission is None:
+        return False
+    from ops_reports.permissions import has_personal_grant
+    return has_personal_grant(user, shared_permission)
+
+
 def home_url_for(user):
     """The first page of this person's own role."""
     if getattr(user, 'is_superuser', False):

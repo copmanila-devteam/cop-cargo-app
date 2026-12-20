@@ -70,6 +70,18 @@ def has_permission(user, permission_code):
     return default_allows(user.type, permission_code)
 
 
+def has_personal_grant(user, permission_code):
+    """True when the System Admin allowed this permission for this one person (User permissions, 'This person' column)."""
+    if permission_code not in PERMISSION_BY_CODE or not getattr(user, "is_authenticated", False):
+        return False
+    from .models import UserPermission
+
+    try:
+        return UserPermission.objects.filter(user_id=user.pk, permission=permission_code, allowed=True).exists()
+    except TABLE_ERRORS:
+        return False  # tables not migrated yet: behave exactly as before
+
+
 def can_edit_fare_for_campus(user, campus):
     """Fares are edited only for the person's own campus, unless they work across all campuses."""
     if not has_permission(user, "edit_fares"):

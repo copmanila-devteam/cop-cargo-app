@@ -20,7 +20,7 @@ from .forms import InviteClaimForm, CashierEntryForm, PassengerForm, ReportFilte
 from .models import LeaderInvite, InviteClaim, Cashier, Attendees, Matrix, ServiceSchedule, CashierImage, Voucher, CargoDetails, LeadersAttendees, Campus, Event
 from Account.auth import Usertype
 from .release_notes_data import RELEASES
-from .access import access_denied_page, wrong_role_response
+from .access import access_denied_page, may_open_role_page, wrong_role_response
 from Account.models import UserType
 from django.contrib.auth.decorators import login_required
 from django.core.serializers.json import DjangoJSONEncoder
@@ -1078,7 +1078,7 @@ class CashierView(LoginRequiredMixin, View):
         user = self.request.user
         if user.is_authenticated:
             # Note: Assuming Usertype is a mapping defined elsewhere in your code
-            if user.type not in ['FI']:
+            if not may_open_role_page(user, ['FI'], 'release_vouchers'):
                 return wrong_role_response(self.request)
             # Cashiers land on the reports too. Only the plain page address moves: the classic page stays open at /?classic=1
             # (the link in the reports sidebar), and its own data calls and the export form are left alone.
@@ -1808,7 +1808,7 @@ class cashier_list(LoginRequiredMixin,TemplateView):
         if user.is_authenticated:
 
 
-            if user.type not in ['PTR']:
+            if not may_open_role_page(user, ['PTR'], 'approve_bookings'):
 
                 return wrong_role_response(self.request)
 
@@ -1827,7 +1827,7 @@ class PastorApprovals(LoginRequiredMixin, View):
         user = self.request.user
         if user.is_authenticated:
 
-            if user.type not in ['PTR']:
+            if not may_open_role_page(user, ['PTR'], 'approve_bookings'):
                 return wrong_role_response(self.request)
 
         return super().dispatch(request, *args, **kwargs)
@@ -2083,7 +2083,7 @@ class ReportsView(LoginRequiredMixin, TemplateView):
         user = self.request.user
 
         if user.is_authenticated:
-            if user.type != 'PTR':
+            if not may_open_role_page(user, ['PTR'], 'approve_bookings'):
                 return wrong_role_response(self.request)
         else:
             return render(request, 'error_pages/404_page.html')
@@ -2296,7 +2296,7 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
         if user.is_authenticated:
 
 
-            if user.type not in ['PTR']:
+            if not may_open_role_page(user, ['PTR'], 'approve_accounts'):
 
                 return wrong_role_response(self.request)
 

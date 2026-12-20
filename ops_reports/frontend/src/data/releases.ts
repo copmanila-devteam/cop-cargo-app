@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.9', date: '2026-12-21', title: 'Mark alerts as read',
+    changes: [
+      "Each alert on the Alerts page has a Mark as read button, and there is a Mark all as read button at the top.",
+      "The page opens on Unread. Choose All to see the alerts you already read.",
+      "Read marks are yours alone and follow you to another device. An alert shows as new again when its numbers change or on the next day.",
+      "Alerts were already limited to your role and campus, and the choices below the list still decide which ones reach your email and for which campuses.",
+    ],
+  },
+  {
     version: '1.24.8', date: '2026-12-21', title: 'A sidebar you can collapse to icons, on computers and phones',
     changes: [
       "The arrow at the top of the sidebar collapses it to icons only, or expands it again with labels. Your choice is remembered on that computer.",

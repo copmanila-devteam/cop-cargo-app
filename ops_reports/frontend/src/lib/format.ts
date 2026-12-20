@@ -20,6 +20,12 @@ export const pct = (part: number, whole: number) => (whole ? ((part / whole) * 1
 export const dShort = (isoDate: string) => isoDate.slice(8, 10) + ' ' + MON[+isoDate.slice(5, 7) - 1];
 /** "15 Dec 2026" */
 export const dateLabel = (isoDate: string) => dShort(isoDate) + ' ' + isoDate.slice(0, 4);
+/** "20 Dec 2026, 09:40 AM" in the time of this computer. Same shape as the date and time the portal sends with its alerts. */
+export const momentLabel = (moment: Date) => {
+  const hour = moment.getHours();
+  const clock = String(hour % 12 || 12).padStart(2, '0') + ':' + String(moment.getMinutes()).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM');
+  return `${String(moment.getDate()).padStart(2, '0')} ${MON[moment.getMonth()]} ${moment.getFullYear()}, ${clock}`;
+};
 /** "03:05 PM" from "YYYY-MM-DDTHH:MM". */
 export const timeLabel = (timestamp: string) => {
   const hour = +timestamp.slice(11, 13);

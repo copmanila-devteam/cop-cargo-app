@@ -225,7 +225,7 @@ export const deleteManageRow = (tableKey: string, rowId: number) => sendPortalJs
 /* ---------- Notifications: alert feed, own email opt-in, live updates ---------- */
 
 export interface AlertCategory { code: string; label: string }
-export interface ServerAlert { id: string; category: string; campus: string; count: number; level: AlertLevel; title: string; detail: string; view: 'approvals' | 'issues'; key: string }
+export interface ServerAlert { id: string; category: string; campus: string; count: number; level: AlertLevel; title: string; detail: string; view: 'approvals' | 'issues'; key: string; when?: string }
 export const fetchAlertFeed = () => sendPortalJson<{ alerts: ServerAlert[]; categories: AlertCategory[]; read_keys?: string[] }>(`${API_ROOT}alerts/feed/`);
 /** Marks alerts as read for the signed-in person only. Answers every key they have marked lately. */
 export const markAlertsRead = (keys: string[]) => sendPortalJson<{ read_keys: string[] }>(`${API_ROOT}alerts/read/`, { keys });

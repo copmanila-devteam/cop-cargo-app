@@ -27,6 +27,8 @@ describe('alert read state', () => {
     const merged = mergeAlerts(dataAlerts, portalAlerts, '2026-12-20');
     expect(merged.map(alert => alert.key)).toEqual(['data:2026-12-20:late:1 late arrival', '2026-12-20:trip_approvals:Main:2']);
     expect(merged[1].filter).toEqual({ campus: 'Main' });
+    expect(mergeAlerts(dataAlerts, [{ ...portalAlerts[0], when: 'Latest booking: 20 Dec 2026, 09:40 AM' }], '2026-12-20', 'Checked 21 Dec 2026, 12:40 AM').map(alert => alert.when))
+      .toEqual(['Checked 21 Dec 2026, 12:40 AM', 'Latest booking: 20 Dec 2026, 09:40 AM']);
     // Without the portal's answer the browser's own approval alert stays.
     expect(mergeAlerts(dataAlerts, null, '2026-12-20').map(alert => alert.id)).toEqual(['late', 'pending']);
     expect(unreadKeysOf(merged.map(alert => alert.key), new Set(['data:2026-12-20:late:1 late arrival']))).toHaveLength(1);

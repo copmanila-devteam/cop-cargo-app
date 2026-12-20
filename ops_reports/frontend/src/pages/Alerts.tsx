@@ -5,6 +5,7 @@ import { TeamsAlertsPanel } from '../components/TeamsAlertsPanel';
 import { VIEWER } from '../lib/api';
 import { isAlertShown, mergeAlerts, unreadKeysOf, type AlertVisibility } from '../lib/alertRead';
 import { ALERT_CATEGORY_LABEL, buildAlerts } from '../lib/alerts';
+import { momentLabel } from '../lib/format';
 import { roleFromViewer } from '../lib/roles';
 import { useReports } from '../state/ReportsContext';
 
@@ -20,7 +21,9 @@ export function Alerts() {
   const markRead = markAlertsAsRead;
 
   const dataAlerts = buildAlerts(dataset, roleFromViewer(VIEWER));
-  const everyAlert = useMemo(() => mergeAlerts(dataAlerts, portalAlerts, dataset.dmax), [dataAlerts, portalAlerts, dataset.dmax]);
+  /** Alerts worked out in this browser carry the moment the records were checked; portal alerts bring the time of their latest item. */
+  const checkedLabel = useMemo(() => `Checked: ${momentLabel(new Date())}`, [dataset]);
+  const everyAlert = useMemo(() => mergeAlerts(dataAlerts, portalAlerts, dataset.dmax, checkedLabel), [dataAlerts, portalAlerts, dataset.dmax, checkedLabel]);
 
   const categories = [...new Set(everyAlert.map(alert => alert.category))];
   const campuses = [...new Set(everyAlert.map(alert => alert.campus).filter(Boolean))].sort();
@@ -49,7 +52,7 @@ export function Alerts() {
         return (
           <div key={alert.key} className={'card alert-row ' + alert.level + (isRead ? ' read' : '')}>
             <button type="button" className="alert-open" onClick={() => go(alert.view, alert.filter, alert.range, alert.period)}>
-              <b>{alert.title}</b><span>{alert.detail}</span></button>
+              <b>{alert.title}</b><span>{alert.detail}</span>{alert.when ? <span className="alert-when">{alert.when}</span> : null}</button>
             {isRead ? <span className="pill">Read</span>
               : VIEWER ? <button type="button" className="btn ghost" onClick={() => markRead([alert.key])}>Mark as read</button> : null}
           </div>);

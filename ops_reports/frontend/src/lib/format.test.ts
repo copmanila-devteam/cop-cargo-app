@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dateLabel, mondayIndex, pct, peso, peso2, timeLabel, wkLabel } from './format';
+import { addDays, dateLabel, mondayIndex, pct, peso, peso2, timeLabel, wkLabel, momentLabel } from './format';
 
 describe('format', () => {
   it('formats money', () => {
@@ -19,5 +19,13 @@ describe('format', () => {
   it('shows a dash when there is nothing to divide by', () => {
     expect(pct(1, 0)).toBe('–');
     expect(pct(1, 8)).toBe('12.5%');
+  });
+});
+
+describe('date and time label', () => {
+  it('writes day, month, year and a 12-hour clock', () => {
+    expect(momentLabel(new Date(2026, 11, 20, 9, 5))).toBe('20 Dec 2026, 09:05 AM');
+    expect(momentLabel(new Date(2026, 0, 3, 0, 40))).toBe('03 Jan 2026, 12:40 AM');
+    expect(momentLabel(new Date(2026, 0, 3, 15, 0))).toBe('03 Jan 2026, 03:00 PM');
   });
 });

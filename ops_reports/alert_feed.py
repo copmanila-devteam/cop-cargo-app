@@ -4,7 +4,7 @@ Alerts that are worked out on the server so they can reach people who are not lo
 build_server_alerts()  -> the alerts that exist right now (pending trip approvals, pending account approvals, open issues)
 deliver_alerts()       -> sends each alert once to the people who opted in by email, and once to the Teams channel
 
-An alert is {id, category, campus, level, title, detail, link, count}. The same alert (same id and same count on the
+An alert is {id, category, campus, level, title, detail, link, count, when}. `when` is a ready-to-show date and time. The same alert (same id and same count on the
 same day) is never sent twice to the same person.
 """
 import logging
@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, OperationalError, ProgrammingError, transaction
-from django.db.models import Count, Min
+from django.db.models import Count, Max, Min
 from django.utils import timezone
 
 from Account.brevo_email import send_notification_email
@@ -47,12 +47,19 @@ def plural(count, word):
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
+def when_label(what_happened, moment):
+    """'Latest booking: 20 Dec 2026, 09:40 AM' in portal time; empty when there is no moment to show."""
+    if not moment:
+        return ""
+    return f"{what_happened}: {timezone.localtime(moment).strftime('%d %b %Y, %I:%M %p')}"
+
+
 def build_server_alerts(today=None):
     today = today or timezone.localdate()
     alerts = []
     pending_trips = (
         Cashier.objects.filter(approved_by__isnull=True, rejected=False, date__gte=today - timedelta(days=PENDING_TRIP_WINDOW_DAYS))
-        .values("campus__name").annotate(total=Count("id"), oldest=Min("date")).order_by("campus__name")
+        .values("campus__name").annotate(total=Count("id"), oldest=Min("date"), latest=Max("time_arrived")).order_by("campus__name")
     )
     for row in pending_trips:
         campus = campus_label(row["campus__name"])
@@ -62,10 +69,11 @@ def build_server_alerts(today=None):
             "level": "bad" if age_days > URGENT_AFTER_DAYS else "warn",
             "title": f"{plural(row['total'], 'booking')} waiting for approval" + (f" at {campus}" if campus else ""),
             "detail": f"The oldest has waited {plural(age_days, 'day')}.", "link": "/reports/approvals/",
+            "when": when_label("Latest booking", row["latest"]),
         })
     pending_accounts = (
         UserType.objects.filter(type="LE", is_active_leader=False, is_active=True)
-        .values("campus__name").annotate(total=Count("id")).order_by("campus__name")
+        .values("campus__name").annotate(total=Count("id"), latest=Max("date_joined")).order_by("campus__name")
     )
     for row in pending_accounts:
         campus = campus_label(row["campus__name"])
@@ -73,12 +81,14 @@ def build_server_alerts(today=None):
             "id": f"account_approvals:{campus}", "category": "account_approvals", "campus": campus, "count": row["total"], "level": "warn",
             "title": f"{plural(row['total'], 'leader account')} waiting for approval" + (f" at {campus}" if campus else ""),
             "detail": "A new leader cannot book trips until a pastor approves the account.", "link": "/reports/approvals/",
+            "when": when_label("Latest sign-up", row["latest"]),
         })
     open_issues = Issue.objects.filter(status="open").count()
     if open_issues:
         alerts.append({
             "id": "issues:open", "category": "issues", "campus": "", "count": open_issues, "level": "info",
             "title": f"{plural(open_issues, 'reported issue')} still open", "detail": "Open the Issues page to assign and resolve them.", "link": "/reports/issues/",
+            "when": when_label("Latest report", Issue.objects.filter(status="open").aggregate(latest=Max("created_at"))["latest"]),
         })
     return alerts
 

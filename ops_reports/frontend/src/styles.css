@@ -115,9 +115,9 @@ th button.on{color:var(--accent);font-weight:600}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
 .loader{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:40px 16px;color:var(--muted)}
 .loader-screen{display:grid;place-items:center;min-height:100vh}
-.spinner{width:36px;height:36px;border-radius:50%;border:3px solid var(--accent-soft);border-top-color:var(--accent);animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}}
+.loader-logo{width:140px;max-width:60%;height:auto;animation:loader-pulse 1.1s ease-in-out infinite alternate}
+@keyframes loader-pulse{from{opacity:.35;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.loader-logo{animation:none}}
 .sk-row{display:grid;gap:14px}
 .empty{padding:36px 22px;text-align:center;color:var(--muted)}
 #drawer .back{position:fixed;inset:0;background:rgba(21,33,28,.35)}
@@ -412,6 +412,7 @@ main{gap:20px}
 .alert-open{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
 .alert-open b{font-size:15px}.alert-open span{font-size:13px;color:var(--muted)}
 .alert-open:hover b{color:var(--accent)}
+.alert-open .alert-when{font-size:12px}
 .nav .badge{margin-left:8px;min-width:18px;padding:0 6px;border-radius:99px;background:#c0392b;color:#fff;font-size:11px;line-height:18px;display:inline-block;text-align:center}
 .card.stat.on{border-color:var(--accent);background:var(--accent-soft)}
 .search{padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;max-width:360px}

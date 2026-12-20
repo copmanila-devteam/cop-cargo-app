@@ -20,6 +20,7 @@ class Attendees extends Controller{
         entriesUrl: String,
 
         inviteUrl: String,
+        logoUrl: String,
 
         regenerateUrl: String,
 
@@ -33,6 +34,7 @@ class Attendees extends Controller{
 
         this.getAttendees()
 
+        this._loadInviteQrLogo()
         this.loadInviteLink()
 
         this.loadClaims()
@@ -349,6 +351,14 @@ class Attendees extends Controller{
         if (hasInviteLink && this._isInviteQrOpen()) this._drawInviteQr();
     }
 
+    /** The CarGO logo goes in the middle of the QR code. Until it has loaded, or if it cannot load, the plain code is drawn. */
+    _loadInviteQrLogo(){
+        if (!this.hasLogoUrlValue || !this.logoUrlValue) return;
+        this._inviteQrLogo = new Image();
+        this._inviteQrLogo.onload = () => { if (this.inviteLinkTarget.value && this._isInviteQrOpen()) this._drawInviteQr(); };
+        this._inviteQrLogo.src = this.logoUrlValue;
+    }
+
     _isInviteQrOpen(){
         return !this.qrPanelTarget.classList.contains('d-none');
     }
@@ -356,8 +366,8 @@ class Attendees extends Controller{
     /** The small canvas is shown on the page; the large one is used for full screen and for the saved picture. */
     _drawInviteQr(){
         const inviteUrl = this.inviteLinkTarget.value;
-        drawQrCode(this.qrCanvasTarget, inviteUrl, 480);
-        drawQrCode(this.qrFullCanvasTarget, inviteUrl, 1024);
+        drawQrCode(this.qrCanvasTarget, inviteUrl, 480, this._inviteQrLogo);
+        drawQrCode(this.qrFullCanvasTarget, inviteUrl, 1024, this._inviteQrLogo);
     }
 
     toggleInviteQr(){

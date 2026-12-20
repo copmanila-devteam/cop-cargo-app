@@ -5,13 +5,36 @@
 
 // Blank border around the code. Phone cameras need 4 modules to find the code reliably.
 const QUIET_ZONE_MODULES = 4;
-// "M" recovers about 15% damage: enough for a screen or a printed page, and keeps the code coarse and easy to scan.
-const ERROR_CORRECTION_LEVEL = 'M';
+// "H" recovers about 30% damage. The logo in the middle covers under 5% of the code, so it still scans from a screen or a print.
+const ERROR_CORRECTION_LEVEL = 'H';
+// Share of the code's width that the logo takes, and the white margin around it in modules.
+const LOGO_WIDTH_SHARE = 0.34;
+const LOGO_MARGIN_MODULES = 1;
 
 export const isQrLibraryLoaded = () => typeof window.qrcode === 'function';
 
-/** Draws `text` as a QR code. The canvas is resized to a whole number of pixels per module, at most `sizeInPixels` wide. */
-export function drawQrCode(canvas, text, sizeInPixels){
+const isImageReady = image => Boolean(image && image.complete && image.naturalWidth);
+
+/** Puts the logo on a white box in the middle of the code. The box edges sit on module edges so no module is cut in half. */
+function drawLogoInTheMiddle(drawing, canvasSize, moduleSize, moduleCount, logoImage){
+    const logoWidthInModules = Math.round(moduleCount * LOGO_WIDTH_SHARE);
+    const logoHeightInModules = Math.max(1, Math.ceil(logoWidthInModules * logoImage.naturalHeight / logoImage.naturalWidth));
+    const boxWidth = (logoWidthInModules + 2 * LOGO_MARGIN_MODULES) * moduleSize;
+    const boxHeight = (logoHeightInModules + 2 * LOGO_MARGIN_MODULES) * moduleSize;
+    const boxLeft = Math.round((canvasSize - boxWidth) / 2 / moduleSize) * moduleSize;
+    const boxTop = Math.round((canvasSize - boxHeight) / 2 / moduleSize) * moduleSize;
+    drawing.fillStyle = '#ffffff';
+    drawing.fillRect(boxLeft, boxTop, boxWidth, boxHeight);
+    const logoWidth = logoWidthInModules * moduleSize;
+    const logoHeight = logoWidth * logoImage.naturalHeight / logoImage.naturalWidth;
+    drawing.drawImage(logoImage, boxLeft + (boxWidth - logoWidth) / 2, boxTop + (boxHeight - logoHeight) / 2, logoWidth, logoHeight);
+}
+
+/**
+ * Draws `text` as a QR code. The canvas is resized to a whole number of pixels per module, at most `sizeInPixels` wide.
+ * `logoImage` is optional: a loaded <img>. Without it the plain code is drawn.
+ */
+export function drawQrCode(canvas, text, sizeInPixels, logoImage = null){
     const code = window.qrcode(0, ERROR_CORRECTION_LEVEL); // 0 = smallest version that fits the text
     code.addData(text);
     code.make();
@@ -31,4 +54,5 @@ export function drawQrCode(canvas, text, sizeInPixels){
             }
         }
     }
+    if (isImageReady(logoImage)) drawLogoInTheMiddle(drawing, canvas.width, moduleSize, moduleCount, logoImage);
 }

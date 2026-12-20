@@ -258,3 +258,6 @@ graphify-out/
 # Output of run_all_tests.py
 /test-reports/
 old_*
+
+# Screenshots sent with Report a problem (can show member names; never served as static or media files)
+/private/

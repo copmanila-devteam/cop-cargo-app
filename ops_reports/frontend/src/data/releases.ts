@@ -18,6 +18,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.1', date: '2026-12-20', title: 'Clearer labels, a page for restricted access and in-app issue reports for Leaders',
+    changes: [
+      'Fields you may leave blank now say (Optional).',
+      'COP ID no longer has to be 6 digits.',
+      'The sign-in page shows what is new in the latest update.',
+      'The password reset page explains that a link is sent only when the email is registered.',
+      'Opening a page your account may not use now shows a clear "no access" page.',
+      'The maintenance page uses the CarGO green and white, and shows when the portal is expected back.',
+      'Leaders report a problem inside CarGO. Other roles still use the IT request form.',
+      'Pending approvals is now called Trip Approvals.',
+      'The loading screen says "Your data is on the way".',
+    ],
+  },
+  {
     version: '1.24.0', date: '2026-12-20', title: 'Animated CarGO logo for the opening and loading screens',
     changes: [
       'The CarGO logo now plays a short animation when you first open the portal in your browser.',

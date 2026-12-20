@@ -15,7 +15,7 @@ TEMPLATE_ROOT = Path(settings.BASE_DIR) / "templates"
 LOADER_INCLUDE = "{% include 'partials/cargo_loader.html' %}"
 # Full pages that deliberately have no loader. A new full page must either include it or be listed here.
 PAGES_WITHOUT_LOADER = {
-    "error_pages/404_page.html", "error_pages/500_page.html", "error_pages/503_page.html",  # shown when the app is down
+    "error_pages/403_page.html", "error_pages/404_page.html", "error_pages/500_page.html", "error_pages/503_page.html",  # shown when the app is down
     "Accountant/index.html",  # not used by any view
     "ops_reports/index.html",  # built from ops_reports/frontend/index.html, which holds its own copy of the loader
 }
@@ -102,7 +102,7 @@ class LoaderInServedPagesTests(TestCase):
 
 class VersionMilestoneTests(TestCase):
     def test_footer_version_matches_the_newest_release_note(self):
-        self.assertEqual(settings.APP_VERSION, "1.24.0")
+        # The exact version is checked by the newest release test file (tests_release_1_24_1.py).
         campus, _ = Campus.objects.get_or_create(id=1, defaults={"name": "Campus Main"})
         self.client.force_login(get_user_model().objects.create_user(
             email="reader@example.org", password="correct-horse", type="LE", campus=campus))

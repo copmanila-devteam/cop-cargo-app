@@ -7,7 +7,7 @@ import { MON, dShort, dateLabel, num, peso, peso2, timeLabel, wkLabel } from '..
 import { VIEWER, approveBooking, approveLeader, fetchPendingBookings, fetchPendingLeaders, rejectBooking, rejectLeader, type ActionResult, type PendingBooking, type PendingLeader } from '../lib/api';
 import { DebouncedInput } from '../components/DebouncedInput';
 import { ALL_ROWS } from '../lib/useTable';
-import { canFilterByCampus, canSeeAmounts, recordsLabel, roleFromViewer } from '../lib/roles';
+import { canFilterByCampus, canSeeAmounts, recordsLabel, recordsTabsFor, roleFromViewer, type RecordsTab } from '../lib/roles';
 import { pLabel, selectableWeeks } from '../lib/dataset';
 import { isoWeek } from '../lib/email';
 import type { Flag, RecordFilter, Trip } from '../lib/types';
@@ -162,19 +162,10 @@ function RecordsTable() {
   );
 }
 
-type ApprovalTab = 'records' | 'pending' | 'leaders' | 'history' | 'desk';
-/** Their own records come first; the other tabs are the pages the original portal gave each role. */
-const PASTOR_TABS: { id: ApprovalTab; label: string }[] = [
-  { id: 'records', label: 'Records' }, { id: 'pending', label: 'Trip Approvals' },
-  { id: 'leaders', label: 'Leader approvals' }, { id: 'history', label: 'Approval history' },
-];
-const CASHIER_TABS: { id: ApprovalTab; label: string }[] = [{ id: 'records', label: 'Records' }, { id: 'desk', label: 'Cashier desk' }];
-
-/** Records first. The Pastor and the Cashier also get the tabs of the pages the original portal gave their role. */
+/** Records first. The Pastor and the Cashier also get the tabs of the pages the original portal gave their role, plus any shared from the other role. */
 export function Records() {
-  const role = roleFromViewer(VIEWER);
-  const roleTabs = role === 'pastor' ? PASTOR_TABS : role === 'cashier' ? CASHIER_TABS : null;
-  const [activeTab, setActiveTab] = useState<ApprovalTab>('records');
+  const roleTabs = recordsTabsFor(roleFromViewer(VIEWER), VIEWER?.permissions ?? []);
+  const [activeTab, setActiveTab] = useState<RecordsTab>('records');
   if (!roleTabs) return <RecordsTable />;
   return (
     <>

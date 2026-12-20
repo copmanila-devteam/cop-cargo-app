@@ -45,6 +45,8 @@ export interface PageConfig {
   adminOnly?: boolean;
   /** Only these roles see it in the sidebar and can open it. Leave out for everyone. */
   roles?: RoleKey[];
+  /** With `roles`: the page also opens for a person of another role who holds one of these permissions (shared per person in User permissions). */
+  rolesOrAnyPermission?: string[];
   /** Permission codes (from the User permissions matrix); the person needs at least one. Replaces `roles` for pages that can be delegated. */
   anyPermission?: string[];
   /** Show the period/campus filters and Export button. */
@@ -59,7 +61,7 @@ export interface PageConfig {
 
 export const ROUTES: Record<View, PageConfig> = {
   overview:    { title: 'Operations overview', label: 'Overview', component: Overview, nav: 'workspace', reportTools: true },
-  approvals:   { title: 'Trip Approvals', label: 'Trip Approvals', component: Approvals, nav: 'foryou', portalFor: ['pastor'], reportTools: true, roles: ['pastor', 'admin', 'management'] },
+  approvals:   { title: 'Trip Approvals', label: 'Trip Approvals', component: Approvals, nav: 'foryou', portalFor: ['pastor'], reportTools: true, roles: ['pastor', 'admin', 'management'], rolesOrAnyPermission: ['approve_bookings'] },
   alerts:      { title: 'Alerts', label: 'Alerts', component: Alerts, nav: 'foryou' },
   reconcile:   { title: 'Reconcile', label: 'Reconcile', component: Reconcile, nav: 'foryou', reportTools: true, roles: ['cashier', 'accounting', 'admin', 'management'] },
   roster:      { title: 'Service roster', label: 'Service roster', component: Roster, nav: 'foryou', roles: ['pastor', 'admin', 'management'] },
@@ -84,7 +86,10 @@ export const ROUTES: Record<View, PageConfig> = {
 
 const isPageEnabled = (value: View) => !ROUTES[value].hiddenUntilBackendReady;
 
-const roleOk = (value: View) => { const allowedRoles = ROUTES[value].roles; return !allowedRoles || allowedRoles.includes(roleFromViewer(VIEWER)); };
+const roleOk = (value: View) => {
+  const { roles: allowedRoles, rolesOrAnyPermission: sharedPermissions } = ROUTES[value];
+  return !allowedRoles || allowedRoles.includes(roleFromViewer(VIEWER)) || !!sharedPermissions?.some(code => VIEWER?.permissions?.includes(code));
+};
 
 /** Pages that follow the permission matrix: the person needs at least one of the listed permissions (an uploaded export has no viewer, so it shows everything). */
 const hiddenFromNav = (value: View) => {

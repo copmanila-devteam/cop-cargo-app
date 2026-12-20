@@ -64,3 +64,26 @@ const PORTAL_LINK: Partial<Record<RoleKey, { label: string; url: string }>> = {
   cashier: { label: 'Open the old view', url: '/?classic=1' },
 };
 export const portalLinkFor = (viewer: ApiResponse['viewer'] | null | undefined) => PORTAL_LINK[roleFromViewer(viewer)] ?? null;
+
+/** Tabs of the records page. */
+export type RecordsTab = 'records' | 'pending' | 'leaders' | 'history' | 'desk';
+const RECORDS_TAB_LABEL: Record<RecordsTab, string> = {
+  records: 'Records', pending: 'Trip Approvals', leaders: 'Leader approvals', history: 'Approval history', desk: 'Cashier desk',
+};
+
+/**
+ * The tabs a Pastor or a Cashier gets. Each starts with the tabs of the original portal pages of that role, then gains the
+ * tabs of the other role for every permission the System Admin gave that person (User permissions, "This person" column).
+ * Every other role has no tabs (null): it sees the records table alone.
+ */
+export function recordsTabsFor(role: RoleKey, permissions: readonly string[] = []): { id: RecordsTab; label: string }[] | null {
+  if (role !== 'pastor' && role !== 'cashier') return null;
+  const isPastor = role === 'pastor';
+  const has = (code: string) => permissions.includes(code);
+  const tabs: RecordsTab[] = ['records'];
+  if (isPastor || has('approve_bookings')) tabs.push('pending');
+  if (isPastor || has('approve_accounts')) tabs.push('leaders');
+  if (isPastor || has('approve_bookings')) tabs.push('history');
+  if (!isPastor || has('release_vouchers')) tabs.push('desk');
+  return tabs.map(id => ({ id, label: RECORDS_TAB_LABEL[id] }));
+}

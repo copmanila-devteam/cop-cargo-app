@@ -24,6 +24,7 @@ import { LiveBoard } from './pages/LiveBoard';
 import { Fares } from './pages/Fares';
 import { AuditLog } from './pages/AuditLog';
 import { Backups } from './pages/Backups';
+import { SignIns } from './pages/SignIns';
 import { SystemHealth } from './pages/SystemHealth';
 import { Issues, ReportIssuePage } from './pages/Issues';
 import { ManageData } from './pages/ManageData';
@@ -75,6 +76,7 @@ export const ROUTES: Record<View, PageConfig> = {
   fares:       { title: 'Fare matrix', label: 'Fare matrix', component: Fares, nav: 'foryou', anyPermission: ['edit_fares', 'view_fares'] },
   audit:       { title: 'Audit log', label: 'Audit log', component: AuditLog, nav: 'foryou', anyPermission: ['view_audit'] },
   health:      { title: 'System health', label: 'System health', component: SystemHealth, nav: 'foryou', anyPermission: ['view_audit'] },
+  signins:     { title: 'Sign-ins', label: 'Sign-ins', component: SignIns, nav: 'foryou', anyPermission: ['view_audit'] },
   backups:     { title: 'Backups', label: 'Backups', component: Backups, nav: 'foryou', anyPermission: ['manage_backups'] },
   manage:      { title: 'Manage data', label: 'Manage data', component: ManageData, nav: 'foryou', anyPermission: ['manage_data', 'edit_fares', 'manage_users'] },
   reportissue: { title: 'Report an issue', label: 'Report an issue', component: ReportIssuePage, nav: 'foryou' },

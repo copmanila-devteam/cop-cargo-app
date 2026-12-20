@@ -172,6 +172,15 @@ export interface AuditEntry { id: number; when: string; who: string; action: str
 export interface AuditLogResponse { rows: AuditEntry[]; total: number; truncated: boolean }
 export const fetchAuditLog = () => sendPortalJson<AuditLogResponse | SetupNeeded>(API_URL.replace(/records\/?$/, 'audit/'));
 
+/** Sign-in analytics. `people` has one row per account; `latest` the newest tries, successful or not. */
+export interface SignInPerson {
+  id: number; name: string; email: string; role: string; campus: string; is_active: boolean; last_sign_in: string; device: string; browser: string; method: string;
+  sign_ins_30_days: number; failed_30_days: number; last_failed: string;
+}
+export interface SignInTry { id: number; when: string; email: string; succeeded: boolean; device: string; browser: string; address: string; method: string }
+export interface SignInAnalytics { people: SignInPerson[]; latest: SignInTry[]; kept_days: number; recent_days: number; latest_limit: number }
+export const fetchSignIns = () => sendPortalJson<SignInAnalytics | SetupNeeded>(API_URL.replace(/records\/?$/, 'sign-ins/'));
+
 export type HealthStatus = 'ok' | 'warn' | 'fail';
 export interface HealthCheck { check: string; status: HealthStatus; last_run: string; detail: string }
 export const fetchSystemHealth = () => sendPortalJson<{ checks: HealthCheck[] } | SetupNeeded>(API_URL.replace(/records\/?$/, 'health/'));

@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.22',
+        'date': date(2026, 12, 21),
+        'title': 'Switch between the Pastor view and the Cashier view',
+        'changes': [
+            "A person who serves as both Pastor and Cashier can now switch between the two views. A Switch to Pastor view or Switch to Cashier view button is at the top of the original pages, and both views are in the Operations Intelligence menu.",
+            "System Admin: to give someone the second view, open User permissions, find the person, and tick Approve and reject bookings (for a Cashier) or Verify and release vouchers (for a Pastor) under This person. Tick Approve and reject leader accounts as well if the Cashier should also approve new leaders.",
+            "Nothing changes for people with one role: they see no new button.",
+        ]
+    },
+    {
         'version': '1.24.21',
         'date': date(2026, 12, 21),
         'title': 'Sign-ins page: last sign-in, device, browser and method for every account',

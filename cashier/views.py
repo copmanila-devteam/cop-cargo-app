@@ -93,6 +93,17 @@ def release_notes(request):
     # Hardcoded release notes for now - could be moved to a model or markdown file later
     releases = [
         {
+            'version': '1.24.0',
+            'date': date(2026, 12, 20),
+            'title': 'Animated CarGO logo for the opening and loading screens',
+            'changes': [
+                'The CarGO logo now plays a short animation when you first open the portal in your browser.',
+                'On every other page, the logo keeps moving while the page loads and while the next page is on its way.',
+                'The reports pages show the same logo while they start.',
+                'Phones and computers set to reduce motion show the logo without movement.',
+            ]
+        },
+        {
             'version': '1.23.1',
             'date': date(2026, 12, 17),
             'title': 'Automated checks before each update',

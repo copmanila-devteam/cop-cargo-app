@@ -41,7 +41,7 @@ from .helpers import get_image_hash
 from openpyxl.worksheet.table import Table, TableStyleInfo
 import openpyxl
 import secrets
-from .remarks_views import get_role_remarks
+from .remarks_views import REMARK_EXPORT_HEADERS, get_role_remarks, latest_role_remarks_for, remark_export_cells
 from ops_reports.permissions import has_permission
 from .utils import schedules_for_campus, event_for_campus, event_day_codes, days_until, WEEKDAY_CODES
 import logging
@@ -1163,11 +1163,12 @@ class CashierView(LoginRequiredMixin, View):
             worksheet.title = 'Cashier'
 
 
-            headers = ['Leader Name', 'Origin','Campus', 'Service Schedule', 'Date & Time Arrived', 'Vehicle Type','Number of Members','Subsidy Amount','Amount Released','Remarks']
+            headers = ['Leader Name', 'Origin','Campus', 'Service Schedule', 'Date & Time Arrived', 'Vehicle Type','Number of Members','Subsidy Amount','Amount Released', *REMARK_EXPORT_HEADERS]
 
             worksheet.append(headers)
 
 
+            role_remarks = latest_role_remarks_for(cashier_data)
             for row_num, cashier in enumerate(cashier_data, start=2):
 
                 num_members = CargoDetails.objects.filter(cashier=cashier).count()
@@ -1196,7 +1197,7 @@ class CashierView(LoginRequiredMixin, View):
 
                         cashier.amount_released,
 
-                        cashier.remarks,
+                        *remark_export_cells(cashier, role_remarks),
 
                     ])
 
@@ -1487,10 +1488,11 @@ class AccountingView(LoginRequiredMixin, View):
             worksheet = workbook.active
 
             worksheet.title = 'Cashier'
-            headers = ['Leader Name', 'Origin','Campus', 'Service Schedule', 'Date & Time Arrived', 'Vehicle Type','Number of Members','Subsidy Amount','Amount Released','Remarks']
+            headers = ['Leader Name', 'Origin','Campus', 'Service Schedule', 'Date & Time Arrived', 'Vehicle Type','Number of Members','Subsidy Amount','Amount Released', *REMARK_EXPORT_HEADERS]
 
             worksheet.append(headers)
 
+            role_remarks = latest_role_remarks_for(cashier_data)
             for row_num, cashier in enumerate(cashier_data, start=2):
                 num_members = CargoDetails.objects.filter(cashier=cashier).count()
                 time_arrived = cashier.time_arrived.astimezone() if cashier.time_arrived else None
@@ -1507,7 +1509,7 @@ class AccountingView(LoginRequiredMixin, View):
                         num_members,
                         cashier.subsidy_amount,
                         cashier.amount_released,
-                        cashier.remarks,
+                        *remark_export_cells(cashier, role_remarks),
                     ])
 
                 worksheet.cell(row=row_num, column=8).number_format = '0.00'
@@ -2239,10 +2241,11 @@ class ReportsView(LoginRequiredMixin, TemplateView):
             headers = [
                 'Leader Name', 'Origin', 'Campus', 'Service Schedule',
                 'Date & Time Arrived', 'Vehicle Type', 'Number of Members',
-                'Subsidy Amount', 'Amount Released', 'Remarks'
+                'Subsidy Amount', 'Amount Released', *REMARK_EXPORT_HEADERS
             ]
             worksheet.append(headers)
 
+            role_remarks = latest_role_remarks_for(cashier_data)
             for row_num, cashier in enumerate(cashier_data, start=2):
                 num_members = CargoDetails.objects.filter(cashier=cashier).count()
                 time_arrived = cashier.time_arrived.astimezone()
@@ -2256,7 +2259,7 @@ class ReportsView(LoginRequiredMixin, TemplateView):
                     num_members,
                     cashier.subsidy_amount,
                     cashier.amount_released,
-                    cashier.remarks,
+                    *remark_export_cells(cashier, role_remarks),
                 ])
                 worksheet.cell(row=row_num, column=8).number_format = '0.00'
                 worksheet.cell(row=row_num, column=9).number_format = '0.00'

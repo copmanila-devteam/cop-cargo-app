@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import type { ApiRecord, Trip, UnpaidRule } from './types';
+import type { ApiRecord, RoleRemark, Trip, UnpaidRule } from './types';
 import { agg, inScope, type Scope } from './metrics';
 import type { Dataset } from './dataset';
 import { inPeriod } from './dataset';
@@ -11,6 +11,9 @@ export const EXPORT_COLUMNS = [
   'Leader Name', 'Origin', 'Campus', 'Service Schedule', 'Date & Time Arrived',
   'Vehicle Type', 'Number of Members', 'Subsidy Amount', 'Amount Released', 'Remarks',
 ] as const;
+
+/** Name of the remarks column in exports made by release 1.24.2 and later. */
+export const SYSTEM_REMARKS_COLUMN = 'System Remarks';
 
 const MONTHS: Record<string, number> = {
   january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7,
@@ -38,7 +41,8 @@ export async function parseCashierExport(file: File): Promise<ApiRecord[]> {
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: null });
   const header = (rows[0] ?? []).map(str);
-  const bad = EXPORT_COLUMNS.some((column, index) => header[index] !== column);
+  // Release 1.24.2 renamed the last column to "System Remarks" and added one column per role after it; older files still open.
+  const bad = EXPORT_COLUMNS.some((column, index) => header[index] !== column && !(column === 'Remarks' && header[index] === SYSTEM_REMARKS_COLUMN));
   if (bad) throw new Error(`Unexpected columns. Expected: ${EXPORT_COLUMNS.join(', ')}. Got: ${header.join(', ')}`);
   return rows.slice(1).filter(row => row.some(value => value != null && value !== '')).map(row => {
     const parts = str(row[3]).split('|');
@@ -86,6 +90,9 @@ export function wowRows(dataset: Dataset, period: Period, scope: Scope, rule: Un
   ];
 }
 
+/** One role's remark for a spreadsheet cell: the text, then who wrote it. Empty when that role left none. */
+const roleRemarkCell = (remark: RoleRemark | null) => (remark ? `${remark.text} (${remark.by})` : '');
+
 /** Build and download an .xlsx: records, by-campus summary, and the last 3 weeks' WoW comparisons. */
 export function downloadXlsx(trips: Trip[], dataset: Dataset, period: Period, scope: Scope, rule: UnpaidRule, filename: string) {
   const campuses = dataset.campuses;
@@ -93,9 +100,10 @@ export function downloadXlsx(trips: Trip[], dataset: Dataset, period: Period, sc
   const tripsSheet = XLSX.utils.json_to_sheet(trips.map(trip => ({
     Leader: trip.driverName, 'Date arrived': dateLabel(trip.date), Time: timeLabel(trip.timestamp), Origin: trip.origin,
     Campus: 'Campus ' + trip.campus, Service: trip.serviceDay + ' ' + trip.serviceTime, Vehicle: trip.vehicle, Members: trip.memberCount,
-    'Subsidy amount': trip.subsidyAmount, 'Amount released': trip.releasedAmount, Remarks: trip.remarks,
+    'Subsidy amount': trip.subsidyAmount, 'Amount released': trip.releasedAmount, 'System remarks': trip.remarks,
+    'Pastor remarks': roleRemarkCell(trip.roleRemarks.PTR), 'Cashier remarks': roleRemarkCell(trip.roleRemarks.FI), 'Accounting remarks': roleRemarkCell(trip.roleRemarks.ACNT),
   })));
-  tripsSheet['!cols'] = [22, 14, 10, 28, 18, 18, 10, 9, 14, 15, 50].map(wch => ({ wch }));
+  tripsSheet['!cols'] = [22, 14, 10, 28, 18, 18, 10, 9, 14, 15, 50, 40, 40, 40].map(wch => ({ wch }));
   XLSX.utils.book_append_sheet(workbook, tripsSheet, 'Cashier records');
   const camps = campuses.map(campus => {
     const totals = agg(trips.filter(trip => trip.campus === campus), rule);

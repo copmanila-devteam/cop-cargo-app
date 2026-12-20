@@ -12,6 +12,32 @@ from .models import Cashier, RemarksList
 REMARK_ROLES = ('PTR', 'FI', 'ACNT')
 
 
+# Excel export columns, one per remark owner. The first is the remark CarGO writes itself (for example "LATE - 12 mins").
+REMARK_EXPORT_HEADERS = ['System Remarks', 'Pastor Remarks', 'Cashier Remarks', 'Accounting Remarks']
+
+
+def latest_role_remarks_for(cashiers):
+    """Latest remark per role for many Cashier entries in one query: {cashier_id: {'PTR': {...}, 'FI': {...}, 'ACNT': {...}}}."""
+    remarks_by_cashier = {}
+    entries = (RemarksList.objects
+               .filter(cashier_id__in=[cashier.pk for cashier in cashiers], user__isnull=False, user__type__in=REMARK_ROLES)
+               .select_related('user')
+               .order_by('timestamp'))
+    for remark in entries:  # ascending, so the latest remark of each role wins
+        remarks_by_cashier.setdefault(remark.cashier_id, {})[remark.user.type] = serialize_remark(remark)
+    return remarks_by_cashier
+
+
+def remark_export_cells(cashier, remarks_by_cashier):
+    """The four remark cells of one export row, in REMARK_EXPORT_HEADERS order. A role remark ends with who wrote it."""
+    role_remarks = remarks_by_cashier.get(cashier.pk, {})
+    cells = [cashier.remarks or '']
+    for role in REMARK_ROLES:
+        remark = role_remarks.get(role)
+        cells.append(f"{remark['description']} ({remark['user_name']})" if remark else '')
+    return cells
+
+
 def serialize_remark(remark):
     user = remark.user
     return {

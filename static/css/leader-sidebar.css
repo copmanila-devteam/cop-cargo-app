@@ -1,0 +1,46 @@
+/*
+ * Leader pages: side menu that collapses to icons (templates/base.html, static/js/leader-sidebar.js).
+ * Same behaviour and the same remembered choice ("cargo-sidebar") as the Operations Intelligence sidebar.
+ * The menu is fixed to the left edge and the page is pushed right by its width, so page templates need no change.
+ */
+:root { --leader-side-width: 232px; --leader-side-rail-width: 64px; --leader-topbar-height: 56px; }
+html.leader-side-collapsed { --leader-side-width: var(--leader-side-rail-width); }
+body { padding-left: var(--leader-side-width); transition: padding-left 0.18s ease; }
+
+.leader-side { position: fixed; z-index: 1030; top: 0; bottom: 0; left: 0; width: var(--leader-side-width); display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; overflow-x: hidden; overflow-y: auto; background: #ffffff; border-right: 1px solid #dfe6e2; transition: width 0.18s ease; }
+.leader-side-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.leader-side-logo { height: 34px; width: auto; }
+.leader-side-toggle { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid #0a7d5a; border-radius: 10px; background: #ffffff; color: #0a7d5a; cursor: pointer; }
+.leader-side-toggle:hover, .leader-side-toggle:focus-visible { background: #e6f3ed; }
+.leader-side-toggle:focus-visible, .leader-nav-link:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+.leader-side-toggle svg { transition: transform 0.18s ease; }
+.leader-side-caption { margin: 6px 6px 8px; font: 700 10px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7a73; white-space: nowrap; }
+.leader-nav { display: flex; flex-direction: column; gap: 4px; flex: none; }
+.leader-nav-link, .leader-nav-link:not(.btn) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #15211c; font: 600 15px/1.2 Inter, system-ui, sans-serif; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.leader-nav-link svg { flex: none; }
+.leader-nav-link:hover { background: #f1f5f3; color: #075c42; text-decoration: none; }
+.leader-nav-link.on { background: #e6f3ed; color: #075c42; }
+.leader-side-logout { margin: auto 0 0; padding-top: 12px; }
+.leader-logout-button { color: #b3261e; }
+.leader-logout-button:hover { background: #fdf1ef; color: #8c1d18; }
+
+.leader-topbar { position: sticky; z-index: 1020; top: 0; display: flex; align-items: center; gap: 12px; min-height: var(--leader-topbar-height); padding: 8px 16px; background: #ffffff; border-bottom: 1px solid #dfe6e2; }
+.leader-topbar-title { font: 700 11px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7a73; }
+.leader-side-backdrop { position: fixed; z-index: 1025; inset: 0; background: rgba(0, 0, 0, 0.45); }
+
+/* Collapsed: icons only. The name of each page stays as the tooltip and for screen readers. */
+html.leader-side-collapsed .leader-side { padding-left: 8px; padding-right: 8px; }
+html.leader-side-collapsed .leader-side-logo, html.leader-side-collapsed .leader-side-caption, html.leader-side-collapsed .leader-nav-label { display: none; }
+html.leader-side-collapsed .leader-side-top { justify-content: center; }
+html.leader-side-collapsed .leader-side-toggle svg { transform: rotate(180deg); }
+html.leader-side-collapsed .leader-nav-link { justify-content: center; padding: 0; }
+
+/* Phone: the page always keeps the narrow icon column. Expanding lays the full menu over the page instead of squeezing it. */
+@media (max-width: 780px) {
+  :root { --leader-side-rail-width: 56px; }
+  body { padding-left: var(--leader-side-rail-width); transition: none; }
+  html:not(.leader-side-collapsed) .leader-side { width: min(260px, 82vw); box-shadow: 0 0 40px rgba(0, 0, 0, 0.3); }
+  .leader-topbar { padding: 8px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { body, .leader-side, .leader-side-toggle svg { transition: none; } }
+@media print { .leader-side, .leader-topbar, .leader-side-backdrop { display: none; } body { padding-left: 0; } }

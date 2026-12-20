@@ -155,7 +155,9 @@ class ReportButtonOnLeaderPagesTests(TestCase):
             self.assertIn('id="report-problem-dialog"', page, url_name)
             self.assertIn("js/report-problem.js", page, url_name)
             self.assertIn('data-screenshot-library="/static/js/vendor/html2canvas.min.js"', page, url_name)
-            self.assertLess(page.index('id="report-problem-open"'), page.index('id="navbarNav"'), url_name)
+            # 1.24.16: the top bar with the collapsing menu became a side menu; the button sits in the slim bar at the top.
+            top_bar = page[page.index('<header class="leader-topbar">'):page.index("</header>")]
+            self.assertIn('id="report-problem-open"', top_bar, url_name)
 
     def test_screenshot_library_is_fetched_only_when_the_button_is_pressed(self):
         self.client.force_login(make_user("leader3@example.org", "LE", is_active_leader=True))

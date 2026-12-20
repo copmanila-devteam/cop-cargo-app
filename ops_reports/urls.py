@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/fares/", views.fares_api, name="ops-reports-fares-api"),
     path("api/issues/", issues_views.issues_api, name="ops-reports-issues-api"),
     path("api/issues/report/", issues_views.report_issue_api, name="ops-reports-issue-report-api"),
+    path("api/issues/report-anonymous/", issues_views.report_issue_anonymous_api, name="ops-reports-issue-report-anonymous-api"),
     path("api/reauth/", reauth.reauth_api, name="ops-reports-reauth-api"),
     path("api/permissions/", manage_views.permissions_api, name="ops-reports-permissions-api"),
     path("api/manage/", manage_views.manage_index_api, name="ops-reports-manage-index-api"),

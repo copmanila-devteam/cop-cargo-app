@@ -8,13 +8,17 @@ POST /reports/api/issues/<id>/      -> change it {status, assigned_to, message};
 GET  /reports/api/issues/report/    -> the issues the signed-in person reported themselves (any role, newest first)
 POST /reports/api/issues/report/    -> report a technical issue to the System Admin {category, subject, message, page, screenshot}
 GET  /reports/api/issues/<id>/screenshot/ -> the picture sent with a report (issue managers and the person who sent it)
+GET  /reports/api/issues/report-anonymous/ -> the report categories, for the sign-in page (no sign-in needed)
+POST /reports/api/issues/report-anonymous/ -> a report from someone who cannot sign in {category, subject, message, page, screenshot, email | cop_id | first_name + last_name}
 """
 import base64
 import binascii
 import json
+from datetime import timedelta
 from io import BytesIO
 
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.http import FileResponse, JsonResponse
 from django.utils import timezone
@@ -24,7 +28,8 @@ from PIL import Image, UnidentifiedImageError
 from Account.models import UserType
 from cashier.models import Campus
 
-from .models import Issue, IssueMessage
+from .audit import client_ip_address
+from .models import Issue, IssueMessage, LoginAttempt
 from .permissions import has_permission
 
 ISSUE_MANAGER_TYPES = {"MGMT", "ADMIN"}  # people who can be assigned an issue; System Admin (superuser) is always included
@@ -37,6 +42,12 @@ MAX_BROWSER_LENGTH = Issue._meta.get_field("browser").max_length
 # The browser shrinks the screenshot before sending it; anything larger than this is refused. Django's own request limit is 2.5 MB.
 MAX_SCREENSHOT_BYTES = 1_500_000
 SCREENSHOT_FILE_TYPES = {"JPEG": ("jpg", "image/jpeg"), "PNG": ("png", "image/png")}
+# Reports sent without signing in: at most this many per hour from one address, so the form cannot be used to flood the Issues page.
+ANONYMOUS_REPORTS_PER_HOUR = 5
+ANONYMOUS_REPORT_WINDOW_SECONDS = 60 * 60
+MAX_CONTACT_LENGTH = 150
+SIGN_IN_HISTORY_HOURS = 24
+ANONYMOUS_CONTACT_NEEDED = "Tell us who you are: your email, your COP ID or Go Group ID, or your first and last name."
 
 
 def can_manage_issues(user) -> bool:
@@ -213,27 +224,43 @@ def sign_in_summary(user) -> str:
     return f"Signed in: yes, as {role}. Last sign-in: {last_sign_in}"
 
 
-def create_reported_issue(request):
+def read_report(request):
+    """
+    The parts every report has, signed in or not: (report, error answer).
+    report = {body, category, subject, message, page, browser, screenshot_file, screenshot_extension}.
+    """
     body = read_json_body(request)
     if body is None:
-        return JsonResponse({"error": "Send the report as JSON."}, status=400)
+        return None, JsonResponse({"error": "Send the report as JSON."}, status=400)
     category = str(body.get("category") or "Other").strip()
     if category not in REPORT_CATEGORIES:
         category = "Other"
     subject = str(body.get("subject") or "").strip()
     message = str(body.get("message") or "").strip()
     if not subject:
-        return JsonResponse({"error": "Write a short title for the problem."}, status=400)
+        return None, JsonResponse({"error": "Write a short title for the problem."}, status=400)
     if not message:
-        return JsonResponse({"error": "Describe what happened so the System Admin can look into it."}, status=400)
+        return None, JsonResponse({"error": "Describe what happened so the System Admin can look into it."}, status=400)
     if len(message) > MAX_MESSAGE_LENGTH:
-        return JsonResponse({"error": f"The description can be at most {MAX_MESSAGE_LENGTH} characters."}, status=400)
+        return None, JsonResponse({"error": f"The description can be at most {MAX_MESSAGE_LENGTH} characters."}, status=400)
     screenshot_file, screenshot_extension, screenshot_error = read_screenshot(body.get("screenshot"))
     if screenshot_error:
-        return JsonResponse({"error": screenshot_error}, status=400)
+        return None, JsonResponse({"error": screenshot_error}, status=400)
+    return {
+        "body": body, "category": category, "subject": subject, "message": message,
+        "page": str(body.get("page") or "").strip()[:MAX_PAGE_URL_LENGTH],
+        "browser": str(request.META.get("HTTP_USER_AGENT") or "").strip()[:MAX_BROWSER_LENGTH],
+        "screenshot_file": screenshot_file, "screenshot_extension": screenshot_extension,
+    }, None
+
+
+def create_reported_issue(request):
+    report, error_answer = read_report(request)
+    if error_answer:
+        return error_answer
+    category, subject, message, page, browser = report["category"], report["subject"], report["message"], report["page"], report["browser"]
+    screenshot_file, screenshot_extension = report["screenshot_file"], report["screenshot_extension"]
     full_subject = f"[{category}] {subject}"[:MAX_SUBJECT_LENGTH]
-    page = str(body.get("page") or "").strip()[:MAX_PAGE_URL_LENGTH]
-    browser = str(request.META.get("HTTP_USER_AGENT") or "").strip()[:MAX_BROWSER_LENGTH]
     campus = getattr(request.user, "campus", None)
     details = "\n".join(line for line in [
         message, "",
@@ -275,3 +302,113 @@ def issue_screenshot(request, pk):
     response["X-Content-Type-Options"] = "nosniff"
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+# ---------- report from the sign-in page, without signing in ----------
+
+
+def read_contact(body):
+    """Who the person says they are: (contact, error text). One way is enough: email, COP ID / Go Group ID, or first and last name."""
+    contact = {name: str(body.get(name) or "").strip()[:MAX_CONTACT_LENGTH] for name in ("email", "cop_id", "first_name", "last_name")}
+    if not (contact["email"] or contact["cop_id"] or (contact["first_name"] and contact["last_name"])):
+        return contact, ANONYMOUS_CONTACT_NEEDED
+    return contact, ""
+
+
+def accounts_matching(contact):
+    """Accounts that fit what the person typed, best clue first. Nothing here is ever told to the person who sent the report."""
+    if contact["email"]:
+        return UserType.objects.filter(email__iexact=contact["email"])
+    if contact["cop_id"].isdigit():
+        return UserType.objects.filter(go_group_id=int(contact["cop_id"]))
+    if contact["first_name"] and contact["last_name"]:
+        return UserType.objects.filter(first_name__iexact=contact["first_name"], last_name__iexact=contact["last_name"])
+    return UserType.objects.none()
+
+
+def account_summary(accounts):
+    """One line for the System Admin: whether an account fits, and its state."""
+    found = list(accounts.select_related("campus")[:3])
+    if not found:
+        return "Account match: none"
+    if len(found) > 1:
+        return f"Account match: more than one account ({', '.join(account.email for account in found)})"
+    account = found[0]
+    state = "active" if account.is_active else "switched off"
+    if account.type == "LE":
+        state += ", leader approved" if account.is_active_leader else ", leader not approved yet"
+    return f"Account match: {account.email} ({account.get_type_display()}, {campus_label(account.campus) or 'no campus'}, {state}). Last sign-in: {local_time_text(account.last_login) or 'never'}"
+
+
+def sign_in_monitoring(email, ip_address):
+    """Recent sign-in tries for the email the person typed and from their address, so an account problem shows at once."""
+    since = timezone.now() - timedelta(hours=SIGN_IN_HISTORY_HOURS)
+    lines = []
+    if email:
+        for_email = LoginAttempt.objects.filter(email__iexact=email, at__gte=since)
+        lines.append(f"Sign-ins with this email in the last {SIGN_IN_HISTORY_HOURS} hours: {for_email.filter(success=False).count()} failed, {for_email.filter(success=True).count()} successful")
+    if ip_address:
+        lines.append(f"Failed sign-ins from this address in the last {SIGN_IN_HISTORY_HOURS} hours: {LoginAttempt.objects.filter(ip=ip_address, at__gte=since, success=False).count()}")
+    return lines
+
+
+def is_over_the_anonymous_limit(ip_address):
+    """Counts this report and says whether the address has sent too many this hour."""
+    counter_key = f"ops-anonymous-report:{ip_address or 'unknown'}"
+    reports_so_far = cache.get(counter_key, 0)
+    if reports_so_far >= ANONYMOUS_REPORTS_PER_HOUR:
+        return True
+    cache.set(counter_key, reports_so_far + 1, ANONYMOUS_REPORT_WINDOW_SECONDS)
+    return False
+
+
+def create_anonymous_issue(request):
+    report, error_answer = read_report(request)
+    if error_answer:
+        return error_answer
+    body = report["body"]
+    # A field people never see. A filled one means a script sent the form: answer as if it worked and keep nothing.
+    if str(body.get("website") or "").strip():
+        return JsonResponse({"ok": True}, status=201)
+    contact, contact_error = read_contact(body)
+    if contact_error:
+        return JsonResponse({"error": contact_error}, status=400)
+    ip_address = client_ip_address(request)
+    if is_over_the_anonymous_limit(ip_address):
+        return JsonResponse({"error": "Too many reports were sent from this connection. Try again in an hour, or ask your leader to contact I.T."}, status=429)
+    accounts = accounts_matching(contact)
+    only_account = accounts.first() if accounts.count() == 1 else None
+    campus = only_account.campus if only_account else None
+    said_who = ", ".join(part for part in [
+        f"email {contact['email']}" if contact["email"] else "",
+        f"COP ID or Go Group ID {contact['cop_id']}" if contact["cop_id"] else "",
+        f"name {contact['first_name']} {contact['last_name']}".rstrip() if contact["first_name"] or contact["last_name"] else "",
+    ] if part)
+    details = "\n".join([
+        report["message"], "",
+        f"Page: {report['page']}" if report["page"] else "Page: not sent",
+        "Reported by: someone who was not signed in",
+        f"Says they are: {said_who}",
+        account_summary(accounts),
+        f"Campus: {campus_label(campus) or 'not known'}",
+        f"Browser: {report['browser'] or 'not sent'}",
+        f"Address: {ip_address or 'not known'}",
+        "Signed in: no",
+        *sign_in_monitoring(contact["email"], ip_address),
+        "Screenshot: attached" if report["screenshot_file"] else "Screenshot: none",
+    ])
+    issue = Issue.objects.create(subject=f"[Sign-in page] [{report['category']}] {report['subject']}"[:MAX_SUBJECT_LENGTH], campus=campus, raised_by=None,
+                                 page_url=report["page"], browser=report["browser"])
+    if report["screenshot_file"]:
+        issue.screenshot.save(f"issue-{issue.id}.{report['screenshot_extension']}", report["screenshot_file"])
+    IssueMessage.objects.create(issue=issue, author=None, body=details)
+    # The same answer whether or not an account fits, so the form cannot be used to find out who has an account.
+    return JsonResponse({"ok": True}, status=201)
+
+
+@require_http_methods(["GET", "POST"])
+def report_issue_anonymous_api(request):
+    """For the sign-in page: a person who cannot sign in can still reach the System Admin. Protected by the CSRF check, a per-address limit and a hidden trap field."""
+    if request.method == "POST":
+        return create_anonymous_issue(request)
+    return JsonResponse({"categories": REPORT_CATEGORIES})

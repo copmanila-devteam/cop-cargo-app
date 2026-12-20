@@ -61,7 +61,11 @@
                         <i class="bi bi-check-circle"></i>
                     </div>
                     <h5 class="mb-3">Confirm Approval</h5>
-                    <p class="text-muted mb-4">Are you sure you want to approve this request?</p>
+                    <p class="text-muted mb-3">Are you sure you want to approve this request?</p>
+                    <div class="text-start mb-4">
+                        <label class="form-label fw-semibold" for="approvalRemarks">Remarks (Optional)</label>
+                        <textarea class="form-control" id="approvalRemarks" rows="3" maxlength="300" placeholder="Add a note for this approval"></textarea>
+                    </div>
                     <div class="d-flex gap-2 justify-content-center">
                         <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
                             <i class="bi bi-x-lg me-1"></i> Cancel
@@ -84,7 +88,12 @@
                         <i class="bi bi-x-circle"></i>
                     </div>
                     <h5 class="mb-3">Confirm Rejection</h5>
-                    <p class="text-muted mb-4">Are you sure you want to reject this request?</p>
+                    <p class="text-muted mb-3">Are you sure you want to reject this request?</p>
+                    <div class="text-start mb-4">
+                        <label class="form-label fw-semibold" for="rejectionRemarks">Reason for rejecting</label>
+                        <textarea class="form-control" id="rejectionRemarks" rows="3" maxlength="300" required aria-describedby="rejectionRemarksError" placeholder="Say why, so the leader knows what to fix"></textarea>
+                        <div class="text-danger small mt-1" id="rejectionRemarksError" role="alert" hidden>Write the reason before rejecting.</div>
+                    </div>
                     <div class="d-flex gap-2 justify-content-center">
                         <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
                             <i class="bi bi-arrow-left me-1"></i> Cancel
@@ -320,10 +329,10 @@
                     <button class="btn btn-secondary" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle me-1"></i>Close
                     </button>
-                    <button class="btn btn-danger" onclick="rejectDirectly(${details.id})">
+                    <button class="btn btn-danger" onclick="showRejectionConfirmation(${details.id})">
                         <i class="bi bi-x-lg me-1"></i> Reject
                     </button>
-                    <button class="btn btn-success" onclick="approveDirectly(${details.id})">
+                    <button class="btn btn-success" onclick="showApprovalConfirmation(${details.id})">
                         <i class="bi bi-check-lg me-1"></i> Approve Now
                     </button>
                 </div>`;
@@ -333,18 +342,28 @@
 
         function showApprovalConfirmation(id) {
             pendingApprovalId = id;
+            document.getElementById('approvalRemarks').value = '';
+            // The details window is closed first: two open windows fight over the keyboard and the Remarks box cannot be typed in.
+            const openDetailsWindow = bootstrap.Modal.getInstance(document.getElementById('detailsModal'));
+            if (openDetailsWindow) openDetailsWindow.hide();
             const confirmModal = new bootstrap.Modal(document.getElementById('confirmApprovalModal'));
             confirmModal.show();
         }
 
         function showRejectionConfirmation(id) {
             pendingRejectionId = id;
+            document.getElementById('rejectionRemarks').value = '';
+            document.getElementById('rejectionRemarksError').hidden = true;
+            // The details window is closed first: two open windows fight over the keyboard and the Remarks box cannot be typed in.
+            const openDetailsWindow = bootstrap.Modal.getInstance(document.getElementById('detailsModal'));
+            if (openDetailsWindow) openDetailsWindow.hide();
             const confirmModal = new bootstrap.Modal(document.getElementById('confirmRejectionModal'));
             confirmModal.show();
         }
 
         document.getElementById('confirmApproveBtn').addEventListener('click', async function() {
             if (pendingApprovalId === null) return;
+            const approvalRemarks = document.getElementById('approvalRemarks').value.trim();
 
             const confirmModal = bootstrap.Modal.getInstance(document.getElementById('confirmApprovalModal'));
             confirmModal.hide();
@@ -352,7 +371,8 @@
             try {
                 const response = await fetch(`/leader/${pendingApprovalId}/approve/`, {
                     method: 'POST',
-                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ remarks: approvalRemarks })
                 });
 
                 if (response.ok) {
@@ -377,6 +397,13 @@
 
         document.getElementById('confirmRejectBtn').addEventListener('click', async function() {
             if (pendingRejectionId === null) return;
+            const rejectionRemarksField = document.getElementById('rejectionRemarks');
+            const rejectionRemarks = rejectionRemarksField.value.trim();
+            if (!rejectionRemarks) {
+                document.getElementById('rejectionRemarksError').hidden = false;
+                rejectionRemarksField.focus();
+                return;
+            }
 
             const confirmModal = bootstrap.Modal.getInstance(document.getElementById('confirmRejectionModal'));
             confirmModal.hide();
@@ -384,7 +411,8 @@
             try {
                 const response = await fetch(`/leader/${pendingRejectionId}/reject/`, {
                     method: 'POST',
-                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ remarks: rejectionRemarks })
                 });
 
                 if (response.ok) {
@@ -407,54 +435,5 @@
             }
         });
 
-        async function approveDirectly(id) {
-            try {
-                const response = await fetch(`/leader/${id}/approve/`, {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
-                });
-
-                if (response.ok) {
-                    const detailsModal = bootstrap.Modal.getInstance(document.getElementById('detailsModal'));
-                    if (detailsModal) {
-                        detailsModal.hide();
-                    }
-
-                    const ctrl = document.querySelector('[data-controller="cashier-table"]');
-                    const instance = Stimulus.getControllerForElementAndIdentifier(ctrl, 'cashier-table');
-                    instance.loadCashiers();
-                } else {
-                    showSupportError("Approval failed. Please try again.");
-                }
-            } catch (error) {
-                console.error(error);
-                showSupportError("An error occurred. Please try again.", error);
-            }
-        }
-
-        async function rejectDirectly(id) {
-            try {
-                const response = await fetch(`leader/${id}/reject/`, {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
-                });
-
-                if (response.ok) {
-                    const detailsModal = bootstrap.Modal.getInstance(document.getElementById('detailsModal'));
-                    if (detailsModal) {
-                        detailsModal.hide();
-                    }
-
-                    const ctrl = document.querySelector('[data-controller="cashier-table"]');
-                    const instance = Stimulus.getControllerForElementAndIdentifier(ctrl, 'cashier-table');
-                    instance.loadCashiers();
-                } else {
-                    showSupportError("Rejection failed. Please try again.");
-                }
-            } catch (error) {
-                console.error(error);
-                showSupportError("An error occurred. Please try again.", error);
-            }
-        }
     </script>
 {% endblock %}

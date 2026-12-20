@@ -3,15 +3,17 @@ import { useTable } from '../lib/useTable';
 
 interface Fare { city: string; campus: string; vehicle: string; price: number }
 
-/** Fare matrix as stored. Prices are changed under Manage data, limited to the campus assigned to the person. */
+/** Fare matrix as stored. Prices are changed under Manage data, limited to the campus assigned to the person.
+ *  People with view_fares only (Accounting by default) see the same table without the Edit button. */
 export function Fares() {
   const [rows, setRows] = useState<Fare[] | null>(null);
   const [err, setErr] = useState('');
+  const [canEdit, setCanEdit] = useState(false);
   useEffect(() => {
     const abortController = new AbortController();
     fetch('/reports/api/fares/', { credentials: 'same-origin', signal: abortController.signal })
       .then(response => (response.ok ? response.json() : Promise.reject(new Error('HTTP ' + response.status))))
-      .then(payload => setRows(payload.fares)).catch(error => { if ((error as Error).name !== 'AbortError') setErr((error as Error).message); });
+      .then(payload => { setRows(payload.fares); setCanEdit(!!payload.can_edit); }).catch(error => { if ((error as Error).name !== 'AbortError') setErr((error as Error).message); });
     return () => abortController.abort();
   }, []);
   const table = useTable(rows ?? [], {
@@ -22,7 +24,7 @@ export function Fares() {
   return (
     <section className="sec">
       <div className="hd"><div><h2>Fare matrix</h2><p className="sub">Fare per city, campus and vehicle. The subsidy is 50% of this fare.</p></div>
-        <a className="btn reload" href="/reports/manage/?table=fares">Edit fares</a></div>
+        {canEdit ? <a className="btn reload" href="/reports/manage/?table=fares">Edit fares</a> : <span className="pill">View only</span>}</div>
       {err ? <div className="note"><span>Could not load fares: {err}</span></div> : null}
       {table.search}
       <div className="card flush">

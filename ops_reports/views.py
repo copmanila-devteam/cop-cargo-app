@@ -105,11 +105,18 @@ def _restrict_campus(bookings, user):
     return bookings
 
 
+def _leader_name(leader):
+    """First and last name of the leader who booked, their email when no name is saved, "" when the account is gone."""
+    if leader is None:
+        return ""
+    return f"{leader.first_name or ''} {leader.last_name or ''}".strip() or leader.email
+
+
 def approvals_queue(user, start, end):
-    """Bookings not approved yet: pending (awaiting a decision) or rejected. Counts only, no personal data."""
+    """Bookings not approved yet: pending (awaiting a decision) or rejected, with the leader who booked each one."""
     bookings = _restrict_campus(
         Cashier.objects
-        .select_related("campus", "service_schedule")
+        .select_related("campus", "service_schedule", "leader")
         .filter(date__gte=start, date__lte=end, approved_by__isnull=True),
         user,
     )
@@ -123,6 +130,7 @@ def approvals_queue(user, start, end):
             "service_day": day,
             "service_time": time,
             "status": "rejected" if pending_booking.rejected else "pending",
+            "leader": _leader_name(pending_booking.leader),
         })
     return items
 
@@ -376,11 +384,12 @@ def users_api(request):
 @require_GET
 def fares_api(request):
     """Read-only fare matrix for the Fare matrix page. Prices are changed under Manage data."""
-    if not has_permission(request.user, "edit_fares"):
+    may_edit_fares = has_permission(request.user, "edit_fares")
+    if not may_edit_fares and not has_permission(request.user, "view_fares"):
         return JsonResponse({"error": "Not allowed"}, status=403)
     fares = [
         {"city": fare.city.name if fare.city else "", "campus": fare.campus.name if fare.campus else "",
          "vehicle": str(fare.vehicle) if fare.vehicle else "", "price": float(fare.peso_price)}
         for fare in Matrix.objects.select_related("city", "campus", "vehicle").order_by("campus__name", "city__name")
     ]
-    return JsonResponse({"fares": fares})
+    return JsonResponse({"fares": fares, "can_edit": may_edit_fares})

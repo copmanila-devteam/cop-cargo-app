@@ -27,6 +27,7 @@ PERMISSIONS = (
     PermissionDefinition("approve_bookings", "Approve and reject bookings", "Approvals", ("PTR",), campus_scoped=True),
     PermissionDefinition("approve_accounts", "Approve and reject leader accounts", "Approvals", ("PTR",), campus_scoped=True),
     PermissionDefinition("release_vouchers", "Verify and release vouchers", "Payments", ("FI", "ACNT")),
+    PermissionDefinition("view_fares", "See the fare matrix (view only)", "Data", ("ACNT", "MGMT", "ADMIN")),
     PermissionDefinition("edit_fares", "Update the fare matrix (own campus only unless all campuses)", "Data", ("ADMIN",), is_system=True, campus_scoped=True),
     PermissionDefinition("manage_data", "Add, edit and delete campuses, vehicles, services, events and other lists", "Data", ("ADMIN",), is_system=True),
     PermissionDefinition("manage_users", "Add and edit user accounts, and change permissions", "People", ("ADMIN",), is_system=True),

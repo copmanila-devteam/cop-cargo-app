@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.21', date: '2026-12-21', title: 'Sign-ins page: last sign-in, device, browser and method for every account',
+    changes: [
+      "System Admin: a new Sign-ins page in Operations Intelligence shows, for every account, the last sign-in, the device (phone, tablet or computer), the browser, the sign-in method, and the sign-ins and failed tries of the last 30 days.",
+      "The same page lists the newest 100 sign-in tries with the email typed and the address, so a locked-out person or an address guessing passwords is easy to spot.",
+      "Sign-in records are kept for one year and then deleted by themselves.",
+      "A problem report sent while signed in now also says how and on what device the person signed in.",
+    ],
+  },
+  {
     version: '1.24.20', date: '2026-12-21', title: 'Sign up several people at once, and see sign-ups arrive live',
     changes: [
       "Invite link: one sign-up can now carry family or friends. Press Add another person on the form; they share your mobile number and email. Up to nine other people at a time.",

@@ -19,7 +19,7 @@
             <div class="card-body p-5">
                 <h1 class="h5 fw-bold mb-2">Thank you!</h1>
                 <p class="text-muted">
-                    {% if submitted_name %}<strong>{{ submitted_name }}</strong>'s details were{% else %}Your details were{% endif %}
+                    {% if submitted_name and extra_count %}The details of <strong>{{ submitted_name }}</strong> and {{ extra_count }} other {% if extra_count == 1 %}person{% else %}people{% endif %} were{% elif submitted_name %}<strong>{{ submitted_name }}</strong>'s details were{% else %}Your details were{% endif %}
                     sent to {{ leader.first_name }} {{ leader.last_name }}.
                     They will be added to the Go Group once the leader confirms.
                 </p>

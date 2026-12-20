@@ -398,6 +398,54 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
 MAX_PENDING_CLAIMS_PER_INVITE = 100
 MAX_SUBMITS_PER_INVITE_PER_HOUR = 30
 CONTINUE_TOKEN_TTL_SECONDS = 1800  # 30 minutes
+# 1.24.20: one sign-up may carry other people (family, friends). They share the mobile number and email of the person signing up.
+MAX_EXTRA_PEOPLE_PER_SIGN_UP = 9
+EXTRA_PEOPLE_UNREADABLE = 'The other people could not be read. Add them again.'
+
+
+def extra_people_forms(request, invite, main_form):
+    """
+    A checked form for each other person sent with a sign-up: (forms, error text).
+    Each one passes the same checks as a single sign-up (names, COP ID, already waiting, already a member).
+    One problem refuses the whole sign-up, so nobody is saved half-way.
+    """
+    try:
+        people = json.loads(request.POST.get('extra_people') or '[]')
+    except ValueError:
+        return [], EXTRA_PEOPLE_UNREADABLE
+    if not isinstance(people, list) or any(not isinstance(person, dict) for person in people):
+        return [], EXTRA_PEOPLE_UNREADABLE
+    if len(people) > MAX_EXTRA_PEOPLE_PER_SIGN_UP:
+        return [], f'You can add at most {MAX_EXTRA_PEOPLE_PER_SIGN_UP} other people at a time. Send the rest in a second sign-up.'
+    main_person = main_form.cleaned_data
+
+    def name_key(details):
+        return tuple(str(details.get(part) or '').strip().lower() for part in ('first_name', 'middle_name', 'last_name'))
+
+    names_seen = {name_key(main_person)}
+    cop_ids_seen = {main_person.get('cop_id')} - {None}
+    checked_forms = []
+    for position, person in enumerate(people, start=2):
+        person_form = InviteClaimForm({
+            'cop_id': str(person.get('cop_id') or '').strip(), 'first_name': str(person.get('first_name') or '').strip(),
+            'middle_name': str(person.get('middle_name') or '').strip(), 'last_name': str(person.get('last_name') or '').strip(),
+            'mobile': main_person['mobile'], 'email': main_person['email'],
+        }, invite=invite)
+        if not person_form.is_valid():
+            field_name, messages = next(iter(person_form.errors.items()))
+            field_label = f'{person_form.fields[field_name].label}: ' if field_name in person_form.fields else ''
+            return [], f'Person {position}: {field_label}{messages[0]}'
+        cop_id = person_form.cleaned_data.get('cop_id')
+        if name_key(person_form.cleaned_data) in names_seen or (cop_id is not None and cop_id in cop_ids_seen):
+            return [], f'Person {position}: this person is listed twice.'
+        names_seen.add(name_key(person_form.cleaned_data))
+        if cop_id is not None:
+            cop_ids_seen.add(cop_id)
+        checked_forms.append(person_form)
+    waiting = invite.claims.filter(status=InviteClaim.Status.PENDING).count()
+    if waiting + 1 + len(checked_forms) > MAX_PENDING_CLAIMS_PER_INVITE:
+        return [], 'This group has too many sign-ups waiting. Ask your leader to confirm them first, or add fewer people.'
+    return checked_forms, ''
 
 
 def _is_active_leader(user):
@@ -450,10 +498,21 @@ def invite_view(request, token):
             context.update({'form': form, 'throttled': True})
             return render(request, 'invite/invite_form.html', context, status=429)
 
-        if form.is_valid():
-            claim = form.save(commit=False)
-            claim.invite = invite
-            claim.save()
+        # 1.24.20: the people added on the same form are checked before anyone is saved
+        extra_forms, extra_people_error = extra_people_forms(request, invite, form) if form.is_valid() else ([], '')
+        if extra_people_error:
+            form.add_error(None, extra_people_error)
+            context['extra_people_json'] = request.POST.get('extra_people') or '[]'
+        elif form.is_valid():
+            with transaction.atomic():
+                claim = form.save(commit=False)
+                claim.invite = invite
+                claim.save()
+                for extra_form in extra_forms:
+                    extra_claim = extra_form.save(commit=False)
+                    extra_claim.invite = invite
+                    extra_claim.save()
+            context['extra_count'] = len(extra_forms)
             cache.set(throttle_key, submits + 1, 3600)
 
             # Store contact info in a one-time continue token (cache, not session)

@@ -55,6 +55,16 @@
                         {% endfor %}
                     </div>
 
+                    {# 1.24.20: other people on the same sign-up. They share the mobile number and email above. #}
+                    <div class="mt-4" id="extra-people">
+                        <h2 class="h6 fw-bold mb-1">Coming with family or friends?</h2>
+                        <p class="text-muted small mb-2">Add them here instead of filling in this form again. They will use your mobile number and email.</p>
+                        <div id="extra-people-rows"></div>
+                        <button type="button" class="btn btn-outline-success" id="extra-people-add">Add another person</button>
+                        <p class="text-muted small mt-2 mb-0" id="extra-people-limit" hidden>That is the most people one sign-up can carry. Send this one, then add the rest.</p>
+                        <input type="hidden" name="extra_people" id="id_extra_people" value="{{ extra_people_json|default:'[]' }}">
+                    </div>
+
                     {# Honeypot: hidden from people, bots fill it in (checked in invite_view) #}
                     <div style="position: absolute; left: -10000px;" aria-hidden="true">
                         <label for="id_website">Leave this field empty</label>
@@ -65,6 +75,79 @@
                         <button type="submit" class="btn btn-success">Submit</button>
                     </div>
                 </form>
+                <script>
+                // 1.24.20: rows for the other people on this sign-up. They are sent as one JSON list in the hidden field "extra_people".
+                (function () {
+                    'use strict';
+                    const MAX_EXTRA_PEOPLE = 9;
+                    const PERSON_FIELDS = [
+                        { name: 'first_name', label: 'First name', isRequired: true }, { name: 'middle_name', label: 'Middle name (Optional)', isRequired: false },
+                        { name: 'last_name', label: 'Last name', isRequired: true }, { name: 'cop_id', label: 'COP ID (Optional)', isRequired: false },
+                    ];
+                    const rowsBox = document.getElementById('extra-people-rows');
+                    const addButton = document.getElementById('extra-people-add');
+                    const limitNote = document.getElementById('extra-people-limit');
+                    const hiddenField = document.getElementById('id_extra_people');
+                    let nextRowNumber = 1;
+
+                    function peopleTyped() {
+                        return Array.prototype.map.call(rowsBox.querySelectorAll('.extra-person'), function (personRow) {
+                            const person = {};
+                            PERSON_FIELDS.forEach(function (field) { person[field.name] = personRow.querySelector('[data-person-field="' + field.name + '"]').value.trim(); });
+                            return person;
+                        }).filter(function (person) { return person.first_name || person.middle_name || person.last_name || person.cop_id; });
+                    }
+
+                    function showLimit() {
+                        const isFull = rowsBox.querySelectorAll('.extra-person').length >= MAX_EXTRA_PEOPLE;
+                        addButton.disabled = isFull;
+                        limitNote.hidden = !isFull;
+                    }
+
+                    function addRow(person) {
+                        const rowNumber = nextRowNumber++;
+                        const personRow = document.createElement('fieldset');
+                        personRow.className = 'extra-person border rounded p-3 mb-3';
+                        const legend = document.createElement('legend');
+                        legend.className = 'h6 fw-bold float-none w-auto mb-2';
+                        legend.textContent = 'Another person';
+                        const fieldGrid = document.createElement('div');
+                        fieldGrid.className = 'row g-2';
+                        PERSON_FIELDS.forEach(function (field) {
+                            const column = document.createElement('div');
+                            column.className = 'col-md-6';
+                            const label = document.createElement('label');
+                            label.className = 'form-label small mb-1';
+                            label.htmlFor = 'extra-' + rowNumber + '-' + field.name;
+                            label.textContent = field.label;
+                            const input = document.createElement('input');
+                            input.className = 'form-control';
+                            input.id = label.htmlFor;
+                            input.setAttribute('data-person-field', field.name);
+                            input.maxLength = field.name === 'cop_id' ? 6 : 200;
+                            if (field.name === 'cop_id') input.inputMode = 'numeric';
+                            input.value = (person && person[field.name]) || '';
+                            column.append(label, input);
+                            fieldGrid.appendChild(column);
+                        });
+                        const removeButton = document.createElement('button');
+                        removeButton.type = 'button';
+                        removeButton.className = 'btn btn-outline-danger mt-3';
+                        removeButton.style.minHeight = '44px'; // big enough for a thumb
+                        removeButton.textContent = 'Remove this person';
+                        removeButton.addEventListener('click', function () { personRow.remove(); showLimit(); });
+                        personRow.append(legend, fieldGrid, removeButton);
+                        rowsBox.appendChild(personRow);
+                        showLimit();
+                        return personRow;
+                    }
+
+                    // After a refused sign-up the page comes back with the people already typed.
+                    try { JSON.parse(hiddenField.value || '[]').slice(0, MAX_EXTRA_PEOPLE).forEach(addRow); } catch (error) { /* start with no extra people */ }
+                    addButton.addEventListener('click', function () { addRow(null).querySelector('input').focus(); });
+                    hiddenField.form.addEventListener('submit', function () { hiddenField.value = JSON.stringify(peopleTyped()); });
+                })();
+                </script>
             </div>
         </div>
     </div>

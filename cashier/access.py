@@ -40,3 +40,34 @@ def wrong_role_response(request):
     if request.path == PORTAL_ROOT_PATH:
         return redirect(home_url_for(request.user))
     return access_denied_page(request)
+
+
+# ---------- Pastor and Cashier views for one person ----------
+
+# The original pages of each role, and the permission that lets a person of the other role open them
+# (the System Admin ticks it under User permissions, "This person").
+ROLE_VIEWS = (
+    {"key": "pastor", "label": "Pastor view", "url": "/approvals_list/", "home_roles": ("PTR",), "permission": "approve_bookings",
+     "paths": ("/approvals_list/", "/leaders/approvals_list/", "/approval-history/")},
+    {"key": "cashier", "label": "Cashier view", "url": "/?classic=1", "home_roles": ("FI",), "permission": "release_vouchers", "paths": ("/",)},
+)
+
+
+def role_views_for(user):
+    """The Pastor and Cashier views this person may open: their own role's, plus the other one when it was shared with them."""
+    if not getattr(user, "is_authenticated", False):
+        return []
+    return [{"key": view["key"], "label": view["label"], "url": view["url"]}
+            for view in ROLE_VIEWS if may_open_role_page(user, view["home_roles"], view["permission"])]
+
+
+def other_role_views(user, current_path):
+    """
+    For a person with both views: the view they are not looking at, for the "Switch to ..." button.
+    Empty for everyone with one view, so their pages do not change.
+    """
+    views = role_views_for(user)
+    if len(views) < 2:
+        return []
+    current_keys = {view["key"] for view in ROLE_VIEWS if any(current_path == path or (path != "/" and current_path.startswith(path)) for path in view["paths"])}
+    return [view for view in views if view["key"] not in current_keys]

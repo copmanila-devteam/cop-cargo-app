@@ -10,6 +10,7 @@ The records come from the SAME queryset as the Accountant dashboard's Export but
 see only their own campus, except Accounting, Management and Admin, who see every campus. Keep the two in step so the report and the .xlsx never disagree.
 """
 import threading
+from cashier.access import role_views_for
 from datetime import date, timedelta
 
 from django.conf import settings
@@ -328,6 +329,8 @@ def _viewer(user):
         "permissions": [code for code in PERMISSION_BY_CODE if has_permission(user, code)],
         # Pastor and Cashier see their assigned campus where other roles see their role name
         "campus": getattr(getattr(user, "campus", None), "name", "") or "",
+        # 1.24.22: the original Pastor and Cashier pages this person may open; two entries mean they can switch between them
+        "role_views": role_views_for(user),
     }
 
 

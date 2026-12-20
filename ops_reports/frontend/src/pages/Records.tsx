@@ -8,6 +8,8 @@ import { VIEWER, approveBooking, approveLeader, fetchPendingBookings, fetchPendi
 import { DebouncedInput } from '../components/DebouncedInput';
 import { ALL_ROWS } from '../lib/useTable';
 import { canFilterByCampus, canSeeAmounts, recordsLabel, recordsTabsFor, roleFromViewer, type RecordsTab } from '../lib/roles';
+import { currentExportWeek, exportWeeksOf } from '../lib/exportWeeks';
+import { todayOf } from '../lib/liveBoard';
 import { pLabel, selectableWeeks } from '../lib/dataset';
 import { isoWeek } from '../lib/email';
 import type { Flag, RecordFilter, Trip } from '../lib/types';
@@ -31,17 +33,20 @@ const CHIP_LABEL: Record<keyof RecordFilter, (value: string) => string> = {
 };
 
 /** Weeks the portal's Export offers, "Week 1" to "Week 52", exactly as in the original Approval history page. */
-const EXPORT_WEEK_NAMES = Array.from({ length: 52 }, (_, index) => `Week ${index + 1}`);
 
 /** The Pastor's Export, the same Week choice and Export button as the original Approval history page.
  *  It posts to the same portal address, so the browser downloads the identical Excel file. */
 function WeekExportForm() {
+  const { dataset } = useReports();
+  const today = todayOf(dataset);
+  // Opens on the week that holds today; each week shows its dates because export weeks run Wednesday to Tuesday
+  const exportWeeks = exportWeeksOf(today);
   return (
     <form className="export-form" method="POST" action="/approval-history/">
       <input type="hidden" name="csrfmiddlewaretoken" value={VIEWER?.csrf || ''} />
       <label>Week
-        <Combobox name="week" defaultValue={EXPORT_WEEK_NAMES[0]}>
-          {EXPORT_WEEK_NAMES.map(weekName => <option key={weekName} value={weekName}>{weekName}</option>)}
+        <Combobox name="week" defaultValue={currentExportWeek(today).name}>
+          {exportWeeks.map(week => <option key={week.name} value={week.name}>{week.label}</option>)}
         </Combobox>
       </label>
       <button type="submit" className="btn-export">Export</button>

@@ -38,8 +38,25 @@ class Attendees extends Controller{
         this.loadInviteLink()
 
         this.loadClaims()
+        this._startWatchingClaims()
 
     }
+
+    // 1.24.20: ---- People who sign up through the invite link appear here without reloading the page ----
+
+    disconnect(){
+        clearInterval(this._claimsTimer);
+        document.removeEventListener('visibilitychange', this._whenTabShown);
+    }
+
+    /** Asks for the waiting sign-ups every 20 seconds while the tab is in front, and at once when the leader comes back to it. */
+    _startWatchingClaims(){
+        const CHECK_EVERY_MS = 20000;
+        this._claimsTimer = setInterval(() => { if (!document.hidden) this.loadClaims(); }, CHECK_EVERY_MS);
+        this._whenTabShown = () => { if (!document.hidden) this.loadClaims(); };
+        document.addEventListener('visibilitychange', this._whenTabShown);
+    }
+
 
     _getCSRFToken() {
 
@@ -493,6 +510,12 @@ class Attendees extends Controller{
             if (data['Status'] != 'Success') return;
 
             const claims = data['data_entries'];
+            // The list is redrawn only when who is waiting has changed, so a button the leader is about to press does not move.
+            const waitingNow = claims.map(claim => claim['id']).join(',');
+            const hadFewerBefore = this._waitingClaimIds !== undefined && claims.some(claim => !this._waitingClaimIds.split(',').includes(String(claim['id'])));
+            if (waitingNow === this._waitingClaimIds) return;
+            this._waitingClaimIds = waitingNow;
+            if (hadFewerBefore) this._showMessage('A new person signed up through your invite link. See Pending invitees.', 'success', 6000);
 
             this.claimsCardTarget.classList.toggle('d-none', claims.length === 0);
 

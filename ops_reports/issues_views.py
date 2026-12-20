@@ -6,14 +6,20 @@ POST /reports/api/issues/           -> log a new issue {subject, campus, message
 GET  /reports/api/issues/<id>/      -> one issue with its message thread
 POST /reports/api/issues/<id>/      -> change it {status, assigned_to, message}; send only what changes
 GET  /reports/api/issues/report/    -> the issues the signed-in person reported themselves (any role, newest first)
-POST /reports/api/issues/report/    -> report a technical issue to the System Admin {category, subject, message, page}
+POST /reports/api/issues/report/    -> report a technical issue to the System Admin {category, subject, message, page, screenshot}
+GET  /reports/api/issues/<id>/screenshot/ -> the picture sent with a report (issue managers and the person who sent it)
 """
+import base64
+import binascii
 import json
+from io import BytesIO
 
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.core.files.base import ContentFile
+from django.http import FileResponse, JsonResponse
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
+from PIL import Image, UnidentifiedImageError
 
 from Account.models import UserType
 from cashier.models import Campus
@@ -26,6 +32,11 @@ REPORT_CATEGORIES = ["Cannot sign in", "A page shows an error", "Wrong or missin
 MAX_MESSAGE_LENGTH = 4000
 MAX_SUBJECT_LENGTH = Issue._meta.get_field("subject").max_length
 STATUS_CODES = [code for code, _label in Issue.STATUSES]
+MAX_PAGE_URL_LENGTH = Issue._meta.get_field("page_url").max_length
+MAX_BROWSER_LENGTH = Issue._meta.get_field("browser").max_length
+# The browser shrinks the screenshot before sending it; anything larger than this is refused. Django's own request limit is 2.5 MB.
+MAX_SCREENSHOT_BYTES = 1_500_000
+SCREENSHOT_FILE_TYPES = {"JPEG": ("jpg", "image/jpeg"), "PNG": ("png", "image/png")}
 
 
 def can_manage_issues(user) -> bool:
@@ -58,6 +69,9 @@ def issue_to_dict(issue) -> dict:
         "created_at": local_time_text(issue.created_at),
         "resolved_at": local_time_text(issue.resolved_at),
         "message_count": issue.messages.count(),
+        "page_url": issue.page_url,
+        "browser": issue.browser,
+        "has_screenshot": bool(issue.screenshot),
     }
 
 
@@ -166,6 +180,39 @@ def report_to_dict(issue) -> dict:
     return {"id": issue.id, "subject": issue.subject, "status": issue.status, "created_at": local_time_text(issue.created_at), "resolved_at": local_time_text(issue.resolved_at)}
 
 
+def read_screenshot(data_url):
+    """
+    The picture the browser sent as a data URL. Returns (file, extension, error text).
+    No picture is fine: (None, "", ""). The bytes must really be a JPEG or PNG, whatever the data URL claims.
+    """
+    if not data_url:
+        return None, "", ""
+    if not isinstance(data_url, str) or not data_url.startswith("data:image/") or ";base64," not in data_url:
+        return None, "", "The screenshot could not be read. Send the report without it."
+    try:
+        picture_bytes = base64.b64decode(data_url.split(";base64,", 1)[1], validate=True)
+    except (binascii.Error, ValueError):
+        return None, "", "The screenshot could not be read. Send the report without it."
+    if len(picture_bytes) > MAX_SCREENSHOT_BYTES:
+        return None, "", "The screenshot is too large. Send the report without it."
+    try:
+        with Image.open(BytesIO(picture_bytes)) as picture:
+            picture_format = picture.format
+            picture.verify()
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        return None, "", "The screenshot could not be read. Send the report without it."
+    if picture_format not in SCREENSHOT_FILE_TYPES:
+        return None, "", "The screenshot must be a JPEG or PNG picture."
+    return ContentFile(picture_bytes), SCREENSHOT_FILE_TYPES[picture_format][0], ""
+
+
+def sign_in_summary(user) -> str:
+    """Who sent the report and when they last signed in, so the System Admin can tell an account problem from a page problem."""
+    role = user.get_type_display() if hasattr(user, "get_type_display") else user.type
+    last_sign_in = local_time_text(user.last_login) or "not recorded"
+    return f"Signed in: yes, as {role}. Last sign-in: {last_sign_in}"
+
+
 def create_reported_issue(request):
     body = read_json_body(request)
     if body is None:
@@ -181,10 +228,25 @@ def create_reported_issue(request):
         return JsonResponse({"error": "Describe what happened so the System Admin can look into it."}, status=400)
     if len(message) > MAX_MESSAGE_LENGTH:
         return JsonResponse({"error": f"The description can be at most {MAX_MESSAGE_LENGTH} characters."}, status=400)
+    screenshot_file, screenshot_extension, screenshot_error = read_screenshot(body.get("screenshot"))
+    if screenshot_error:
+        return JsonResponse({"error": screenshot_error}, status=400)
     full_subject = f"[{category}] {subject}"[:MAX_SUBJECT_LENGTH]
-    page = str(body.get("page") or "").strip()[:200]
-    details = message + (f"\n\nPage: {page}" if page else "") + f"\nReported by: {request.user.email}"
-    issue = Issue.objects.create(subject=full_subject, campus=getattr(request.user, "campus", None), raised_by=request.user)
+    page = str(body.get("page") or "").strip()[:MAX_PAGE_URL_LENGTH]
+    browser = str(request.META.get("HTTP_USER_AGENT") or "").strip()[:MAX_BROWSER_LENGTH]
+    campus = getattr(request.user, "campus", None)
+    details = "\n".join(line for line in [
+        message, "",
+        f"Page: {page}" if page else "",
+        f"Reported by: {request.user.email}",
+        f"Campus: {campus_label(campus) or 'not set'}",
+        f"Browser: {browser or 'not sent'}",
+        sign_in_summary(request.user),
+        "Screenshot: attached" if screenshot_file else "Screenshot: none",
+    ] if line is not None)
+    issue = Issue.objects.create(subject=full_subject, campus=campus, raised_by=request.user, page_url=page, browser=browser)
+    if screenshot_file:
+        issue.screenshot.save(f"issue-{issue.id}.{screenshot_extension}", screenshot_file)
     IssueMessage.objects.create(issue=issue, author=request.user, body=details)
     return JsonResponse({"issue": report_to_dict(issue)}, status=201)
 
@@ -197,3 +259,19 @@ def report_issue_api(request):
         return create_reported_issue(request)
     own_issues = Issue.objects.filter(raised_by=request.user).order_by("-created_at")[:20]
     return JsonResponse({"issues": [report_to_dict(issue) for issue in own_issues], "categories": REPORT_CATEGORIES})
+
+
+@login_required(login_url="login-cargo")
+@require_GET
+def issue_screenshot(request, pk):
+    """The picture sent with a report. Only issue managers and the person who sent it may see it."""
+    issue = Issue.objects.filter(pk=pk).first()
+    if issue is None or not issue.screenshot:
+        return JsonResponse({"error": "This issue has no screenshot."}, status=404)
+    if not (can_manage_issues(request.user) or issue.raised_by_id == request.user.id):
+        return JsonResponse({"error": "Not allowed"}, status=403)
+    content_type = "image/png" if issue.screenshot.name.lower().endswith(".png") else "image/jpeg"
+    response = FileResponse(issue.screenshot.open("rb"), content_type=content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
+    return response

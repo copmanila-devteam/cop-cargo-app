@@ -12,6 +12,8 @@ from django.db import models
 
 from .teams_alerts import LEVEL_NAMES, validate_teams_webhook_url
 
+from .storage import IssueScreenshotStorage
+
 USER = settings.AUTH_USER_MODEL
 
 
@@ -87,6 +89,10 @@ class Issue(models.Model):
     assigned_to = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
+    # Filled by "Report a problem": the page the person was on, their browser, and a picture of what they saw.
+    page_url = models.CharField(max_length=300, blank=True, default="")
+    browser = models.CharField(max_length=400, blank=True, default="")
+    screenshot = models.FileField(upload_to="%Y/%m/", storage=IssueScreenshotStorage(), blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["status", "created_at"], name="opsrep_issue_status")]

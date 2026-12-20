@@ -361,6 +361,10 @@ MEDIA_URL = '/media/'
 
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Screenshots sent with "Report a problem". Kept outside MEDIA_ROOT on purpose: they can show member names and amounts,
+# so only ops_reports.issues_views.issue_screenshot serves them, after checking who asks.
+ISSUE_SCREENSHOT_ROOT = BASE_DIR / 'private' / 'issue_screenshots'
+
 
 
 
@@ -425,6 +429,6 @@ ALERT_CHECK_MINUTES = int(os.environ.get('ALERT_CHECK_MINUTES', '5'))
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://cop-cargo.com')
 
 # Shown in the footer of every page. Keep in step with the newest entry in Release Notes (ops_reports/frontend/src/data/releases.ts).
-APP_VERSION = '1.24.12'
+APP_VERSION = '1.24.13'
 # Where 'Report an issue' sends people (the IT request form). Override in .env if it moves.
 IT_REQUEST_FORM_URL = os.environ.get('IT_REQUEST_FORM_URL', 'https://cop-shortly.replit.app/form-it-request')

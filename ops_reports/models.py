@@ -143,9 +143,13 @@ class LoginAttempt(models.Model):
     ip = models.GenericIPAddressField(null=True, blank=True)
     success = models.BooleanField(default=False)
     at = models.DateTimeField(auto_now_add=True)
+    # 1.24.21, for the Sign-ins page: the account that signed in (empty for a failed try), the browser as it named itself, and how.
+    user = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    browser = models.CharField(max_length=400, blank=True, default="")
+    method = models.CharField(max_length=30, blank=True, default="password")
 
     class Meta:
-        indexes = [models.Index(fields=["at"], name="opsrep_login_at")]
+        indexes = [models.Index(fields=["at"], name="opsrep_login_at"), models.Index(fields=["user", "at"], name="opsrep_login_user_at")]
         ordering = ["-at"]
 
 

@@ -30,6 +30,7 @@ TEAMS_ALERT_TRACKED_FIELDS = ("is_enabled", "minimum_level")
 MAINTENANCE_TRACKED_FIELDS = ("is_enabled", "message", "expected_back")
 ISSUE_TRACKED_FIELDS = ("status", "assigned_to_id", "resolved_at")
 MAX_EMAIL_LENGTH = 254
+MAX_BROWSER_LENGTH = 400
 
 
 def _json_safe(instance, field_name):
@@ -154,12 +155,18 @@ def log_account_after_save(sender, instance, created, **kwargs):
         record_audit("update_role", "UserType", instance.pk, old_changes, new_changes)
 
 
-def _record_sign_in(email, succeeded, request):
+def _record_sign_in(email, succeeded, request, user=None, method="password"):
+    """One row per sign-in try, with the browser as it named itself. The Sign-ins page reads these (sign_in_analytics.py)."""
     from .models import LoginAttempt
+    from .sign_in_analytics import delete_old_sign_ins_once_a_day
 
+    request = request or current_request()
+    browser = str(getattr(request, "META", {}).get("HTTP_USER_AGENT") or "")[:MAX_BROWSER_LENGTH]
     try:
         with transaction.atomic():
-            LoginAttempt.objects.create(email=(email or "")[:MAX_EMAIL_LENGTH], ip=client_ip_address(request or current_request()), success=succeeded)
+            LoginAttempt.objects.create(email=(email or "")[:MAX_EMAIL_LENGTH], ip=client_ip_address(request), success=succeeded,
+                                        user=user if succeeded else None, browser=browser, method=method)
+        delete_old_sign_ins_once_a_day()
     except Exception:
         logger.warning("Could not record the sign-in attempt", exc_info=True)
 
@@ -226,7 +233,7 @@ def record_password_reset_complete(user):
 
 
 def record_successful_sign_in(sender, request, user, **kwargs):
-    _record_sign_in(getattr(user, "email", ""), True, request)
+    _record_sign_in(getattr(user, "email", ""), True, request, user=user)
     # Every role (Pastor included) gets an Audit Log entry as well as the System health row
     record_audit("sign_in", "UserType", user.pk, None, {"ip": client_ip_address(request or current_request())}, actor=user)
 

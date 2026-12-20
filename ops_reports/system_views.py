@@ -170,6 +170,15 @@ def health_api(request):
     return JsonResponse({"checks": checks})
 
 
+@system_admin_only(permission="view_audit")
+@require_GET
+def sign_ins_api(request):
+    """Sign-in analytics: one row per account and the newest tries. Follows the audit log permission, because it shows addresses and devices."""
+    from .sign_in_analytics import LATEST_TRIES_SHOWN, RECENT_DAYS, SIGN_INS_KEPT_DAYS, latest_tries, people_rows
+
+    return JsonResponse({"people": people_rows(), "latest": latest_tries(), "kept_days": SIGN_INS_KEPT_DAYS, "recent_days": RECENT_DAYS, "latest_limit": LATEST_TRIES_SHOWN})
+
+
 # ---------- Backups ----------
 
 def backup_to_dict(backup) -> dict:

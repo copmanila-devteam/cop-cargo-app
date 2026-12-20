@@ -221,7 +221,15 @@ def sign_in_summary(user) -> str:
     """Who sent the report and when they last signed in, so the System Admin can tell an account problem from a page problem."""
     role = user.get_type_display() if hasattr(user, "get_type_display") else user.type
     last_sign_in = local_time_text(user.last_login) or "not recorded"
-    return f"Signed in: yes, as {role}. Last sign-in: {last_sign_in}"
+    summary = f"Signed in: yes, as {role}. Last sign-in: {last_sign_in}"
+    # 1.24.21: how and on what they signed in, from the sign-in record
+    latest_record = LoginAttempt.objects.filter(user=user, success=True).order_by("-at").first()
+    if latest_record:
+        from .sign_in_analytics import describe_browser, method_name
+
+        described = describe_browser(latest_record.browser)
+        summary += f"\nSign-in method: {method_name(latest_record.method)}. Signed in on: {described['device'] or 'device not recorded'}, {described['label']}"
+    return summary
 
 
 def read_report(request):

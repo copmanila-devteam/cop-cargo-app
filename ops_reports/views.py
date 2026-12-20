@@ -47,7 +47,7 @@ ALLOWED_TYPES = {"ACNT", "FI", "PTR", "ADMIN", "MGMT"}
 # A test keeps the two lists equal.
 REPORT_VIEWS = {
     "approvals", "campuses", "payouts", "leaders", "vehicles", "records", "settings", "definitions", "releases", "email",
-    "alerts", "reconcile", "roster", "liveboard", "issues", "fares", "audit", "health", "backups", "manage", "reportissue",
+    "alerts", "reconcile", "roster", "liveboard", "issues", "fares", "audit", "health", "signins", "backups", "manage", "reportissue",
 }
 
 # Pastor and Cashier (Finance) always see only their designated campus, even when it is Campus Main.

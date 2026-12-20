@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.3', date: '2026-12-20', title: 'Readable buttons, matching text boxes and searchable dropdowns',
+    changes: [
+      'Green link buttons such as View reports showed green text on a green background. The text is white again.',
+      'Text boxes, dropdowns and text areas share one border, corner and focus colour on every page.',
+      'A dropdown with more than 10 choices can be searched: type a few letters, then pick with the mouse or the arrow keys and Enter.',
+      'Dropdowns with 10 choices or fewer are unchanged.',
+    ],
+  },
+  {
     version: '1.24.2', date: '2026-12-20', title: 'Audit log names the person, and exports list remarks by owner',
     changes: [
       'The audit log now names the person who made each change. Before, many entries said System.',

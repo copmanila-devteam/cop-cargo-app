@@ -1,4 +1,5 @@
 import {Application, Controller} from'./stimulus.js'
+import {drawQrCode, isQrLibraryLoaded} from './invite-qr.js'
 
 const app = Application.start();
 
@@ -10,7 +11,7 @@ class Attendees extends Controller{
 
         "tableContainer",
 
-        'inviteLink', 'inviteMessage', 'claimsCard', 'claimsList', 'approveAllButton',
+        'inviteLink', 'inviteMessage', 'inviteActions', 'shareButton', 'qrToggle', 'qrPanel', 'qrCanvas', 'qrFullCanvas', 'qrModal', 'claimsCard', 'claimsList', 'approveAllButton',
 
     ]
 
@@ -301,6 +302,7 @@ class Attendees extends Controller{
             if (data['Status'] == 'Success'){
 
                 this.inviteLinkTarget.value = data['url'];
+                this._refreshInviteSharing();
 
             }
 
@@ -332,6 +334,66 @@ class Attendees extends Controller{
 
         }
 
+    }
+
+    // 1.24.11: ---- Share the invite link: Copy, Share, QR code ----
+
+    /** Runs whenever the link is loaded or replaced, so the buttons and the QR code always match the link in the box. */
+    _refreshInviteSharing(){
+        if (!this.hasInviteActionsTarget) return;
+        const hasInviteLink = Boolean(this.inviteLinkTarget.value);
+        this.inviteActionsTarget.classList.toggle('d-none', !hasInviteLink);
+        // Phones offer the share sheet (Messenger, Viber, SMS); most desktop browsers do not.
+        this.shareButtonTarget.classList.toggle('d-none', typeof navigator.share !== 'function');
+        this.qrToggleTarget.classList.toggle('d-none', !isQrLibraryLoaded());
+        if (hasInviteLink && this._isInviteQrOpen()) this._drawInviteQr();
+    }
+
+    _isInviteQrOpen(){
+        return !this.qrPanelTarget.classList.contains('d-none');
+    }
+
+    /** The small canvas is shown on the page; the large one is used for full screen and for the saved picture. */
+    _drawInviteQr(){
+        const inviteUrl = this.inviteLinkTarget.value;
+        drawQrCode(this.qrCanvasTarget, inviteUrl, 480);
+        drawQrCode(this.qrFullCanvasTarget, inviteUrl, 1024);
+    }
+
+    toggleInviteQr(){
+        const willOpen = !this._isInviteQrOpen();
+        if (willOpen) this._drawInviteQr();
+        this.qrPanelTarget.classList.toggle('d-none', !willOpen);
+        this.qrToggleTarget.textContent = willOpen ? 'Hide QR code' : 'Show QR code';
+        this.qrToggleTarget.setAttribute('aria-expanded', String(willOpen));
+    }
+
+    async shareInviteLink(){
+        try{
+            await navigator.share({title: 'CarGO invite', text: 'Join my Go Group in CarGO:', url: this.inviteLinkTarget.value});
+        }catch(error){
+            // Closing the share sheet is not an error worth showing
+            if (error.name !== 'AbortError') this._flashInviteMessage('Could not open sharing. Use Copy link instead.');
+        }
+    }
+
+    saveInviteQr(){
+        this._drawInviteQr();
+        this.qrFullCanvasTarget.toBlob(pictureBlob => {
+            const pictureUrl = URL.createObjectURL(pictureBlob);
+            const downloadLink = document.createElement('a');
+            downloadLink.href = pictureUrl;
+            downloadLink.download = 'cargo-invite-qr.png';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            downloadLink.remove();
+            URL.revokeObjectURL(pictureUrl);
+        }, 'image/png');
+    }
+
+    showInviteQrFullScreen(){
+        this._drawInviteQr();
+        window.bootstrap.Modal.getOrCreateInstance(this.qrModalTarget).show();
     }
 
     async copyInviteLink(){
@@ -380,6 +442,7 @@ class Attendees extends Controller{
             if (data['Status'] == 'Success'){
 
                 this.inviteLinkTarget.value = data['url'];
+                this._refreshInviteSharing();
 
                 this._flashInviteMessage('New link ready');
 

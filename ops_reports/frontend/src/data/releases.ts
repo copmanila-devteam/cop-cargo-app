@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.8', date: '2026-12-21', title: 'A sidebar you can collapse to icons, on computers and phones',
+    changes: [
+      "The arrow at the top of the sidebar collapses it to icons only, or expands it again with labels. Your choice is remembered on that computer.",
+      "On a phone the sidebar is a narrow column of icons, so the report gets the width. Expanding it lays the full menu over the page. This replaces the three-line menu button.",
+      "Hold the pointer over an icon to see the name of its page.",
+    ],
+  },
+  {
     version: '1.24.7', date: '2026-12-20', title: 'Export weeks follow the calendar week, and Cashiers can read the Fare matrix',
     changes: [
       "Approval history and its Excel export now use calendar weeks, Monday to Sunday. Week 51 is the same CW 51 you see in the Period filter. Before, weeks ran Wednesday to Tuesday.",

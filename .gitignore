@@ -257,3 +257,4 @@ graphify-out/
 
 # Output of run_all_tests.py
 /test-reports/
+old_*

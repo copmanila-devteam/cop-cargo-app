@@ -8,12 +8,14 @@ import { VIEWER } from '../lib/api';
 import { canSeeAmounts } from '../lib/roles';
 import { Carousel } from '../components/Carousel';
 import { useTable } from '../lib/useTable';
+import { rosterDayChoices, todayOf } from '../lib/liveBoard';
 
 /** Everyone availing the subsidy on a chosen day and service, with arrived / late status. */
 export function Roster() {
   const money = canSeeAmounts(VIEWER);
   const { dataset, ui, scope, go } = useReports();
-  const days = [...new Set(dataset.rows.map(trip => trip.date))].sort().reverse().slice(0, 14);
+  // Every day of the current week is offered, also a day with no trips yet, then the latest earlier days that have trips
+  const days = rosterDayChoices(dataset.rows.map(trip => trip.date), todayOf(dataset));
   // A click from the Arrivals panel brings its day (d0) and service in the address.
   const [day, setDay] = useState(ui.d0 && ui.d0 === ui.d1 ? ui.d0 : dataset.dmax);
   const [svc, setSvc] = useState(ui.f?.service || 'All');

@@ -1,20 +1,33 @@
+import { useState } from 'react';
 import { useReports } from '../state/ReportsContext';
-import { inScope, matchFilter } from '../lib/metrics';
-import { num } from '../lib/format';
+import { inScope } from '../lib/metrics';
+import { dateLabel, num } from '../lib/format';
+import { campusTotals, todayOf } from '../lib/liveBoard';
 import { Carousel } from '../components/Carousel';
 
-/** Vehicles and leaders for the latest day, newest first, one row each. A row opens that leader's records. */
+const ALL_CAMPUSES = 'All';
+
+/** Today's vehicles and leaders, newest first. Pick a campus card to see only that campus. A row opens that leader's records. */
 export function LiveBoard() {
   const { dataset, scope, go } = useReports();
-  const rows = dataset.rows.filter(trip => trip.date === dataset.dmax && inScope(trip, scope)).sort((trip, otherTrip) => (trip.timestamp < otherTrip.timestamp ? 1 : -1));
-  const late = rows.filter(trip => matchFilter(trip, { flag: 'late' })).length;
+  const [selectedCampus, setSelectedCampus] = useState(ALL_CAMPUSES);
+  const today = todayOf(dataset);
+  const todaysTrips = dataset.rows.filter(trip => trip.date === today && inScope(trip, scope)).sort((trip, otherTrip) => (trip.timestamp < otherTrip.timestamp ? 1 : -1));
+  const campusesInScope = scope.campus === ALL_CAMPUSES ? dataset.campuses : dataset.campuses.filter(campus => campus === scope.campus);
+  const totalsByCampus = campusTotals(todaysTrips, campusesInScope);
+  const shownCampus = campusesInScope.includes(selectedCampus) ? selectedCampus : ALL_CAMPUSES;
+  const rows = shownCampus === ALL_CAMPUSES ? todaysTrips : todaysTrips.filter(trip => trip.campus === shownCampus);
+  const lateToday = todaysTrips.filter(trip => trip.lateMinutes != null).length;
+  const summaryOf = (members: number, late: number) => `${num(members)} members${late ? ` · ${num(late)} late` : ''}`;
   return (
     <section className="sec">
-      <div className="hd"><div><h2>Live board</h2><p className="sub">Vehicles and leaders on {dataset.dmax}, the portal is checked every 30 seconds and the records refresh every minute. New arrivals show first.</p></div></div>
-      <Carousel label="Board figures">
-        <div className="card kpi"><div className="l">Vehicles</div><div className="n">{num(rows.length)}</div><div className="s">arrived</div></div>
-        <div className="card kpi"><div className="l">Members</div><div className="n">{num(rows.reduce((total, trip) => total + trip.memberCount, 0))}</div><div className="s">checked in</div></div>
-        <div className={'card kpi' + (late ? ' warn' : '')}><div className="l">Late</div><div className="n">{num(late)}</div><div className="s">of {num(rows.length)} vehicles</div></div>
+      <div className="hd"><div><h2>Live board</h2><p className="sub">Everything booked today, {dateLabel(today)}. The portal is checked every 30 seconds and the records refresh every minute. New arrivals show first.</p></div></div>
+      <Carousel label="Campuses today">
+        <button type="button" aria-pressed={shownCampus === ALL_CAMPUSES} className={'card kpi' + (shownCampus === ALL_CAMPUSES ? ' on' : '')} onClick={() => setSelectedCampus(ALL_CAMPUSES)}>
+          <div className="l">All campuses</div><div className="n">{num(todaysTrips.length)}</div><div className="s">{summaryOf(todaysTrips.reduce((total, trip) => total + trip.memberCount, 0), lateToday)}</div></button>
+        {totalsByCampus.map(total => (
+          <button type="button" key={total.campus} aria-pressed={shownCampus === total.campus} className={'card kpi' + (shownCampus === total.campus ? ' on' : '') + (total.late ? ' warn' : '')} onClick={() => setSelectedCampus(total.campus)}>
+            <div className="l">{total.campus}</div><div className="n">{num(total.trips)}</div><div className="s">{summaryOf(total.members, total.late)}</div></button>))}
       </Carousel>
       {rows.length ? (
         <div className="card flush">
@@ -34,7 +47,7 @@ export function LiveBoard() {
             </table>
           </div>
         </div>
-      ) : <div className="card empty">No vehicles on this day.</div>}
+      ) : <div className="card empty">{shownCampus === ALL_CAMPUSES ? 'No trips yet today.' : `No trips yet today for ${shownCampus}.`} This page updates by itself.</div>}
     </section>
   );
 }

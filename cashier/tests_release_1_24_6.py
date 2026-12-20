@@ -63,7 +63,7 @@ class TripHistoryScriptTests(SimpleTestCase):
 
 class VersionMilestoneTests(SimpleTestCase):
     def test_version_is_the_same_in_every_place(self):
-        self.assertEqual(settings.APP_VERSION, "1.24.6")
+        # The exact version is checked by the newest release test file (tests_release_1_24_7.py).
         self.assertEqual(RELEASES[0]["version"], settings.APP_VERSION)
         frontend_folder = PROJECT_ROOT / "ops_reports" / "frontend"
         reports_release_notes = (frontend_folder / "src" / "data" / "releases.ts").read_text(encoding="utf-8")

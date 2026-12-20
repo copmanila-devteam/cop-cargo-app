@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.7', date: '2026-12-20', title: 'Export weeks follow the calendar week, and Cashiers can read the Fare matrix',
+    changes: [
+      "Approval history and its Excel export now use calendar weeks, Monday to Sunday. Week 51 is the same CW 51 you see in the Period filter. Before, weeks ran Wednesday to Tuesday.",
+      "The week list shows the dates of each week and opens on the current week. Years with 53 calendar weeks list Week 53.",
+      "An export made for a week number before this update covers different days than the same week number now.",
+      "Cashiers can open the Fare matrix to read it.",
+    ],
+  },
+  {
     version: '1.24.6', date: '2026-12-20', title: 'Trip History is easier to read',
     changes: [
       "Trip History now shows Arrival Time (the date, then the time), Origin, Service Schedule, Voucher and a View button.",

@@ -39,7 +39,7 @@ const CHIP_LABEL: Record<keyof RecordFilter, (value: string) => string> = {
 function WeekExportForm() {
   const { dataset } = useReports();
   const today = todayOf(dataset);
-  // Opens on the week that holds today; each week shows its dates because export weeks run Wednesday to Tuesday
+  // Opens on the calendar week that holds today (Monday to Sunday, the same CW as the Period filter); each week shows its dates
   const exportWeeks = exportWeeksOf(today);
   return (
     <form className="export-form" method="POST" action="/approval-history/">

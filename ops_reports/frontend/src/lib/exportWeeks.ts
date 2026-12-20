@@ -1,32 +1,37 @@
-import { addDays, utc, wkLabel } from './format';
+import { addDays, mondayIndex, utc, wkLabel } from './format';
 
-/** The portal's Excel export counts weeks from the Wednesday on or before 1 January, each running Wednesday to Tuesday
- *  (cashier/views.py, ReportsView._get_date_range_from_week). This mirrors that rule so the list can show the dates. */
-export const EXPORT_WEEK_COUNT = 52;
-const WEDNESDAY = 3; // Date.getUTCDay(): Sunday = 0
+/** The portal's Approval history and its Excel export use calendar weeks: Monday to Sunday, numbered like the CW in the
+ *  Period filter (ISO 8601: week 1 holds the first Thursday of the year). This mirrors cashier/calendar_weeks.py. */
 const DAYS_IN_A_WEEK = 7;
+const DAYS_FROM_MONDAY_TO_THURSDAY = 3;
 
 export interface ExportWeek { name: string; start: string; end: string; label: string }
 
-/** First day (a Wednesday) of export week 1 of a year. */
-export function firstExportWeekStart(year: number): string {
-  const januaryFirst = `${year}-01-01`;
-  const daysSinceWednesday = (utc(januaryFirst).getUTCDay() - WEDNESDAY + DAYS_IN_A_WEEK) % DAYS_IN_A_WEEK;
-  return addDays(januaryFirst, -daysSinceWednesday);
-}
+const mondayOf = (isoDate: string) => addDays(isoDate, -mondayIndex(isoDate));
 
-/** "Week 1" to "Week 52" of the year of `today`, each with its first and last day. The name is what the portal expects. */
+/** The year a day's calendar week belongs to: the year of that week's Thursday. Early January can belong to the year before. */
+export const calendarWeekYearOf = (isoDate: string) => utc(addDays(mondayOf(isoDate), DAYS_FROM_MONDAY_TO_THURSDAY)).getUTCFullYear();
+
+/** Monday of calendar week 1: the week that holds 4 January. */
+export const firstWeekMondayOf = (year: number) => mondayOf(`${year}-01-04`);
+
+/** 52 or 53. */
+export const weeksInCalendarYear = (year: number) =>
+  Math.round((utc(firstWeekMondayOf(year + 1)).getTime() - utc(firstWeekMondayOf(year)).getTime()) / (DAYS_IN_A_WEEK * 864e5));
+
+/** Every calendar week of the year that holds `today`, each with its Monday and Sunday. The name is what the portal expects. */
 export function exportWeeksOf(today: string): ExportWeek[] {
-  const firstStart = firstExportWeekStart(+today.slice(0, 4));
-  return Array.from({ length: EXPORT_WEEK_COUNT }, (_unused, index) => {
-    const start = addDays(firstStart, index * DAYS_IN_A_WEEK);
-    const name = `Week ${index + 1}`;
-    // wkLabel prints a Monday-to-Sunday range from its first day, so it is given this week's own first day
+  const year = calendarWeekYearOf(today);
+  const firstMonday = firstWeekMondayOf(year);
+  return Array.from({ length: weeksInCalendarYear(year) }, (_unused, index) => {
+    const start = addDays(firstMonday, index * DAYS_IN_A_WEEK);
+    const weekNumber = index + 1;
+    const name = `Week ${weekNumber}`;
     return { name, start, end: addDays(start, DAYS_IN_A_WEEK - 1), label: `${name} · ${wkLabel(start)}` };
   });
 }
 
-/** The export week that holds `today`; the last one when today is past week 52. */
+/** The calendar week that holds `today`. */
 export function currentExportWeek(today: string): ExportWeek {
   const weeks = exportWeeksOf(today);
   return weeks.find(week => week.start <= today && today <= week.end) ?? weeks[weeks.length - 1];

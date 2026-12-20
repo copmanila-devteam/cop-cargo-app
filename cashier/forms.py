@@ -1,5 +1,6 @@
 import re
 from django.utils import timezone
+from .calendar_weeks import calendar_week_choices, current_week_name
 
 from django import forms
 
@@ -333,11 +334,9 @@ class ReportFilterForm(forms.Form):
         #self.fields['month'].choices = self.month_choices
 
 
-        self.week_choices = []
-
-        for week in range(0,52):
-
-            self.week_choices.append([f"Week {week+1}", f"Week {week+1}"])
+        # Monday-to-Sunday calendar weeks with their dates; the list opens on the current week
+        self.week_choices = calendar_week_choices()
+        self.fields['week'].initial = current_week_name()
 
         self.fields['week'].choices = self.week_choices
 

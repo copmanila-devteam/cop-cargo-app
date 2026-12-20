@@ -703,8 +703,8 @@ class PastorWeekExportTests(TestCase):
         self.assertIn('name="week"', source)
         # Release 1.24.5: the week names moved to lib/exportWeeks.ts, which also gives each week its dates
         export_weeks_source = (Path(__file__).parent / "frontend" / "src" / "lib" / "exportWeeks.ts").read_text(encoding="utf-8")
-        self.assertIn("EXPORT_WEEK_COUNT = 52", export_weeks_source)
-        self.assertIn("`Week ${index + 1}`", export_weeks_source)
+        self.assertIn("weeksInCalendarYear(year)", export_weeks_source)  # 1.24.7: Monday-to-Sunday calendar weeks, 52 or 53 a year
+        self.assertIn("`Week ${weekNumber}`", export_weeks_source)
         self.assertIn("value={week.name}", source)
         self.assertIn("roleFromViewer(VIEWER) === 'pastor' ? <WeekExportForm />", source)
 

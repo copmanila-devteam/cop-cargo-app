@@ -20,6 +20,7 @@ from .forms import InviteClaimForm, CashierEntryForm, PassengerForm, ReportFilte
 from .models import LeaderInvite, InviteClaim, Cashier, Attendees, Matrix, ServiceSchedule, CashierImage, Voucher, CargoDetails, LeadersAttendees, Campus, Event
 from Account.auth import Usertype
 from .release_notes_data import RELEASES
+from .calendar_weeks import calendar_week_range, week_number_from_name
 from .access import access_denied_page, may_open_role_page, wrong_role_response
 from Account.models import UserType
 from django.contrib.auth.decorators import login_required
@@ -2096,19 +2097,8 @@ class ReportsView(LoginRequiredMixin, TemplateView):
         return super().dispatch(request, *args, **kwargs)
 
     def _get_date_range_from_week(self, week_str):
-        week_num = int(week_str.split(' ')[1])
-        year = datetime.now().year
-
-        jan1 = date(year, 1, 1)
-        # weekday(): Monday=0, Wednesday=2
-        # Roll BACK to the nearest Wednesday on or before Jan 1
-        days_since_wednesday = (jan1.weekday() - 2) % 7
-        first_week_start = jan1 - timedelta(days=days_since_wednesday)
-
-        start_date = first_week_start + timedelta(weeks=week_num - 1)
-        end_date = start_date + timedelta(days=6)  # Wednesday to Tuesday
-
-        return start_date, end_date
+        """'Week 51' -> the Monday and the Sunday of calendar week 51 (the same CW as in Operations Intelligence)."""
+        return calendar_week_range(week_number_from_name(week_str))
 
 
     def get(self, request, *args, **kwargs):

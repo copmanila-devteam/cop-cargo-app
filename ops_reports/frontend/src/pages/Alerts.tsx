@@ -1,51 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
+import { markAlertsAsRead, refreshAlertFeed, useAlertFeed } from '../lib/useAlertFeed';
 import { NotificationPanel } from '../components/NotificationPanel';
 import { TeamsAlertsPanel } from '../components/TeamsAlertsPanel';
-import { fetchAlertFeed, markAlertsRead, VIEWER, type AlertLevel, type ServerAlert } from '../lib/api';
-import { dataAlertKey, isAlertShown, unreadKeysOf, type AlertVisibility } from '../lib/alertRead';
-import { ALERT_CATEGORY_LABEL, buildAlerts, type Alert } from '../lib/alerts';
+import { VIEWER } from '../lib/api';
+import { isAlertShown, mergeAlerts, unreadKeysOf, type AlertVisibility } from '../lib/alertRead';
+import { ALERT_CATEGORY_LABEL, buildAlerts } from '../lib/alerts';
 import { roleFromViewer } from '../lib/roles';
 import { useReports } from '../state/ReportsContext';
-import type { RecordFilter, View, DateRange, Period } from '../lib/types';
-
-/** One row on the page: a data alert built in the browser or a portal alert from the server. */
-interface ShownAlert { id: string; key: string; category: string; campus: string; level: AlertLevel; title: string; detail: string; view: View; filter?: RecordFilter; range?: DateRange; period?: Period }
-
-const LEVEL_ORDER: Record<AlertLevel, number> = { bad: 0, warn: 1, info: 2 };
-
-/** Server alerts count everything still waiting, whatever its date, at one campus: open them the same way. */
-const fromServer = (alert: ServerAlert): ShownAlert => ({
-  id: alert.id, key: alert.key, category: alert.category, campus: alert.campus, level: alert.level, title: alert.title, detail: alert.detail, view: alert.view,
-  filter: alert.campus ? { campus: alert.campus } : undefined, period: 'all',
-});
-const fromData = (alert: Alert, dataDate: string): ShownAlert => ({ ...alert, campus: '', key: dataAlertKey(dataDate, alert) });
 
 /** Notification centre: what needs attention now. Filter by type or campus; choose what reaches your email below. */
 export function Alerts() {
   const { dataset, go } = useReports();
-  const [serverAlerts, setServerAlerts] = useState<ServerAlert[] | null>(null);
+  const { portalAlerts, readKeys, markError } = useAlertFeed();
   const [categoryFilter, setCategoryFilter] = useState('');
   const [campusFilter, setCampusFilter] = useState('');
-  const [readKeys, setReadKeys] = useState<ReadonlySet<string>>(new Set());
   const [visibility, setVisibility] = useState<AlertVisibility>('unread');
-  const [markError, setMarkError] = useState('');
-  useEffect(() => {
-    fetchAlertFeed().then(feed => { setServerAlerts(feed.alerts); setReadKeys(new Set(feed.read_keys ?? [])); }).catch(() => setServerAlerts(null));
-  }, []);
-  /** Read marks are kept on the portal for this person, so they follow them to another device. */
-  const markRead = (keys: string[]) => {
-    if (!keys.length) return;
-    setReadKeys(current => new Set([...current, ...keys]));
-    markAlertsRead(keys).then(result => { setReadKeys(new Set(result.read_keys)); setMarkError(''); })
-      .catch(() => setMarkError('Could not save the read mark. It will show as unread again after a reload.'));
-  };
+  /** The menu badge loads the alerts once; opening this page asks again so the list is fresh. */
+  useEffect(() => { refreshAlertFeed(); }, []);
+  const markRead = markAlertsAsRead;
 
   const dataAlerts = buildAlerts(dataset, roleFromViewer(VIEWER));
-  const everyAlert = useMemo(() => {
-    // The portal's per-campus approval alerts replace the single "waiting for approval" alert built in the browser.
-    const fromBrowser = dataAlerts.filter(alert => !(serverAlerts && alert.id === 'pending')).map(alert => fromData(alert, dataset.dmax));
-    return [...(serverAlerts ?? []).map(fromServer), ...fromBrowser].sort((first, second) => LEVEL_ORDER[first.level] - LEVEL_ORDER[second.level]);
-  }, [dataAlerts, serverAlerts, dataset.dmax]);
+  const everyAlert = useMemo(() => mergeAlerts(dataAlerts, portalAlerts, dataset.dmax), [dataAlerts, portalAlerts, dataset.dmax]);
 
   const categories = [...new Set(everyAlert.map(alert => alert.category))];
   const campuses = [...new Set(everyAlert.map(alert => alert.campus).filter(Boolean))].sort();

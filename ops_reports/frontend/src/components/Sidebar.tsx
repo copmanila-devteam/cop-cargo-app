@@ -5,7 +5,9 @@ import type { View } from '../lib/types';
 import { ROUTES, navItems } from '../routes';
 import { accountSubtitleFor, portalLinkFor, productNameFor, roleFromViewer } from '../lib/roles';
 import { viewUrl, IT_REQUEST_FORM_URL } from '../lib/url';
+import { mergeAlerts, unreadKeysOf } from '../lib/alertRead';
 import { buildAlerts } from '../lib/alerts';
+import { useAlertFeed } from '../lib/useAlertFeed';
 import { clearCachedRecords } from '../lib/recordsCache';
 import { useReports } from '../state/ReportsContext';
 
@@ -53,13 +55,16 @@ export function Sidebar({ active, isAdmin, newTripCount = 0 }: { active: View; i
     if (!isPhoneScreen()) saveSidebarChoice(!wasExpanded);
     return !wasExpanded;
   });
-  const alertCount = buildAlerts(dataset, roleFromViewer(VIEWER)).length;
+  /** Same list and read marks as the Alerts page, so the number here is what that page shows as unread. */
+  const { portalAlerts, readKeys } = useAlertFeed();
+  const everyAlert = mergeAlerts(buildAlerts(dataset, roleFromViewer(VIEWER)), portalAlerts, dataset.dmax);
+  const unreadAlertCount = unreadKeysOf(everyAlert.map(alert => alert.key), readKeys).length;
   const portalPages = navItems('portal', isAdmin);
   const classicView = portalPages.length ? portalLinkFor(VIEWER) : null;
   const labelOf = (value: View) => (value === 'records' && portalPages.includes(value) ? `${roleFromViewer(VIEWER) === 'pastor' ? 'Pastor' : 'Cashier'} view` : ROUTES[value].label);
   /** The label is also the tooltip and the accessible name, so the icon rail stays usable. */
   const link = (value: View) => (
-    <a key={value} href={value === 'reportissue' ? IT_REQUEST_FORM_URL : viewUrl(value, { period: ui.period, campus: ui.campus, service: ui.service })} {...(value === 'reportissue' ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={active === value ? 'on' : ''} title={labelOf(value)} aria-label={labelOf(value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[value]} /></svg><span className="nav-label">{labelOf(value)}</span>{value === 'alerts' && alertCount ? <span className="badge" aria-label={`${alertCount} alerts`}>{alertCount}</span> : null}{value === 'liveboard' && newTripCount ? <span className="badge" aria-label="New updates on the live board">New</span> : null}</a>
+    <a key={value} href={value === 'reportissue' ? IT_REQUEST_FORM_URL : viewUrl(value, { period: ui.period, campus: ui.campus, service: ui.service })} {...(value === 'reportissue' ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={active === value ? 'on' : ''} title={labelOf(value)} aria-label={labelOf(value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[value]} /></svg><span className="nav-label">{labelOf(value)}</span>{value === 'alerts' && unreadAlertCount ? <span className="badge" aria-label={`${unreadAlertCount} unread alerts`}>{unreadAlertCount}</span> : null}{value === 'liveboard' && newTripCount ? <span className="badge" aria-label="New updates on the live board">New</span> : null}</a>
   );
   return (
     <nav className={`side${isExpanded ? '' : ' collapsed'}`} aria-label="Workspace">

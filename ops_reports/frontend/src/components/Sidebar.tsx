@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isPhoneScreen, readSavedSidebarChoice, saveSidebarChoice, startsExpanded } from '../lib/sidebarState';
 import { VIEWER } from '../lib/api';
 import type { View } from '../lib/types';
 import { ROUTES, navItems } from '../routes';
@@ -39,33 +40,42 @@ const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).s
 
 export function Sidebar({ active, isAdmin, newTripCount = 0 }: { active: View; isAdmin: boolean; newTripCount?: number }) {
   const { source, dataset, ui } = useReports();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  /** Escape closes the phone menu, as people expect from a drawer. */
+  const [isExpanded, setIsExpanded] = useState(() => startsExpanded(isPhoneScreen(), readSavedSidebarChoice()));
+  /** On a phone the expanded menu lies over the page: Escape puts it back to the icon rail, as people expect from a drawer. */
   useEffect(() => {
-    if (!isMenuOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsMenuOpen(false); };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [isMenuOpen]);
+    if (!isExpanded || !isPhoneScreen()) return;
+    const collapseOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsExpanded(false); };
+    window.addEventListener('keydown', collapseOnEscape);
+    return () => window.removeEventListener('keydown', collapseOnEscape);
+  }, [isExpanded]);
+  const toggleMenu = () => setIsExpanded(wasExpanded => {
+    // A phone always opens on the icon rail, so only a wider screen remembers the choice
+    if (!isPhoneScreen()) saveSidebarChoice(!wasExpanded);
+    return !wasExpanded;
+  });
   const alertCount = buildAlerts(dataset, roleFromViewer(VIEWER)).length;
   const portalPages = navItems('portal', isAdmin);
   const classicView = portalPages.length ? portalLinkFor(VIEWER) : null;
+  const labelOf = (value: View) => (value === 'records' && portalPages.includes(value) ? `${roleFromViewer(VIEWER) === 'pastor' ? 'Pastor' : 'Cashier'} view` : ROUTES[value].label);
+  /** The label is also the tooltip and the accessible name, so the icon rail stays usable. */
   const link = (value: View) => (
-    <a key={value} href={value === 'reportissue' ? IT_REQUEST_FORM_URL : viewUrl(value, { period: ui.period, campus: ui.campus, service: ui.service })} {...(value === 'reportissue' ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={active === value ? 'on' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[value]} /></svg>{value === 'records' && portalPages.includes(value) ? `${roleFromViewer(VIEWER) === 'pastor' ? 'Pastor' : 'Cashier'} view` : ROUTES[value].label}{value === 'alerts' && alertCount ? <span className="badge" aria-label={`${alertCount} alerts`}>{alertCount}</span> : null}{value === 'liveboard' && newTripCount ? <span className="badge" aria-label="New updates on the live board">New</span> : null}</a>
+    <a key={value} href={value === 'reportissue' ? IT_REQUEST_FORM_URL : viewUrl(value, { period: ui.period, campus: ui.campus, service: ui.service })} {...(value === 'reportissue' ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={active === value ? 'on' : ''} title={labelOf(value)} aria-label={labelOf(value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[value]} /></svg><span className="nav-label">{labelOf(value)}</span>{value === 'alerts' && alertCount ? <span className="badge" aria-label={`${alertCount} alerts`}>{alertCount}</span> : null}{value === 'liveboard' && newTripCount ? <span className="badge" aria-label="New updates on the live board">New</span> : null}</a>
   );
   return (
-    <nav className={`side${isMenuOpen ? ' menu-open' : ''}`} aria-label="Workspace">
-      <div className="logo"><img src="/static/img/cargo_logo.png" alt="CarGo" className="logo-image" /><span>{productNameFor(VIEWER)}</span>
-        <button type="button" className="menu-toggle" aria-label={isMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={isMenuOpen} aria-controls="workspace-menu" onClick={() => setIsMenuOpen(open => !open)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={isMenuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 6h16M4 12h16M4 18h16'} /></svg>
-        </button>
+    <nav className={`side${isExpanded ? '' : ' collapsed'}`} aria-label="Workspace">
+      <div className="logo">
+        <div className="side-top"><img src="/static/img/cargo_logo.png" alt="CarGo" className="logo-image" />
+          <button type="button" className="menu-toggle" aria-label={isExpanded ? 'Collapse menu to icons' : 'Expand menu with labels'} aria-expanded={isExpanded} aria-controls="workspace-menu" onClick={toggleMenu}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={isExpanded ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} /></svg>
+          </button></div>
+        <span>{productNameFor(VIEWER)}</span>
       </div>
       <div className="side-menu" id="workspace-menu">
       <div className="nav">
         {portalPages.length ? <>
           <h6>Portal</h6>
           {portalPages.map(link)}
-          {classicView ? <a href={classicView.url}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg>Classic view</a> : null}
+          {classicView ? <a href={classicView.url} title="Classic view" aria-label="Classic view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg><span className="nav-label">Classic view</span></a> : null}
           <hr />
         </> : null}
         <h6>Workspace</h6>

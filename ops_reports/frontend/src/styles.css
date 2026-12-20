@@ -502,21 +502,35 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
   .card.rec .rec-foot{flex-wrap:wrap}
 }
 
-/* Phones: the page list and account block fold into a hamburger menu so the report starts near the top. */
-.menu-toggle{display:none}
+/* Sidebar: always a sidebar. Expanded shows icons with labels, collapsed shows icons only (the arrow button switches).
+   Phones start on the icon rail; the expanded menu lies over the page. This replaced the hamburger menu in release 1.24.8. */
 .side-menu{display:contents}
+.side .logo{display:flex;flex-direction:column;gap:6px}
+.side-top{display:flex;align-items:center;gap:10px}
+.side-top .logo-image{flex:1 1 auto;min-width:0;margin-top:0}
+.menu-toggle{display:grid;place-items:center;width:40px;height:40px;flex:none;border:1px solid var(--accent);border-radius:10px;background:var(--surface);color:var(--accent);cursor:pointer}
+.menu-toggle:hover{background:var(--accent-soft)}
+.menu-toggle svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.app:has(>.side.collapsed){grid-template-columns:68px minmax(0,1fr)}
+.side.collapsed{padding:16px 10px;gap:12px}
+.side.collapsed .logo{padding:0;align-items:center}
+.side.collapsed .logo-image,.side.collapsed .logo span,.side.collapsed .nav h6,.side.collapsed .nav-label,.side.collapsed .demo,.side.collapsed .me .who>div,.side.collapsed .me .btn{display:none}
+.side.collapsed .nav a{justify-content:center;padding:11px 0;position:relative}
+.side.collapsed .nav a svg{width:20px;height:20px}
+.side.collapsed .nav a .badge{position:absolute;top:1px;right:1px;margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px;overflow:hidden;max-width:26px;white-space:nowrap}
+.side.collapsed .me{align-items:center}
 @media (max-width:780px){
-  .side .logo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
-  .side .logo .logo-image{max-width:132px;margin-top:0}
-  .side .logo span{grid-column:1}
-  .menu-toggle{display:grid;place-items:center;grid-column:2;grid-row:1 / span 2;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
-  .menu-toggle svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
-  .side-menu{display:none;flex-direction:column;gap:10px}
-  .side.menu-open .side-menu{display:flex}
-  .side.menu-open .nav{flex-direction:column;overflow:visible}
-  .side.menu-open .nav a{white-space:normal;padding:12px 10px}
-  .side.menu-open .nav h6,.side.menu-open .nav hr{display:block}
-  .side .me{border-top:1px solid var(--line)}
+  .app,.app:has(>.side.collapsed){grid-template-columns:60px minmax(0,1fr)}
+  .app>main{grid-column:2}
+  .app .side{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;overflow-y:auto;border-right:1px solid var(--line);border-bottom:0;padding:10px 8px;gap:10px}
+  .app .side .nav{flex-direction:column;overflow:visible;flex:none}
+  .app .side .nav a{white-space:normal}
+  .app .side:not(.collapsed){position:fixed;z-index:70;left:0;bottom:0;width:min(290px,88vw);padding:14px;box-shadow:0 0 0 100vmax rgba(21,33,28,.35)}
+  .app .side:not(.collapsed) .nav h6,.app .side:not(.collapsed) .nav hr{display:block}
+  .app .side:not(.collapsed) .nav a{padding:12px 10px}
+  .app .side .me{flex:none;margin-top:12px;flex-direction:column;align-items:stretch;padding:12px 0 0;border-top:1px solid var(--line)}
+  .app .side.collapsed .me{align-items:center}
+  .menu-toggle{width:44px;height:44px}
 }
 
 /* Reconcile: the Remarks button always starts at the same place; a late note wraps below it instead of pushing it sideways. */

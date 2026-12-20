@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.5', date: '2026-12-20', title: 'Fare matrix for Accounting, leader names on Trip Approvals and export weeks with dates',
+    changes: [
+      "Accounting and Operations can open the Fare matrix to read it. Only people allowed to edit fares see the Edit button.",
+      "Trip Approvals shows the leader who booked each waiting trip, per campus, with a mark that the Pastor has not approved it yet.",
+      "The Pastor export opens on the current week, and every week in the list shows its dates. Export weeks run Wednesday to Tuesday.",
+    ],
+  },
+  {
     version: '1.24.4', date: '2026-12-20', title: 'Shared permissions show up, and the Live board shows today',
     changes: [
       "A permission given to one person in User permissions now shows in that person's pages. A Pastor given voucher release gets the Cashier desk tab, and a Cashier given approvals gets the Trip Approvals, Leader approvals and Approval history tabs.",

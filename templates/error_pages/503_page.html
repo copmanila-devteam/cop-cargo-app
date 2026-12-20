@@ -1,66 +1,37 @@
 {% load static %}
-
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Cargo - Under Maintenance</title>
-
+    <title>CarGO - Under Maintenance</title>
     <link rel="stylesheet" href="{% static 'bs/css/bootstrap.min.css' %}" type="text/css">
-
-    <style>
-        body {
-            background-color: #f8f9fa;
-        }
-        .maintenance-card {
-            max-width: 500px;
-            margin: 0 auto;
-            padding: 3rem 2rem;
-        }
-        .maintenance-icon {
-            font-size: 4rem;
-            color: #ffc107;
-            margin-bottom: 1rem;
-        }
-        .retry-btn {
-            background-color: #0d6efd;
-            border-color: #0d6efd;
-        }
-        .retry-btn:hover {
-            background-color: #0b5ed7;
-            border-color: #0b5ed7;
-        }
-    </style>
-
     <link rel="icon" type="image/webp" href="{% static 'img/cargo-logo-favicon.webp' %}">
     <link rel="stylesheet" href="{% static 'css/cargo-theme.css' %}">
+    <style>
+        body { background-color: #f3f6f4; color: #15211c; }
+        .status-card { max-width: 460px; margin: 0 auto; padding: 2.5rem 1.5rem; background: #ffffff; border: 1px solid #e2e8e4; border-radius: 12px; }
+        .status-logo { height: 44px; width: auto; margin-bottom: 1.25rem; }
+        .status-window { background: #e6f3ed; color: #075c42; border-radius: 12px; padding: 14px 16px; margin-bottom: 1.25rem; }
+        .status-window-time { font-size: 1.5rem; font-weight: 700; }
+        .status-code { color: #9b2424; font-weight: 600; margin-bottom: .25rem; }
+        .status-button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; }
+    </style>
 </head>
-
 <body>
-
-    <div class="container-fluid vh-100 d-flex align-items-center justify-content-center">
-        <div class="maintenance-card text-center">
-            <div class="maintenance-icon">
-                <img src="{% static 'img/cargo_logo.png' %}" alt="CarGO Logo" style="height: 40px; width: auto;">
+    <div class="container-fluid min-vh-100 d-flex align-items-center justify-content-center py-4">
+        <div class="status-card text-center w-100">
+            <img src="{% static 'img/cargo_logo.png' %}" alt="CarGO" class="status-logo">
+            <h1 class="h3 fw-bold mb-2">CarGO is being updated</h1>
+            <p class="text-muted mb-4">{% if maintenance_message %}{{ maintenance_message|linebreaksbr }}{% else %}We are performing scheduled maintenance to improve the portal. Your bookings are safe. Please come back shortly.{% endif %}</p>
+            <div class="status-window">
+                <div class="small fw-semibold">Maintenance window: {{ maintenance_window_hours|default:3 }} hours</div>
+                {% if maintenance_expected_back %}<div class="status-window-time">Back {{ maintenance_expected_back }}</div>{% endif %}
             </div>
-            <h2 class="fw-bold text-dark mb-2">Under Maintenance</h2>
-            <p class="text-muted mb-4">{% if maintenance_message %}{{ maintenance_message|linebreaksbr }}{% else %}We're currently performing scheduled maintenance to improve your experience. Please check back in a few minutes.{% endif %}</p>
-            {% if maintenance_expected_back %}<p class="fw-semibold text-dark mb-4">Expected back: {{ maintenance_expected_back }}</p>{% endif %}
-
-            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
-                <button class="btn retry-btn btn-lg px-4" onclick="location.reload()">
-                    Try Again
-                </button>
+            <div class="d-grid">
+                <button type="button" class="btn btn-success btn-lg status-button" onclick="location.reload()">Try again</button>
             </div>
         </div>
     </div>
-
 </body>
-
 </html>

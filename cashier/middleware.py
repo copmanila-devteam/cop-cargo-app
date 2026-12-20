@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from ops_reports.maintenance import current_maintenance_state
+from ops_reports.maintenance import MAINTENANCE_WINDOW_HOURS, current_maintenance_state
 
 
 class MaintenanceModeMiddleware:
@@ -36,6 +36,7 @@ class MaintenanceModeMiddleware:
             return render(request, 'error_pages/503_page.html', {
                 'maintenance_message': maintenance_state['message'],
                 'maintenance_expected_back': maintenance_state['expected_back'],
+                'maintenance_window_hours': MAINTENANCE_WINDOW_HOURS,
             }, status=503)
 
         return self.get_response(request)

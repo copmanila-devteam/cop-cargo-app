@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.4',
+        'date': date(2026, 12, 20),
+        'title': 'Shared permissions show up, and the Live board shows today',
+        'changes': [
+            "A permission given to one person in User permissions now shows in that person's pages. A Pastor given voucher release gets the Cashier desk tab, and a Cashier given approvals gets the Trip Approvals, Leader approvals and Approval history tabs.",
+            "The Live board always shows today. Before, it showed the latest day that had trips, which could be last week.",
+            "The Live board has a card for each campus. Select a card to see only that campus.",
+            "The Service roster offers every day of the current week, also a day with no trips yet.",
+        ]
+    },
+    {
         'version': '1.24.3',
         'date': date(2026, 12, 20),
         'title': 'Readable buttons, matching text boxes and searchable dropdowns',

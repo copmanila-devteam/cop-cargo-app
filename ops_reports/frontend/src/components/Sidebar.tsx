@@ -61,7 +61,10 @@ export function Sidebar({ active, isAdmin, newTripCount = 0 }: { active: View; i
   const everyAlert = mergeAlerts(buildAlerts(dataset, roleFromViewer(VIEWER)), portalAlerts, dataset.dmax);
   const unreadAlertCount = unreadKeysOf(everyAlert.map(alert => alert.key), readKeys).length;
   const portalPages = navItems('portal', isAdmin);
-  const classicView = portalPages.length ? portalLinkFor(VIEWER) : null;
+  /** A person who is both Pastor and Cashier gets a link to each original view instead of the single Classic view link. */
+  /* They are named "Original Pastor view" and "Original Cashier view": the records page of this app is already called "Pastor view" or "Cashier view". */
+  const twoRoleViews = (VIEWER?.role_views?.length ?? 0) > 1 ? VIEWER?.role_views ?? [] : [];
+  const classicView = portalPages.length && !twoRoleViews.length ? portalLinkFor(VIEWER) : null;
   const labelOf = (value: View) => (value === 'records' && portalPages.includes(value) ? `${roleFromViewer(VIEWER) === 'pastor' ? 'Pastor' : 'Cashier'} view` : ROUTES[value].label);
   /** The label is also the tooltip and the accessible name, so the icon rail stays usable. */
   const link = (value: View) => (
@@ -81,6 +84,8 @@ export function Sidebar({ active, isAdmin, newTripCount = 0 }: { active: View; i
         {portalPages.length ? <>
           <h6>Portal</h6>
           {portalPages.map(link)}
+          {twoRoleViews.map(roleView => (
+            <a key={roleView.key} href={roleView.url} title={`Original ${roleView.label}`} aria-label={`Original ${roleView.label}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg><span className="nav-label">Original {roleView.label}</span></a>))}
           {classicView ? <a href={classicView.url} title="Classic view" aria-label="Classic view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg><span className="nav-label">Classic view</span></a> : null}
           <hr />
         </> : null}

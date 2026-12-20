@@ -27,7 +27,7 @@ export function Approvals() {
   const approvalTotals = approvalCounts(dataset, ui.period, scope);
   return (
     <section className="sec">
-      <div className="hd"><div><h2>Pending approvals</h2>
+      <div className="hd"><div><h2>Trip Approvals</h2>
         <p className="sub">Bookings waiting for a decision. Pastors approve or reject them in Approval Pages.</p></div>
       </div>
       <DrillContext noun={pending.length === 1 ? 'booking waiting for approval' : 'bookings waiting for approval'} count={pending.length} />

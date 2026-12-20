@@ -8,7 +8,7 @@ import { useReports } from '../state/ReportsContext';
 /** Roles that open the dashboard on pending approvals. */
 export const APPROVAL_ROLES: RoleKey[] = ['pastor', 'admin', 'management'];
 
-/** Front-of-dashboard summary of bookings waiting for a decision. Details live on the Pending approvals page. */
+/** Front-of-dashboard summary of bookings waiting for a decision. Details live on the Trip Approvals page. */
 export function ApprovalsPanel() {
   const { dataset, ui, scope, go } = useReports();
   const role = roleFromViewer(VIEWER);
@@ -21,9 +21,9 @@ export function ApprovalsPanel() {
   for (const booking of pending) pendingByCampus.set(booking.campus, (pendingByCampus.get(booking.campus) ?? 0) + 1);
   const top = [...pendingByCampus.entries()].sort((first, second) => second[1] - first[1]).slice(0, 3);
   return (
-    <section className={`card approvals-panel${approvalTotals.pending ? ' has' : ''}`} aria-label="Pending approvals">
+    <section className={`card approvals-panel${approvalTotals.pending ? ' has' : ''}`} aria-label="Trip Approvals">
       <div className="ap-l">
-        <div><h2>Pending approvals</h2>
+        <div><h2>Trip Approvals</h2>
           <p className="sub">{pending.length ? `Oldest has waited ${age(pending[pending.length - 1].date)} day${age(pending[pending.length - 1].date) === 1 ? '' : 's'} (${dateLabel(pending[pending.length - 1].date)})` : 'Nothing is waiting for a decision.'}</p></div>
         {top.length ? <div className="ap-top">{top.map(([campus, pendingCount]) => <button key={campus} onClick={() => go('approvals', { campus })}><b>{pendingCount}</b> {campus}</button>)}</div> : null}
       </div>

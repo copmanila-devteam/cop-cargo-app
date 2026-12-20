@@ -401,7 +401,7 @@ export function buildManagementEmail(dataset: Dataset, monday: string, rule: Unp
         emailButton(`Week ${isoWeek(monday)} records`, loginFirstUrl(opt.siteUrl, reportsPath('records', { period: `w${monday}` }))),
         emailButton(`Unpaid trips (${cur.unpaidN})`, loginFirstUrl(opt.siteUrl, reportsPath('records', { period: `w${monday}`, flag: 'zero' }))),
         emailButton(`Late check-ins (${cur.late})`, loginFirstUrl(opt.siteUrl, reportsPath('records', { period: `w${monday}`, flag: 'late' }))),
-        emailButton('Pending approvals', loginFirstUrl(opt.siteUrl, reportsPath('approvals', { period: `w${monday}` }))),
+        emailButton('Trip Approvals', loginFirstUrl(opt.siteUrl, reportsPath('approvals', { period: `w${monday}` }))),
       ].join('')}</p>`,
     ] : []),
     `<p>${escapeHtml(opt.from)}${opt.signatureLines ? '<br>' + escapeHtml(opt.signatureLines).replace(/\n/g, '<br>') : ''}</p>`,

@@ -59,7 +59,7 @@ export interface PageConfig {
 
 export const ROUTES: Record<View, PageConfig> = {
   overview:    { title: 'Operations overview', label: 'Overview', component: Overview, nav: 'workspace', reportTools: true },
-  approvals:   { title: 'Pending approvals', label: 'Pending approvals', component: Approvals, nav: 'foryou', portalFor: ['pastor'], reportTools: true, roles: ['pastor', 'admin', 'management'] },
+  approvals:   { title: 'Trip Approvals', label: 'Trip Approvals', component: Approvals, nav: 'foryou', portalFor: ['pastor'], reportTools: true, roles: ['pastor', 'admin', 'management'] },
   alerts:      { title: 'Alerts', label: 'Alerts', component: Alerts, nav: 'foryou' },
   reconcile:   { title: 'Reconcile', label: 'Reconcile', component: Reconcile, nav: 'foryou', reportTools: true, roles: ['cashier', 'accounting', 'admin', 'management'] },
   roster:      { title: 'Service roster', label: 'Service roster', component: Roster, nav: 'foryou', roles: ['pastor', 'admin', 'management'] },
@@ -104,7 +104,7 @@ const GROUP_HEADING: Record<NavGroup, string> = { portal: 'Portal', workspace: '
 /** The sidebar heading a page sits under, used at the start of its breadcrumb. */
 export const groupHeadingOf = (value: View) => GROUP_HEADING[groupOf(value)];
 
-/** Pages of one sidebar group for the signed-in person. Pending approvals comes before the records view in PORTAL. */
+/** Pages of one sidebar group for the signed-in person. Trip Approvals comes before the records view in PORTAL. */
 export const navItems = (group: NavGroup, isAdmin: boolean) =>
   (Object.keys(ROUTES) as View[]).filter(value => groupOf(value) === group && (!ROUTES[value].adminOnly || isAdmin) && roleOk(value) && permissionOk(value) && isPageEnabled(value) && !hiddenFromNav(value));
 

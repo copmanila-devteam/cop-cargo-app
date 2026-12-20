@@ -165,7 +165,7 @@ function RecordsTable() {
 type ApprovalTab = 'records' | 'pending' | 'leaders' | 'history' | 'desk';
 /** Their own records come first; the other tabs are the pages the original portal gave each role. */
 const PASTOR_TABS: { id: ApprovalTab; label: string }[] = [
-  { id: 'records', label: 'Records' }, { id: 'pending', label: 'Pending approvals' },
+  { id: 'records', label: 'Records' }, { id: 'pending', label: 'Trip Approvals' },
   { id: 'leaders', label: 'Leader approvals' }, { id: 'history', label: 'Approval history' },
 ];
 const CASHIER_TABS: { id: ApprovalTab; label: string }[] = [{ id: 'records', label: 'Records' }, { id: 'desk', label: 'Cashier desk' }];
@@ -247,7 +247,7 @@ function PendingBookingsTab() {
 
   return (
     <div className="card flush">
-      <div className="hd"><div><h2 style={{ fontSize: 19 }}>Pending approvals</h2>
+      <div className="hd"><div><h2 style={{ fontSize: 19 }}>Trip Approvals</h2>
         <p className="sub">{payload ? `${payload.stats.pending} waiting · ${payload.stats.approved} approved · ${payload.stats.total} bookings in all` : 'Bookings waiting for your decision'}</p></div>
         <button className="btn ghost" onClick={reload} disabled={isLoading}>{isLoading ? 'Loading…' : 'Refresh'}</button></div>
       <div className="filters" style={{ padding: '0 22px 16px' }}>

@@ -53,9 +53,9 @@
                 <span class="leader-nav-label">Trip</span>
             </a>
             {% url 'manage-attendees' as manage_attendees_address %}
-            <a class="leader-nav-link{% if request.path == manage_attendees_address %} on{% endif %}" href="{{ manage_attendees_address }}" title="Manage Members" aria-label="Manage Members"{% if request.path == manage_attendees_address %} aria-current="page"{% endif %}>
+            <a class="leader-nav-link{% if request.path == manage_attendees_address %} on{% endif %}" href="{{ manage_attendees_address }}" title="CarGO Members" aria-label="CarGO Members"{% if request.path == manage_attendees_address %} aria-current="page"{% endif %}>
                 <svg aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"> <path d="M12 5v14M5 12h14"/> </svg>
-                <span class="leader-nav-label">Manage Members</span>
+                <span class="leader-nav-label">CarGO Members</span>
             </a>
             {% url 'vouchers-list' as vouchers_list_address %}
             <a class="leader-nav-link{% if request.path == vouchers_list_address %} on{% endif %}" href="{{ vouchers_list_address }}" title="Vouchers" aria-label="Vouchers"{% if request.path == vouchers_list_address %} aria-current="page"{% endif %}>

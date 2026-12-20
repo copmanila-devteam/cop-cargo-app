@@ -13,7 +13,7 @@ from cashier.release_notes_data import RELEASES
 
 PROJECT_ROOT = Path(settings.BASE_DIR)
 FRONTEND_FOLDER = PROJECT_ROOT / "ops_reports" / "frontend"
-LEADER_PAGES = {"cashier_entry": "Trip", "manage-attendees": "Manage Members", "vouchers-list": "Vouchers", "booking-history": "Trip History"}
+LEADER_PAGES = {"cashier_entry": "Trip", "manage-attendees": "CarGO Members", "vouchers-list": "Vouchers", "booking-history": "Trip History"}
 
 
 def read_source(*path_parts):

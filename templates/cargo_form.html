@@ -61,14 +61,36 @@
                                 </div>
                                 <h2 class="h5 mb-0 fw-bold">CarGO Members</h2>
                             </div>
-                            <button type="button" class="btn btn-emerald py-2 px-3 small d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#passengerModal">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                                <span class="small fw-bold">Add</span>
-                            </button>
+                            <!-- 1.24.19: saved members are listed in this card, so the old Add window is no longer opened from here -->
+                            <div class="d-flex flex-wrap justify-content-end gap-2">
+                                <a class="btn btn-outline-success py-2 px-3 small fw-bold" href="{% url 'manage-attendees' %}#invite">Invite Members</a>
+                                <a class="btn btn-emerald py-2 px-3 small fw-bold" href="{% url 'manage-attendees' %}">Add Members</a>
+                            </div>
                         </div>
 
                         <div class="flex-grow-1">
+                            <div class="member-picker mb-4">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                    <h3 class="member-picker-heading mb-0">Tick who is riding</h3>
+                                    <span class="small text-muted" data-passengers-target="pickerSummary" aria-live="polite"></span>
+                                </div>
+                                <input type="search" class="form-control mb-2 d-none" placeholder="Search your members" aria-label="Search your members"
+                                       data-passengers-target="pickerSearch" data-action="input->passengers#filterMembers">
+                                <div class="member-picker-list" data-passengers-target="pickerList"></div>
+                                <p class="small text-muted mb-0 d-none" data-passengers-target="pickerEmpty">You have no saved members yet. Use Invite Members or Add Members above.</p>
+                            </div>
+                            <h3 class="member-picker-heading mb-2">In this trip</h3>
                             <div id="manifest-list"></div>
+                            <style>
+                                .member-picker-heading { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #4a5a52; }
+                                .member-picker-list { max-height: 17rem; overflow-y: auto; }
+                                .member-pick { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 6px; padding: 6px 12px; border: 1px solid #dfe6e2; border-radius: 10px; background: #ffffff; cursor: pointer; }
+                                .member-pick:hover { background: #f1f5f3; }
+                                .member-pick:has(.member-pick-box:checked) { border-color: #0a7d5a; background: #e6f3ed; }
+                                .member-pick-box { flex: none; width: 22px; height: 22px; margin: 0; }
+                                .member-pick-name { font-weight: 600; overflow-wrap: anywhere; }
+                                .member-pick-id { margin-left: auto; font-size: 11px; color: #6b7a73; white-space: nowrap; }
+                            </style>
                         </div>
 
                         <div class="pt-4 mt-4 border-top d-flex align-items-center justify-content-between">
@@ -817,7 +839,7 @@
 
         // --- Passenger List Controller (UPDATED) ---
 Stimulus.register("passengers", class extends Controller {
-    static targets = ["count"];
+    static targets = ["count", "pickerList", "pickerSearch", "pickerSummary", "pickerEmpty"];
     static values = { initial: String };
 
     connect() {
@@ -853,6 +875,13 @@ Stimulus.register("passengers", class extends Controller {
         return false;
     }
 
+    /** Member names come from people who sign up through the invite link, so they are shown as text, never as HTML. */
+    escapeText(value) {
+        const holder = document.createElement('span');
+        holder.textContent = value == null ? '' : String(value);
+        return holder.innerHTML;
+    }
+
     renderPassengerCard(first, middle, last, copId = "") {
         // Check for duplicates before adding
         if (this.passengerExists(copId, first, last)) {
@@ -880,8 +909,8 @@ Stimulus.register("passengers", class extends Controller {
             <div class="d-flex align-items-center gap-3">
                 <div class="index-badge">${String(count).padStart(2, '0')}</div>
                 <div>
-                    <div class="fw-bold text-dark passenger-name">${first} ${middle} ${last}</div>
-                    <div class="small-tag text-muted" style="font-size: 9px; font-weight: 800;">ID: ${copId}</div>
+                    <div class="fw-bold text-dark passenger-name">${this.escapeText(first)} ${this.escapeText(middle)} ${this.escapeText(last)}</div>
+                    <div class="small-tag text-muted" style="font-size: 9px; font-weight: 800;">ID: ${this.escapeText(copId)}</div>
                 </div>
             </div>
             <button type="button" class="btn btn-link text-danger p-0" data-action="click->passengers#remove">
@@ -891,6 +920,92 @@ Stimulus.register("passengers", class extends Controller {
         list.appendChild(card);
         this.updateUI();
         return true; // Return true to indicate success
+    }
+
+    // 1.24.19: ---- Saved members listed in the card. Tick one to add them to this trip, untick to take them out. ----
+
+    pickerListTargetConnected() {
+        this.renderMemberPicker();
+    }
+
+    /** The leader's saved members, sent with the page. */
+    savedMembers() {
+        const dataElement = document.getElementById('attendees-data');
+        try { return dataElement ? JSON.parse(dataElement.textContent) : []; } catch (error) { return []; }
+    }
+
+    renderMemberPicker() {
+        const members = this.savedMembers();
+        const SEARCH_FROM_MEMBER_COUNT = 11;
+        this.pickerListTarget.textContent = '';
+        this.pickerEmptyTarget.classList.toggle('d-none', members.length > 0);
+        this.pickerSearchTarget.classList.toggle('d-none', members.length < SEARCH_FROM_MEMBER_COUNT);
+        members.forEach(member => {
+            const memberRow = document.createElement('label');
+            memberRow.className = 'member-pick';
+            const tickBox = document.createElement('input');
+            tickBox.type = 'checkbox';
+            tickBox.className = 'form-check-input member-pick-box';
+            tickBox.dataset.firstName = member.first_name || '';
+            tickBox.dataset.middleName = member.middle_name || '';
+            tickBox.dataset.lastName = member.last_name || '';
+            tickBox.dataset.copId = member.cop_id == null ? '' : String(member.cop_id);
+            tickBox.addEventListener('change', () => this.toggleMember(tickBox));
+            // Names are set as text, never as HTML, so a name cannot inject markup.
+            const memberName = document.createElement('span');
+            memberName.className = 'member-pick-name';
+            memberName.textContent = [tickBox.dataset.firstName, tickBox.dataset.middleName, tickBox.dataset.lastName].filter(Boolean).join(' ');
+            memberRow.append(tickBox, memberName);
+            if (tickBox.dataset.copId) {
+                const memberId = document.createElement('span');
+                memberId.className = 'member-pick-id';
+                memberId.textContent = `ID ${tickBox.dataset.copId}`;
+                memberRow.append(memberId);
+            }
+            this.pickerListTarget.appendChild(memberRow);
+        });
+        this.syncMemberPicker();
+    }
+
+    /** The trip card of this member, matched like passengerExists: by COP ID when both have one, otherwise by first and last name. */
+    tripCardOf(copId, firstName, lastName) {
+        return Array.from(document.querySelectorAll('.passenger-card')).find(card => {
+            if (copId && card.dataset.copId && String(copId) === String(card.dataset.copId)) return true;
+            return firstName.toLowerCase() === (card.dataset.firstName || '').toLowerCase() && lastName.toLowerCase() === (card.dataset.lastName || '').toLowerCase();
+        }) || null;
+    }
+
+    toggleMember(tickBox) {
+        const member = tickBox.dataset;
+        if (tickBox.checked) {
+            const wasAdded = this.renderPassengerCard(member.firstName, member.middleName, member.lastName, member.copId);
+            if (!wasAdded) this.syncMemberPicker();
+            return;
+        }
+        const tripCard = this.tripCardOf(member.copId, member.firstName, member.lastName);
+        if (tripCard) {
+            tripCard.remove();
+            this.updateUI();
+        }
+    }
+
+    /** Ticks follow the trip list, whichever way a member got in or out of it (a tick, the bin button, a restored draft). */
+    syncMemberPicker() {
+        if (!this.hasPickerListTarget) return;
+        const tickBoxes = this.pickerListTarget.querySelectorAll('.member-pick-box');
+        let tickedCount = 0;
+        tickBoxes.forEach(tickBox => {
+            tickBox.checked = Boolean(this.tripCardOf(tickBox.dataset.copId, tickBox.dataset.firstName, tickBox.dataset.lastName));
+            if (tickBox.checked) tickedCount += 1;
+        });
+        this.pickerSummaryTarget.textContent = tickBoxes.length ? `${tickedCount} of ${tickBoxes.length} ticked` : '';
+    }
+
+    filterMembers() {
+        const searchText = this.pickerSearchTarget.value.trim().toLowerCase();
+        this.pickerListTarget.querySelectorAll('.member-pick').forEach(memberRow => {
+            memberRow.classList.toggle('d-none', Boolean(searchText) && !memberRow.textContent.toLowerCase().includes(searchText));
+        });
     }
 
     remove(event) {
@@ -903,6 +1018,7 @@ Stimulus.register("passengers", class extends Controller {
 
     updateUI() {
         const count = document.querySelectorAll('.passenger-card').length;
+        this.syncMemberPicker();
         if (this.hasCountTarget) {
             this.countTarget.textContent = `${count} Person${count !== 1 ? 's' : ''}`;
         }

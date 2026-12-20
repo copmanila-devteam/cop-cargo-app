@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.14',
+        'date': date(2026, 12, 21),
+        'title': 'Approve and Reject ask for Remarks',
+        'changes': [
+            "Approve and Reject now show a confirmation with a Remarks box, on the Pastor pages and in Operations Intelligence.",
+            "Remarks are optional when you approve. When you reject you must write the reason.",
+            "For a trip, what you write is saved as your remark on that trip, so it shows in the Remarks window and in the exports. For a leader account it is kept in the audit log.",
+            "The Approve and Reject buttons inside the details window now ask for confirmation too. Before, they acted at once.",
+        ]
+    },
+    {
         'version': '1.24.13',
         'date': date(2026, 12, 21),
         'title': 'Report a problem from any Leader page, with a screenshot',

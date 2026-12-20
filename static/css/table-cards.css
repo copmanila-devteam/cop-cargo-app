@@ -1,0 +1,37 @@
+/*
+ * Phone layout for the Pastor, Cashier and Accounting pages (static/js/table-cards.js adds the class and the labels).
+ * Under 768 px every table row becomes a card: one line per column, the column name on the left and the value on the right.
+ * Nothing changes on a wider screen.
+ */
+@media (max-width: 767.98px) {
+  table.cargo-table-cards { display: block; width: 100% !important; min-width: 0 !important; border: 0; }
+  /* The column names stay for screen readers; sighted people read them on each line of the card. */
+  table.cargo-table-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  table.cargo-table-cards tbody { display: block; width: 100%; }
+  table.cargo-table-cards tbody tr { display: block; width: 100%; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #dfe6e2; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+  table.cargo-table-cards tbody td { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; width: 100% !important; min-height: 36px; padding: 6px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; text-align: right; white-space: normal !important; overflow-wrap: anywhere; }
+  table.cargo-table-cards tbody td + td { border-top: 1px solid #eef2ef !important; }
+  table.cargo-table-cards tbody td::before { content: attr(data-label); flex: 0 0 38%; max-width: 38%; color: #4a5a52; font-weight: 600; font-size: 13px; text-align: left; white-space: normal; }
+  table.cargo-table-cards tbody td[data-label=""]::before, table.cargo-table-cards tbody td:not([data-label])::before, table.cargo-table-cards tbody td.dataTables_empty::before { content: none; }
+  table.cargo-table-cards tbody td.dataTables_empty { justify-content: center; text-align: center; }
+  /* Buttons in a card: big enough for a thumb (44 px), side by side when they fit. */
+  table.cargo-table-cards tbody td button, table.cargo-table-cards tbody td .btn, table.cargo-table-cards tbody td a.btn { min-height: 44px; padding: 8px 14px; font-size: 15px; }
+  .cargo-table-cards-page .dataTables_wrapper .dataTables_length, .cargo-table-cards-page .dataTables_wrapper .dataTables_filter { float: none; width: 100%; text-align: left; margin-bottom: 8px; }
+  .cargo-table-cards-page .dataTables_wrapper .dataTables_filter input { width: 100%; min-height: 44px; margin: 4px 0 0; }
+  .cargo-table-cards-page .dataTables_wrapper .dataTables_length select, .cargo-table-cards-page select.form-select, .cargo-table-cards-page input[type="date"] { min-height: 44px; }
+  .cargo-table-cards-page .dataTables_wrapper .dataTables_paginate { float: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding-top: 10px; }
+  .cargo-table-cards-page .dataTables_wrapper .dataTables_paginate .paginate_button, .cargo-table-cards-page .pagination .page-link { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .cargo-table-cards-page .dataTables_wrapper .dataTables_info { float: none; text-align: center; }
+  /* The page itself never scrolls sideways. */
+  html.cargo-table-cards-page, .cargo-table-cards-page body { max-width: 100%; overflow-x: hidden; }
+  .cargo-table-cards-page .container, .cargo-table-cards-page .container-fluid { max-width: 100%; padding-left: 12px; padding-right: 12px; }
+}
+
+/* Page header on a phone: the action buttons wrap onto their own lines and Logout takes a full line, so nothing runs off the right edge. */
+@media (max-width: 767.98px) {
+  .cargo-table-cards-page .header-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+  .cargo-table-cards-page .header-actions > * { flex: 1 1 100%; min-width: 0; margin: 0; }
+  .cargo-table-cards-page .header-actions form button { width: 100%; }
+  .cargo-table-cards-page .header-actions .btn, .cargo-table-cards-page .refresh-btn, .cargo-table-cards-page .logout-btn, .cargo-table-cards-page .cargo-action { min-height: 44px; }
+  .cargo-table-cards-page #header-selections { display: flex; flex-wrap: wrap; gap: 8px; }
+}

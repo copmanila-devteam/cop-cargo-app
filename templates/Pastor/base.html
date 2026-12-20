@@ -358,6 +358,9 @@
     </style>
     <link rel="icon" type="image/webp" href="{% static 'img/cargo-logo-favicon.webp' %}">
     <link rel="stylesheet" href="{% static 'css/cargo-theme.css' %}">
+    <!-- 1.24.17: on a phone every table row becomes a card (static/css/table-cards.css, static/js/table-cards.js) -->
+    <link rel="stylesheet" href="{% static 'css/table-cards.css' %}">
+    <script src="{% static 'js/table-cards.js' %}" defer></script>
 </head>
 <body>
 {% include 'partials/cargo_loader.html' %}

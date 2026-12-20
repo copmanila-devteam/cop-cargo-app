@@ -7,28 +7,32 @@ GET    /reports/api/manage/                        -> the lists this person may 
 GET    /reports/api/manage/<table>/                -> one list: columns, rows and the form fields
 POST   /reports/api/manage/<table>/                -> add a row
 PATCH  /reports/api/manage/<table>/<id>/           -> change a row (send only what changes)
-DELETE /reports/api/manage/<table>/<id>/           -> delete a row that nothing else uses
+GET    /reports/api/manage/<table>/<id>/delete-preview/ -> what deleting this row would also delete, and whether this person may
+DELETE /reports/api/manage/<table>/<id>/           -> delete a row {password, confirmed_related}. The password is asked for every delete.
+                                                      Only the System Admin may delete accounts, trips, or a row other records use.
 
 Every call needs the password to have been confirmed in the last 15 minutes (reauth.py).
 """
 import json
+import re
+from collections import Counter
 from dataclasses import dataclass, field
 
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q, RestrictedError
 from django.db.models.deletion import Collector
 from django.forms import modelform_factory, model_to_dict
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_http_methods
 
 from Account.models import UserType
-from cashier.models import Campus, City, Event, Matrix, ServiceSchedule, SubsidyType, Vehicle
+from cashier.models import Campus, Cashier, City, Event, Matrix, ServiceSchedule, SubsidyType, Vehicle
 
 from .audit import record_audit
 from .models import RolePermission, UserPermission
 from .permissions import MATRIX_ROLES, PERMISSION_BY_CODE, can_edit_fare_for_campus, has_permission, permission_matrix
-from .reauth import require_recent_reauth
+from .reauth import require_recent_reauth, wrong_password_response
 
 MAX_PASSWORD_LENGTH = 128
 MIN_PASSWORD_LENGTH = 8
@@ -43,6 +47,12 @@ class ManagedTable:
     permission: str = "manage_data"
     can_delete: bool = True
     extra: dict = field(default_factory=dict)
+    # Only the System Admin (superuser) sees the list at all.
+    system_admin_only: bool = False
+    # False: rows can be looked at and deleted, never added or changed here (they are made by the portal itself).
+    can_change: bool = True
+    # 0 sends every row. A long list sends its newest rows and is searched on the server.
+    row_limit: int = 0
 
 
 TABLES = {table.key: table for table in (
@@ -54,7 +64,18 @@ TABLES = {table.key: table for table in (
     ManagedTable("services", "Service schedule", ServiceSchedule, ("campus", "time", "days")),
     ManagedTable("events", "Special events", Event, ("name", "description", "start_date", "end_date", "campus", "priority")),
     ManagedTable("subsidies", "Subsidy types", SubsidyType, ("name",)),
+    ManagedTable("trips", "Trips and bookings", Cashier, ("date", "leader", "campus", "vehicle", "approved_by", "rejected"),
+                 system_admin_only=True, can_change=False, row_limit=1000),
 )}
+
+# Plain names for what a delete also removes. A model that is not listed shows its own plural name.
+RELATED_RECORD_NAMES = {
+    "Cashier": "Trips and bookings", "Voucher": "Vouchers", "RemarksList": "Remarks", "CashierUsers": "Trip members", "CashierImage": "Trip photos",
+    "CargoDetails": "Trip details", "UserType": "User accounts", "LeadersAttendees": "Go Group member links", "LeaderInvite": "Invite links",
+    "InviteClaim": "Invite sign-ups", "Matrix": "Fares", "ServiceSchedule": "Service schedules", "UserPermission": "Personal permissions",
+    "Notification": "Notifications", "NotificationPreference": "Notification settings",
+}
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def read_json_body(request):
@@ -93,7 +114,19 @@ def field_description(form_field, name):
     return {"name": name, "label": str(form_field.label or name).replace("_", " ").capitalize(), "kind": kind, "required": form_field.required, "choices": choices}
 
 
+def read_only_schema(table):
+    """Columns of a list that is never edited here. No form is built, so a long choice list (every account) is not sent."""
+    described = []
+    for name in table.fields:
+        model_field = table.model._meta.get_field(name)
+        kind = "bool" if model_field.get_internal_type() == "BooleanField" else "text"
+        described.append({"name": name, "label": str(model_field.verbose_name).replace("_", " ").capitalize(), "kind": kind, "required": False, "choices": []})
+    return described
+
+
 def schema_for(table):
+    if not table.can_change:
+        return read_only_schema(table)
     form = form_class_for(table)()
     described = [field_description(form.fields[name], name) for name in table.fields]
     if table.key == "users":
@@ -145,16 +178,34 @@ def visible_rows(table, user):
         rows = rows.select_related("campus").order_by("campus__name", "days", "time")
     elif table.key == "events":
         rows = rows.order_by("-start_date", "-id")
+    elif table.key == "trips":
+        rows = rows.select_related("leader", "campus", "vehicle", "approved_by").order_by("-id")
     else:
         rows = rows.order_by("-id")
     return rows
 
 
+def may_open_table(user, table):
+    if table.system_admin_only and not user.is_superuser:
+        return False
+    return has_permission(user, table.permission)
+
+
 def allowed_table(user, table_key):
     table = TABLES.get(table_key)
-    if table is None or not has_permission(user, table.permission):
+    if table is None or not may_open_table(user, table):
         return None
     return table
+
+
+def searched_trips(rows, search_text):
+    """Trips matching a trip number, a date (YYYY-MM-DD), or part of the leader's name, email or campus."""
+    if search_text.isdigit():
+        return rows.filter(pk=int(search_text))
+    if ISO_DATE.match(search_text):
+        return rows.filter(date=search_text)
+    return rows.filter(Q(leader__first_name__icontains=search_text) | Q(leader__last_name__icontains=search_text)
+                       | Q(leader__email__icontains=search_text) | Q(campus__name__icontains=search_text))
 
 
 def gated(view):
@@ -224,7 +275,7 @@ def save_permission(request):
 @gated
 @require_GET
 def manage_index_api(request):
-    tables = [{"key": table.key, "label": table.label} for table in TABLES.values() if has_permission(request.user, table.permission)]
+    tables = [{"key": table.key, "label": table.label} for table in TABLES.values() if may_open_table(request.user, table)]
     return JsonResponse({"tables": tables})
 
 
@@ -241,9 +292,20 @@ def manage_table_api(request, table_key):
     if table is None:
         return JsonResponse({"error": "You are not allowed to manage this list."}, status=403)
     if request.method == "POST":
+        if not table.can_change:
+            return JsonResponse({"error": "Rows cannot be added to this list here."}, status=400)
         return create_row(request, table)
-    rows = [row_for(table, instance) for instance in visible_rows(table, request.user)]
-    return JsonResponse({"key": table.key, "label": table.label, "fields": schema_for(table), "rows": rows, "can_delete": table.can_delete})
+    matching_rows = visible_rows(table, request.user)
+    search_text = str(request.GET.get("search") or "").strip()[:100]
+    if table.key == "trips" and search_text:
+        matching_rows = searched_trips(matching_rows, search_text)
+    total_rows = matching_rows.count()
+    rows = [row_for(table, instance) for instance in (matching_rows[:table.row_limit] if table.row_limit else matching_rows)]
+    return JsonResponse({
+        "key": table.key, "label": table.label, "fields": schema_for(table), "rows": rows,
+        "can_delete": table.can_delete or request.user.is_superuser, "can_change": table.can_change,
+        "row_limit": table.row_limit, "total_rows": total_rows,
+    })
 
 
 def clean_password(password):
@@ -287,28 +349,84 @@ def first_form_error(form):
     return "Check the form."
 
 
-def blocking_use_count(instance):
-    """How many other records would be deleted along with this one. Deleting is refused when it is not zero."""
+def related_records(instance):
+    """
+    What the database deletes together with this row, as [{"name": "Vouchers", "count": 3}], largest first.
+    Raises ProtectedError or RestrictedError when another record forbids the delete.
+    """
     collector = Collector(using="default")
     collector.collect([instance])
-    return sum(len(objects) for objects in collector.data.values()) + sum(queryset.count() for queryset in collector.fast_deletes) - 1
+    counts = Counter()
+    for model, objects in collector.data.items():
+        counts[model] += len(objects)
+    for queryset in collector.fast_deletes:
+        counts[queryset.model] += queryset.count()
+    counts[type(instance)] -= 1  # the row itself
+    named = [{"name": RELATED_RECORD_NAMES.get(model.__name__, str(model._meta.verbose_name_plural).capitalize()), "count": count}
+             for model, count in counts.items() if count > 0]
+    return sorted(named, key=lambda record: (-record["count"], record["name"]))
+
+
+def delete_refusal(user, table, instance, related_total):
+    """Why this person may not delete this row, or "" when they may."""
+    if table.model is UserType:
+        if not user.is_superuser:
+            return "Accounts are not deleted. Untick Active to switch one off."
+        if instance.pk == user.pk:
+            return "You cannot delete your own account."
+        if instance.is_superuser and not UserType.objects.filter(is_superuser=True, is_active=True).exclude(pk=instance.pk).exists():
+            return "This is the last System Admin account, so it cannot be deleted."
+    if related_total > 0 and not user.is_superuser:
+        return f"This is used by {related_total} other record{'s' if related_total != 1 else ''}, so it cannot be deleted."
+    return ""
+
+
+def delete_plan(user, table, instance):
+    """Everything the delete window needs: the row's name, what goes with it, and whether this person may delete it."""
+    label = str(instance)[:120]
+    try:
+        related = related_records(instance)
+    except (ProtectedError, RestrictedError):
+        return {"label": label, "related": [], "related_total": 0, "can_delete": False, "reason": "This is used by other records that must be kept, so it cannot be deleted."}
+    related_total = sum(record["count"] for record in related)
+    reason = delete_refusal(user, table, instance, related_total)
+    return {"label": label, "related": related, "related_total": related_total, "can_delete": not reason, "reason": reason}
+
+
+def find_row(request, table_key, row_id):
+    """(table, row, error answer) for one row of a list this person may manage."""
+    table = allowed_table(request.user, table_key)
+    if table is None:
+        return None, None, JsonResponse({"error": "You are not allowed to manage this list."}, status=403)
+    instance = visible_rows(table, request.user).filter(pk=row_id).first()
+    if instance is None:
+        return table, None, JsonResponse({"error": "That row does not exist."}, status=404)
+    if table.key == "fares":
+        denied = fare_campus_error(request.user, instance.campus)
+        if denied:
+            return table, instance, denied
+    return table, instance, None
+
+
+@gated
+@require_GET
+def delete_preview_api(request, table_key, row_id):
+    table, instance, error_answer = find_row(request, table_key, row_id)
+    if error_answer:
+        return error_answer
+    return JsonResponse(delete_plan(request.user, table, instance))
 
 
 @gated
 @require_http_methods(["PATCH", "DELETE"])
 def manage_row_api(request, table_key, row_id):
-    table = allowed_table(request.user, table_key)
-    if table is None:
-        return JsonResponse({"error": "You are not allowed to manage this list."}, status=403)
-    instance = visible_rows(table, request.user).filter(pk=row_id).first()
-    if instance is None:
-        return JsonResponse({"error": "That row does not exist."}, status=404)
-    if table.key == "fares":
-        denied = fare_campus_error(request.user, instance.campus)
-        if denied:
-            return denied
+    table, instance, error_answer = find_row(request, table_key, row_id)
+    if error_answer:
+        return error_answer
     if request.method == "DELETE":
         return delete_row(request, table, instance)
+    if not table.can_change:
+        return JsonResponse({"error": "Rows of this list cannot be changed here."}, status=400)
     return update_row(request, table, instance)
 
 
@@ -346,16 +464,25 @@ def update_row(request, table, instance):
 
 
 def delete_row(request, table, instance):
-    if not table.can_delete:
-        return JsonResponse({"error": "Accounts are not deleted. Untick Active to switch one off."}, status=400)
+    """
+    Order of checks: may this person delete it at all, is the password right, did they see the current list of
+    records that go with it. Only then is anything deleted, in one transaction.
+    """
+    plan = delete_plan(request.user, table, instance)
+    if not plan["can_delete"]:
+        return JsonResponse({"error": plan["reason"]}, status=400)
+    body = read_json_body(request) or {}
+    refusal = wrong_password_response(request, str(body.get("password") or ""))
+    if refusal:
+        return refusal
+    if plan["related_total"] > 0 and body.get("confirmed_related") != plan["related_total"]:
+        return JsonResponse({"error": "The records that would be deleted with this one have changed. Review them and confirm again.", **plan}, status=409)
+    object_id = str(instance.pk)
     try:
-        in_use = blocking_use_count(instance)
-        if in_use > 0:
-            return JsonResponse({"error": f"This is used by {in_use} other record{'s' if in_use != 1 else ''}, so it cannot be deleted."}, status=400)
-        label = str(instance)[:120]
-        object_id = str(instance.pk)
-        instance.delete()
-    except ProtectedError:
-        return JsonResponse({"error": "This is used by other records, so it cannot be deleted."}, status=400)
-    record_audit("delete_data", table.model.__name__, object_id, {"label": label}, None, actor=request.user)
-    return JsonResponse({"ok": True})
+        with transaction.atomic():
+            instance.delete()
+    except (ProtectedError, RestrictedError):
+        return JsonResponse({"error": "This is used by other records that must be kept, so it cannot be deleted."}, status=400)
+    deleted_with_it = {record["name"]: record["count"] for record in plan["related"]}
+    record_audit("delete_data", table.model.__name__, object_id, {"label": plan["label"], "deleted_with_it": deleted_with_it}, None, actor=request.user)
+    return JsonResponse({"ok": True, "deleted_related": plan["related_total"]})

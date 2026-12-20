@@ -41,6 +41,21 @@ def _attempt_key(user):
     return f"ops-reauth-wrong:{user.pk}"
 
 
+def wrong_password_response(request, password):
+    """
+    Checks the signed-in person's password for one critical action (unlocking a page, deleting a record).
+    Returns None when it is right, otherwise the answer to send. Wrong passwords are counted per person and lock for 15 minutes.
+    """
+    wrong_count = cache.get(_attempt_key(request.user), 0)
+    if wrong_count >= MAX_WRONG_PASSWORDS:
+        return JsonResponse({"error": "Too many wrong passwords. Try again in 15 minutes."}, status=429)
+    if not password or not request.user.check_password(password):
+        cache.set(_attempt_key(request.user), wrong_count + 1, LOCK_SECONDS)
+        return JsonResponse({"error": "That password is not correct."}, status=400)
+    cache.delete(_attempt_key(request.user))
+    return None
+
+
 @login_required(login_url="login-cargo")
 @require_http_methods(["GET", "POST"])
 def reauth_api(request):
@@ -52,12 +67,8 @@ def reauth_api(request):
     except ValueError:
         body = {}
     password = str(body.get("password") or "") if isinstance(body, dict) else ""
-    wrong_count = cache.get(_attempt_key(request.user), 0)
-    if wrong_count >= MAX_WRONG_PASSWORDS:
-        return JsonResponse({"error": "Too many wrong passwords. Try again in 15 minutes."}, status=429)
-    if not password or not request.user.check_password(password):
-        cache.set(_attempt_key(request.user), wrong_count + 1, LOCK_SECONDS)
-        return JsonResponse({"error": "That password is not correct."}, status=400)
-    cache.delete(_attempt_key(request.user))
+    refusal = wrong_password_response(request, password)
+    if refusal:
+        return refusal
     request.session[REAUTH_SESSION_KEY] = timezone.now().timestamp()
     return JsonResponse({"seconds_left": REAUTH_WINDOW_SECONDS, "window_seconds": REAUTH_WINDOW_SECONDS})

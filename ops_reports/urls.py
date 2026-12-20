@@ -20,6 +20,7 @@ urlpatterns = [
     path("api/manage/", manage_views.manage_index_api, name="ops-reports-manage-index-api"),
     path("api/manage/<slug:table_key>/", manage_views.manage_table_api, name="ops-reports-manage-table-api"),
     path("api/manage/<slug:table_key>/<int:row_id>/", manage_views.manage_row_api, name="ops-reports-manage-row-api"),
+    path("api/manage/<slug:table_key>/<int:row_id>/delete-preview/", manage_views.delete_preview_api, name="ops-reports-manage-delete-preview-api"),
     path("api/notifications/", notification_views.notification_preferences_api, name="ops-reports-notifications-api"),
     path("api/updates/", notification_views.updates_api, name="ops_reports_updates_api"),
     path("api/alerts/feed/", notification_views.alert_feed_api, name="ops-reports-alert-feed-api"),

@@ -193,7 +193,9 @@ class ManageDataTests(BaseCase):
         row_id = created.json()["row"]["id"]
         edited = post_json(self.client, f"/reports/api/manage/campuses/{row_id}/", {"name": "Campus Far East"}, method="patch")
         self.assertEqual(edited.json()["row"]["values"]["name"], "Campus Far East")
-        self.assertEqual(self.client.delete(f"/reports/api/manage/campuses/{row_id}/").status_code, 200)
+        # 1.24.15: every delete asks for the password again.
+        self.assertEqual(self.client.delete(f"/reports/api/manage/campuses/{row_id}/").status_code, 400)
+        self.assertEqual(post_json(self.client, f"/reports/api/manage/campuses/{row_id}/", {"password": "correct-horse"}, method="delete").status_code, 200)
         self.assertFalse(Campus.objects.filter(pk=row_id).exists())
 
     def test_a_row_that_is_in_use_cannot_be_deleted(self):

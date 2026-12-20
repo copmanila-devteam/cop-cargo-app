@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.18',
+        'date': date(2026, 12, 21),
+        'title': "Report a problem without signing in, and on the pages of every role",
+        'changes': [
+            "Cannot sign in? The sign-in page now has a Report a problem button. Give your email, your COP ID or Go Group ID, or your first and last name, and say what happened.",
+            "Pastor, Cashier and Accounting pages have the Report a problem button too, with the picture of the page.",
+            "System Admin: a report from the sign-in page shows who the person says they are, whether an account fits and its state, the browser, the address, and the sign-in tries for that email in the last 24 hours.",
+            "To stop misuse, one connection can send five reports an hour from the sign-in page, and the form gives the same answer whether or not an account exists.",
+        ]
+    },
+    {
         'version': '1.24.17',
         'date': date(2026, 12, 21),
         'title': 'Pastor and Cashier pages fit a phone',

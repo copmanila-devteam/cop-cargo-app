@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.6', date: '2026-12-20', title: 'Trip History is easier to read',
+    changes: [
+      "Trip History now shows Arrival Time (the date, then the time), Origin, Service Schedule, Voucher and a View button.",
+      "Voucher shows the voucher code once the cashier has released it, and Unreleased until then.",
+      "View opens the Trip Confirmation page for that trip.",
+      "On a phone, each trip is a card with one fact per line.",
+    ],
+  },
+  {
     version: '1.24.5', date: '2026-12-20', title: 'Fare matrix for Accounting, leader names on Trip Approvals and export weeks with dates',
     changes: [
       "Accounting and Operations can open the Fare matrix to read it. Only people allowed to edit fares see the Edit button.",

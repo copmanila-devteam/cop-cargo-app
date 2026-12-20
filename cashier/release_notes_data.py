@@ -3,6 +3,18 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.19',
+        'date': date(2026, 12, 21),
+        'title': 'Tick your saved members straight into a trip',
+        'changes': [
+            "Leaders: your saved members are now listed in the CarGO Members card of the Trip page, all unticked. Tick who is riding and they are added to the trip; the Members Count follows.",
+            "Untick a member, or press the bin beside their name, to take them out of the trip.",
+            "The card has two buttons: Invite Members opens your invite link and QR code, and Add Members opens the page where you add a new member.",
+            "With more than ten members a search box appears above the list.",
+            "The menu item Manage Members is renamed CarGO Members.",
+        ]
+    },
+    {
         'version': '1.24.18',
         'date': date(2026, 12, 21),
         'title': "Report a problem without signing in, and on the pages of every role",

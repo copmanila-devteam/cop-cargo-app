@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.2',
+        'date': date(2026, 12, 20),
+        'title': 'Audit log names the person, and exports list remarks by owner',
+        'changes': [
+            'The audit log now names the person who made each change. Before, many entries said System.',
+            'Excel exports have one remarks column per owner: System, Pastor, Cashier and Accounting. Each role remark ends with who wrote it.',
+            'Older entries stay as they were recorded.',
+        ]
+    },
+    {
         'version': '1.24.1',
         'date': date(2026, 12, 20),
         'title': 'Clearer labels, a page for restricted access and in-app issue reports for Leaders',

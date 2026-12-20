@@ -219,13 +219,25 @@ export const savePermission = (change: { role?: string; user_id?: number; permis
 
 export interface ManageField { name: string; label: string; kind: string; required: boolean; choices: { value: string; label: string }[] }
 export interface ManageRow { id: number; values: Record<string, unknown>; text: Record<string, string> }
-export interface ManageTable { key: string; label: string; fields: ManageField[]; rows: ManageRow[]; can_delete: boolean }
+export interface ManageTable {
+  key: string; label: string; fields: ManageField[]; rows: ManageRow[]; can_delete: boolean;
+  /** False: rows are looked at and deleted only. */
+  can_change?: boolean;
+  /** Above 0 the portal sent only its newest rows; `total_rows` says how many match. */
+  row_limit?: number; total_rows?: number;
+}
+/** What deleting one row would also delete, and whether this person may delete it. */
+export interface DeletePlan { label: string; related: { name: string; count: number }[]; related_total: number; can_delete: boolean; reason: string }
 export const fetchManageTables = () => sendPortalJson<{ tables: { key: string; label: string }[] }>(`${API_ROOT}manage/`);
-export const fetchManageTable = (tableKey: string) => sendPortalJson<ManageTable>(`${API_ROOT}manage/${tableKey}/`);
+export const fetchManageTable = (tableKey: string, searchText = '') =>
+  sendPortalJson<ManageTable>(`${API_ROOT}manage/${tableKey}/${searchText ? `?search=${encodeURIComponent(searchText)}` : ''}`);
+export const fetchDeletePlan = (tableKey: string, rowId: number) => sendPortalJson<DeletePlan>(`${API_ROOT}manage/${tableKey}/${rowId}/delete-preview/`);
 export const createManageRow = (tableKey: string, values: Record<string, unknown>) => sendPortalJson<{ row: ManageRow }>(`${API_ROOT}manage/${tableKey}/`, values);
 export const updateManageRow = (tableKey: string, rowId: number, values: Record<string, unknown>) =>
   sendPortalJson<{ row: ManageRow }>(`${API_ROOT}manage/${tableKey}/${rowId}/`, values, 'PATCH');
-export const deleteManageRow = (tableKey: string, rowId: number) => sendPortalJson<{ ok: boolean }>(`${API_ROOT}manage/${tableKey}/${rowId}/`, undefined, 'DELETE');
+/** The portal checks the password on every delete, and that `confirmedRelated` is still the number of records that go with the row. */
+export const deleteManageRow = (tableKey: string, rowId: number, password: string, confirmedRelated: number) =>
+  sendPortalJson<{ ok: boolean }>(`${API_ROOT}manage/${tableKey}/${rowId}/`, { password, confirmed_related: confirmedRelated }, 'DELETE');
 
 /* ---------- Notifications: alert feed, own email opt-in, live updates ---------- */
 

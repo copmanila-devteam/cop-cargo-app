@@ -667,3 +667,7 @@ div.combobox>input[role=combobox]{padding-right:28px !important}
 .decision-remarks{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px}
 .decision-remarks textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:400;resize:vertical}
 .decision-remarks .sub{font-weight:400}
+.delete-related{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid #c0392b;border-radius:8px;background:#fdf1ef;color:#7a1f14;font-size:13px}
+.delete-related ul{margin:0;padding-left:18px}
+.decision-remarks input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:400}
+.manage-search-all{flex:1 1 220px;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}

@@ -23,6 +23,7 @@ urlpatterns = [
     path("api/notifications/", notification_views.notification_preferences_api, name="ops-reports-notifications-api"),
     path("api/updates/", notification_views.updates_api, name="ops_reports_updates_api"),
     path("api/alerts/feed/", notification_views.alert_feed_api, name="ops-reports-alert-feed-api"),
+    path("api/alerts/read/", notification_views.alerts_read_api, name="ops-reports-alerts-read-api"),
     path("api/issues/<int:pk>/", issues_views.issue_detail_api, name="ops-reports-issue-api"),
     path("api/audit/", system_views.audit_api, name="ops-reports-audit-api"),
     path("api/health/", system_views.health_api, name="ops-reports-health-api"),

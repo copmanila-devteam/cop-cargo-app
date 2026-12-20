@@ -118,6 +118,28 @@ def remember_delivery(key, recipient, channel):
         return False
 
 
+# "Mark as read" is kept per person in AlertDelivery with this channel, next to the email and Teams deliveries.
+READ_CHANNEL = "read"
+READ_MARKS_KEPT_DAYS = 14
+MAX_KEYS_PER_REQUEST = 100
+MAX_KEY_LENGTH = AlertDelivery._meta.get_field("key").max_length
+
+
+def read_alert_keys(user):
+    """Keys of the alerts this person marked as read lately. A key holds the day and the count, so an alert that changes is new again."""
+    try:
+        recent = timezone.now() - timedelta(days=READ_MARKS_KEPT_DAYS)
+        return list(AlertDelivery.objects.filter(recipient=user.email, channel=READ_CHANNEL, sent_at__gte=recent).values_list("key", flat=True))
+    except TABLE_ERRORS:
+        return []
+
+
+def mark_alerts_read(user, keys):
+    """Remember each key once for this person. Unusable keys are skipped. Returns how many were newly marked."""
+    usable_keys = [key for key in keys if isinstance(key, str) and 0 < len(key) <= MAX_KEY_LENGTH][:MAX_KEYS_PER_REQUEST]
+    return sum(1 for key in dict.fromkeys(usable_keys) if remember_delivery(key, user.email, READ_CHANNEL))
+
+
 def email_text(person_name, alerts, base_url):
     """Plain-text version: no links, the buttons are in the HTML version."""
     lines = [f"Hello {person_name},", "", "These items need a look in CarGO:", ""]

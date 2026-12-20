@@ -3,6 +3,7 @@ Alert email choices and the cheap "anything new?" check the Live board polls.
 
 GET  /reports/api/notifications/   -> this person's email choices, and what they can choose from
 POST /reports/api/notifications/   -> save {email_enabled, categories, campuses, minimum_level}
+POST /reports/api/alerts/read/     -> mark alerts as read for this person {keys}
 GET  /reports/api/updates/         -> {latest_trip_id, latest_trip_at, pending_trips, pending_accounts} for the Live board and sidebar badges
 """
 import json
@@ -15,7 +16,9 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from cashier.models import Campus, Cashier
 
-from .alert_feed import CATEGORIES, CATEGORY_CODES, LEVEL_CHOICES, build_server_alerts, campus_label, person_may_receive
+from .alert_feed import (
+    CATEGORIES, CATEGORY_CODES, LEVEL_CHOICES, build_server_alerts, campus_label, delivery_key, mark_alerts_read, person_may_receive, read_alert_keys,
+)
 from .models import NotificationPreference
 from .views import _allowed, _restrict_campus
 from .teams_alerts import LEVEL_NAMES
@@ -95,8 +98,26 @@ def alert_feed_api(request):
     """The alerts that are true right now for this person (pending approvals per campus, open issues), for the Alerts page and its badge."""
     if not _allowed(request.user):
         return JsonResponse({"error": "Not allowed"}, status=403)
+    today = timezone.localdate()
     alerts = [
-        {**alert, "view": "issues" if alert["category"] == "issues" else "approvals"}
-        for alert in build_server_alerts() if person_may_receive(request.user, alert)
+        {**alert, "view": "issues" if alert["category"] == "issues" else "approvals", "key": delivery_key(alert, today)}
+        for alert in build_server_alerts(today) if person_may_receive(request.user, alert)
     ]
-    return JsonResponse({"alerts": alerts, "categories": CATEGORIES})
+    return JsonResponse({"alerts": alerts, "categories": CATEGORIES, "read_keys": read_alert_keys(request.user)})
+
+
+@login_required(login_url="login-cargo")
+@require_http_methods(["POST"])
+def alerts_read_api(request):
+    """Mark alerts as read for this person only: {"keys": [...]}. Answers every key they have marked lately."""
+    if not _allowed(request.user):
+        return JsonResponse({"error": "Not allowed"}, status=403)
+    try:
+        body = json.loads(request.body or b"{}")
+    except ValueError:
+        return JsonResponse({"error": "Send JSON."}, status=400)
+    keys = body.get("keys") if isinstance(body, dict) else None
+    if not isinstance(keys, list):
+        return JsonResponse({"error": "Send the alert keys as a list."}, status=400)
+    mark_alerts_read(request.user, keys)
+    return JsonResponse({"read_keys": read_alert_keys(request.user)})

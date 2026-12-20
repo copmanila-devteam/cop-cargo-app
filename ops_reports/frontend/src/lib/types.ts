@@ -35,6 +35,8 @@ export interface ApprovalItem {
   service_day: string;
   service_time: string;
   status: 'pending' | 'rejected';
+  /** Leader who booked. Missing in data saved before release 1.24.5. */
+  leader?: string;
 }
 
 export interface ApiResponse {
@@ -91,6 +93,8 @@ export interface ApprovalRow {
   date: string; weekStart: string; monthIndex: number;
   campus: string; serviceCode: string;
   status: 'pending' | 'rejected';
+  /** Leader who booked, "" when unknown. */
+  leader: string;
 }
 
 export type Flag = 'paid' | 'zero' | 'over' | 'late' | 'small' | 'short' | 'absent' | 'partial' | 'notclaimed' | 'lateunpaid' | 'novoucher';

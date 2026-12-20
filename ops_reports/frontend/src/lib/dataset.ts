@@ -77,7 +77,7 @@ export function buildDataset(records: ApiRecord[], exported: string, approvals?:
   const approvalRows: ApprovalRow[] | null = approvals
     ? approvals.filter(booking => booking.date.startsWith(year)).map(booking => ({
       date: booking.date, weekStart: addDays(booking.date, -mondayIndex(booking.date)), monthIndex: +booking.date.slice(5, 7) - 1,
-      campus: booking.campus.replace(/^Campus /, ''), serviceCode: booking.service_day.slice(0, 3) + ' ' + booking.service_time, status: booking.status,
+      campus: booking.campus.replace(/^Campus /, ''), serviceCode: booking.service_day.slice(0, 3) + ' ' + booking.service_time, status: booking.status, leader: booking.leader ?? '',
     }))
     : null;
   return {

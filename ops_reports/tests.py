@@ -171,7 +171,8 @@ class ApprovalsQueueTests(TestCase):
         self.assertEqual(len(body["records"]), 1)
         self.assertEqual(sorted(a["status"] for a in body["approvals"]), ["pending", "rejected"])
         self.assertTrue(all(a["campus"] == "South" for a in body["approvals"]))
-        self.assertEqual(set(body["approvals"][0]), {"date", "campus", "service_day", "service_time", "status"})
+        # Release 1.24.5 added the leader who booked, so Trip Approvals can name who is waiting
+        self.assertEqual(set(body["approvals"][0]), {"date", "campus", "service_day", "service_time", "status", "leader"})
 
     def test_campus_user_only_sees_own_campus(self):
         admin = self.user("admin2@example.org", "ADMIN", self.main)
@@ -700,8 +701,11 @@ class PastorWeekExportTests(TestCase):
         self.assertIn('method="POST" action="/approval-history/"', source)
         self.assertIn('name="csrfmiddlewaretoken"', source)
         self.assertIn('name="week"', source)
-        self.assertIn("Array.from({ length: 52 }", source)
-        self.assertIn("`Week ${index + 1}`", source)
+        # Release 1.24.5: the week names moved to lib/exportWeeks.ts, which also gives each week its dates
+        export_weeks_source = (Path(__file__).parent / "frontend" / "src" / "lib" / "exportWeeks.ts").read_text(encoding="utf-8")
+        self.assertIn("EXPORT_WEEK_COUNT = 52", export_weeks_source)
+        self.assertIn("`Week ${index + 1}`", export_weeks_source)
+        self.assertIn("value={week.name}", source)
         self.assertIn("roleFromViewer(VIEWER) === 'pastor' ? <WeekExportForm />", source)
 
     def test_served_page_points_at_a_bundle_that_exists(self):

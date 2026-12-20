@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.10', date: '2026-12-21', title: 'Alerts badge counts unread only, and a failing page no longer blanks the screen',
+    changes: [
+      "The red number on the Alerts menu item now counts only the alerts you have not read, and it matches the Unread count on the Alerts page.",
+      "If one page of Operations Intelligence cannot be shown, you now see a short message with a Reload button. The menu and the other pages keep working instead of the whole screen going blank.",
+      "The Notify me settings on the Alerts page no longer break the page when the portal sends an incomplete answer.",
+    ],
+  },
+  {
     version: '1.24.9', date: '2026-12-21', title: 'Mark alerts as read',
     changes: [
       "Each alert on the Alerts page has a Mark as read button, and there is a Mark all as read button at the top.",

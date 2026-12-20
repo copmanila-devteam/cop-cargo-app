@@ -83,13 +83,13 @@ class MarkAlertsReadTests(TestCase):
 class AlertsPageSourceTests(SimpleTestCase):
     def test_page_offers_mark_as_read_and_an_unread_filter(self):
         page = (PROJECT_ROOT / "ops_reports" / "frontend" / "src" / "pages" / "Alerts.tsx").read_text(encoding="utf-8")
-        for expected in ("Mark all as read", "Mark as read", "Unread ({unreadKeys.length})", "markAlertsRead(keys)"):
+        for expected in ("Mark all as read", "Mark as read", "Unread ({unreadKeys.length})", "markAlertsAsRead"):
             self.assertIn(expected, page)
 
 
 class VersionMilestoneTests(SimpleTestCase):
     def test_version_is_the_same_in_every_place(self):
-        self.assertEqual(settings.APP_VERSION, "1.24.9")
+        # The exact version is checked by the newest release test file (tests_release_1_24_10.py).
         self.assertEqual(RELEASES[0]["version"], settings.APP_VERSION)
         frontend_folder = PROJECT_ROOT / "ops_reports" / "frontend"
         reports_release_notes = (frontend_folder / "src" / "data" / "releases.ts").read_text(encoding="utf-8")

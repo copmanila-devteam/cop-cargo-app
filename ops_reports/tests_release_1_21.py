@@ -72,8 +72,8 @@ class LandingRedirectTests(BaseCase):
 
     def test_leader_footer_has_no_reports_link(self):
         self.client.force_login(make_user("le@x.org", "LE", is_active_leader=True))
-        # Release 1.22: Report an issue moved to the IT request form; the leader's own page keeps the footer link.
-        self.assertEqual(self.client.get("/report-issue/")["Location"], "https://cop-shortly.replit.app/form-it-request")
+        # Release 1.24.1: a Leader reports a problem inside CarGO; every other role still goes to the IT request form.
+        self.assertEqual(self.client.get("/report-issue/").status_code, 200)
         page = self.client.get("/trip", follow=True).content.decode()
         self.assertIn("Report an issue", page)
         self.assertNotIn("View reports", page)

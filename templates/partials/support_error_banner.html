@@ -24,7 +24,7 @@ Use: showSupportError("What went wrong", error)   (the error is optional)
     </div>
     <pre id="support-error-details"></pre>
     <button type="button" class="support-error-copy" id="support-error-copy">Copy details for IT support</button>
-    <a class="support-error-link" href="{{ it_request_form_url }}" target="_blank" rel="noopener">Report an issue</a>
+    <a class="support-error-link" href="{{ report_issue_url|default:it_request_form_url }}"{% if not report_issue_is_in_app %} target="_blank" rel="noopener noreferrer"{% endif %}>Report an issue</a>
 </div>
 <script>
     window.showSupportError = function (message, error) {

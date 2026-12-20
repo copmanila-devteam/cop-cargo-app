@@ -2,7 +2,7 @@
 <footer class="cargo-footer" aria-label="Site footer">
     <a href="{% url 'release-notes' %}" class="cargo-footer-version" title="Release notes">CarGO v{{ app_version }}</a>
     {% if show_links %}
-    <a href="{{ it_request_form_url }}" target="_blank" rel="noopener noreferrer">Report an issue</a>
+    <a href="{{ report_issue_url|default:it_request_form_url }}"{% if not report_issue_is_in_app %} target="_blank" rel="noopener noreferrer"{% endif %}>Report an issue</a>
     {% if user.is_authenticated and user.type != 'LE' %}<a href="/reports/" class="cargo-footer-reports">View reports</a>{% endif %}
     {% endif %}
 </footer>

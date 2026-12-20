@@ -119,6 +119,17 @@
 
             </div>
 
+            {% if latest_release %}
+            <a class="release-banner" href="{% url 'release-notes' %}">
+                <span><strong>New in {{ latest_release.version }}</strong> &middot; {{ latest_release.title }}</span>
+                <span class="release-banner-action">See</span>
+            </a>
+            <style>
+                .release-banner { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: #e6f3ed; border: 1px solid #0a7d5a; border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; color: #075c42; font-size: 14px; text-decoration: none; }
+                .release-banner:hover, .release-banner:focus-visible { background: #d6ebe1; color: #075c42; }
+                .release-banner-action { font-weight: 600; white-space: nowrap; }
+            </style>
+            {% endif %}
              {% if form.non_field_errors %}
 
                 <div class="alert alert-danger py-2 small border-0 mb-4" role="alert">

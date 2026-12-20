@@ -1,7 +1,7 @@
 {# Buttons shown beside Refresh on the classic Cashier, Accounting and Pastor pages: reports and the IT request form (release notes open from the version in the footer). #}
 <span class="cargo-page-actions">
     {% if user.is_authenticated and user.type != 'LE' %}<a href="/reports/" class="cargo-action cargo-action-primary">View reports</a>{% endif %}
-    <a href="{{ it_request_form_url }}" class="cargo-action" target="_blank" rel="noopener noreferrer">Report an issue</a>
+    <a href="{{ report_issue_url|default:it_request_form_url }}"{% if not report_issue_is_in_app %} target="_blank" rel="noopener noreferrer"{% endif %} class="cargo-action">Report an issue</a>
 </span>
 <style>
     .cargo-page-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }

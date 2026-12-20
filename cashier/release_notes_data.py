@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.13',
+        'date': date(2026, 12, 21),
+        'title': 'Report a problem from any Leader page, with a screenshot',
+        'changes': [
+            "Leaders: a Report a problem button is now at the top of every page. On a phone it is the round ? beside the menu.",
+            "Pressing it takes a picture of the page you are on and opens a short form. You can untick the picture before sending.",
+            "The report goes to the System Admin under your name, with your campus, the page, your browser and when you last signed in.",
+            "System Admin: the Issues page shows the page, the browser and the screenshot of each report. Only issue managers and the person who sent it can open the picture.",
+        ]
+    },
+    {
         'version': '1.24.12',
         'date': date(2026, 12, 21),
         'title': 'Logo in the QR code, date and time on alerts, and no more spinner',

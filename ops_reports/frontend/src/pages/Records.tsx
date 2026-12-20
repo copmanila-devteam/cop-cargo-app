@@ -1,3 +1,4 @@
+import { CardTables } from '../components/CardTables';
 import { Combobox } from '../components/Combobox';
 import { DrillContext } from '../components/DrillContext';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -171,9 +172,9 @@ function RecordsTable() {
 export function Records() {
   const roleTabs = recordsTabsFor(roleFromViewer(VIEWER), VIEWER?.permissions ?? []);
   const [activeTab, setActiveTab] = useState<RecordsTab>('records');
-  if (!roleTabs) return <RecordsTable />;
+  if (!roleTabs) return <CardTables><RecordsTable /></CardTables>;
   return (
-    <>
+    <CardTables>
       <div className="tabs" role="tablist">{roleTabs.map(tab => (
         <button key={tab.id} role="tab" aria-selected={tab.id === activeTab} className={tab.id === activeTab ? 'on' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>))}</div>
       {activeTab === 'pending' ? <PendingBookingsTab /> : null}
@@ -181,7 +182,7 @@ export function Records() {
       {activeTab === 'records' ? <RecordsTable /> : null}
       {activeTab === 'history' ? <iframe className="portal-frame" title="Approval history" src="/approval-history/" /> : null}
       {activeTab === 'desk' ? <iframe className="portal-frame" title="Cashier desk" src="/?classic=1" /> : null}
-    </>
+    </CardTables>
   );
 }
 

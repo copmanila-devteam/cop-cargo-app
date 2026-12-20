@@ -671,3 +671,18 @@ div.combobox>input[role=combobox]{padding-right:28px !important}
 .delete-related ul{margin:0;padding-left:18px}
 .decision-remarks input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:400}
 .manage-search-all{flex:1 1 220px;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+/* Phone: tables inside <CardTables> show each row as a card, one line per column with the column name on the left. */
+.card-tables{display:contents}
+@media (max-width:780px){
+  .card-tables .scroll{overflow-x:visible}
+  .card-tables table,.card-tables tbody,.card-tables tfoot{display:block;width:100%}
+  .card-tables thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .card-tables tbody tr,.card-tables tfoot tr{display:block;margin:0 12px 12px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .card-tables tbody td,.card-tables tfoot td,.card-tables tbody td:first-child,.card-tables tfoot td:first-child{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:36px;padding:8px 0;border:0;text-align:right;white-space:normal;overflow-wrap:anywhere}
+  .card-tables tbody td+td,.card-tables tfoot td+td{border-top:1px solid var(--line)}
+  .card-tables td::before{content:attr(data-label);flex:0 0 38%;max-width:38%;text-align:left;font-size:12px;font-weight:600;color:var(--muted);white-space:normal}
+  .card-tables td[data-label=""]::before,.card-tables td:not([data-label])::before{content:none}
+  .card-tables td:not([data-label]){justify-content:center;text-align:center}
+  .card-tables td button,.card-tables td .btn{min-height:44px;padding-inline:14px}
+  .card-tables .tabs{overflow-x:auto}.card-tables .tabs button{min-height:44px;white-space:nowrap}
+}

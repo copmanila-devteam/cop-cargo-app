@@ -26,6 +26,7 @@ from django.views.decorators.http import require_GET
 
 from Account.auth import Usertype
 from Account.models import UserType
+from cashier.access import access_denied_page
 from cashier.models import CargoDetails, Cashier, Matrix, RemarksList
 
 from .data_cache import RECORDS_CACHE_SECONDS, cache_key, viewer_scope_key
@@ -327,7 +328,7 @@ def _viewer(user):
 def reports_app(request, view=None):
     """Every page has its own address (/reports/ and /reports/<view>/); each loads the same bundle, which opens that page."""
     if not _allowed(request.user):
-        return redirect(Usertype.get(getattr(request.user, "type", ""), "/"))
+        return access_denied_page(request)
     # Pastor and Cashier open on their own records; the overview stays one click away (it carries ?overview=1)
     # Only leader-side accounts (pastor, cashier) land on records; Admin and superusers always open the Operations Intelligence overview
     is_records_landing_account = getattr(request.user, "type", "") in RECORDS_LANDING_TYPES and not request.user.is_superuser

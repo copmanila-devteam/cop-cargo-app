@@ -1,0 +1,248 @@
+"""Release notes shown on the classic Release Notes page and on the sign-in page banner. Newest first."""
+from datetime import date
+
+RELEASES = [
+    {
+        'version': '1.24.1',
+        'date': date(2026, 12, 20),
+        'title': 'Clearer labels, a page for restricted access and in-app issue reports for Leaders',
+        'changes': [
+            'Fields you may leave blank now say (Optional).',
+            'COP ID no longer has to be 6 digits.',
+            'The sign-in page shows what is new in the latest update.',
+            'The password reset page explains that a link is sent only when the email is registered.',
+            'Opening a page your account may not use now shows a clear "no access" page.',
+            'The maintenance page uses the CarGO green and white, and shows when the portal is expected back.',
+            'Leaders report a problem inside CarGO. Other roles still use the IT request form.',
+            'Pending approvals is now called Trip Approvals.',
+            'The loading screen says "Your data is on the way".',
+        ]
+    },
+    {
+        'version': '1.24.0',
+        'date': date(2026, 12, 20),
+        'title': 'Animated CarGO logo for the opening and loading screens',
+        'changes': [
+            'The CarGO logo now plays a short animation when you first open the portal in your browser.',
+            'On every other page, the logo keeps moving while the page loads and while the next page is on its way.',
+            'The reports pages show the same logo while they start.',
+            'Phones and computers set to reduce motion show the logo without movement.',
+        ]
+    },
+    {
+        'version': '1.23.1',
+        'date': date(2026, 12, 17),
+        'title': 'Automated checks before each update',
+        'changes': [
+            'Buttons, fonts and colours now look the same on every page, including the maintenance page.',
+            'The CarGO logo now shows as the icon on the browser tab.',
+            'User permissions now shows a loading spinner until the page is ready, instead of other content.',
+            "Each role's pages can now be opened and checked automatically before an update goes live. Nothing changes in how the portal works.",
+        ]
+    },
+    {
+        'version': '1.23.0',
+        'date': date(2026, 12, 15),
+        'title': 'Trip saved screen, clearer form errors and recipients typed per email',
+        'changes': [
+            'After Complete Entry, a Trip saved screen shows the reference number and trip details.',
+            'Trip History lists every trip. Click one to open its confirmation with status, approvers and voucher.',
+            'Missing fields are marked in red with a message.',
+            'Errors stay on screen in a banner, with details to copy for IT support.',
+            'Weekly report email: To and Cc are typed for every send.',
+        ]
+    },
+    {
+        'version': '1.22.0',
+        'date': date(2026, 12, 15),
+        'title': 'Weekly report email with the Ops Brief; Live board as a table',
+        'changes': [
+            'The weekly report email shows a summary picture and attaches the full Ops Brief.',
+            'The text can be edited before sending. Emails are sent with Brevo.',
+            'Emails show buttons instead of links.',
+            'Sending needs the "Send the weekly report email" permission.',
+        ]
+    },
+    {
+        'version': '1.21.0',
+        'date': date(2026, 12, 15),
+        'title': 'Reports first, user permissions, hourly backups',
+        'changes': [
+            'Everyone except leaders now opens on the reports after signing in. Cashiers keep the classic page at the link in the reports sidebar.',
+            'Every page has a footer with the version, Release notes and Report an issue. Report an issue sends your problem to the System Admin.',
+            'User permissions: the System Admin can choose what each role, or one person, may do (approve bookings, release vouchers, change fares for their campus).',
+            'Lists that used to need Django admin (users, campuses, vehicles, fares, services, events) are now managed inside Operations Intelligence, after confirming your password.',
+            'The database is backed up automatically every hour and the newest 72 are kept.',
+            'New: alert emails you can opt in to, and Teams messages, for approvals that are waiting.',
+            'Run `python manage.py migrate ops_reports` once for this release.',
+        ]
+    },
+    {
+        'version': '1.10.1',
+        'date': date(2026, 12, 13),
+        'title': 'Password reset forms',
+        'changes': [
+            'The Reset Password and Set New Password forms now use standard Bootstrap fields, buttons and error messages.',
+            'An invalid or already used reset link now shows a message with a button to request a new one.',
+        ]
+    },
+    {
+        'version': '1.10.0',
+        'date': date(2026, 12, 8),
+        'title': 'Brevo email delivery',
+        'changes': [
+            'Password reset emails are now sent through the Brevo Transactional Email API, with a branded message and a 1-hour link.',
+            'New reusable `send_notification_email` helper for sending notification emails to users.',
+            'Welcome email on leader self-registration; set-password email when an admin creates a leader.',
+            'Add BREVO_API_KEY and DEFAULT_FROM_EMAIL to the .env file (see .env.example).',
+        ]
+    },
+    {
+        'version': '1.9.1',
+        'date': date(2026, 12, 4),
+        'title': 'Maintenance mode',
+        'changes': [
+            'New maintenance mode with middleware: enables a 503 page for non-staff users during deployments or incidents.',
+            'Staff and superusers bypass maintenance mode; admin panel, static files, and health checks remain accessible.',
+            'Management command to toggle maintenance mode: `python manage.py maintenance --enable/--disable/--status`.',
+        ]
+    },
+    {
+        'version': '1.9.0',
+        'date': date(2026, 12, 3),
+        'title': 'Operations Intelligence and security hardening',
+        'changes': [
+            'Operations Intelligence reports: live overview, campus, payout, leader, vehicle and Cashier dashboard with WoW/MoM indicators and Excel export.',
+            'Admin and Management roles with full campus visibility, Settings & Permissions, and Management Email builder.',
+            'Model-based recommendations on the Overview: unusual weeks, next-week attendance forecast, and slots most likely to end unpaid (26-week history).',
+            'Management email includes model-based outlook for the latest complete week with an opt-out toggle.',
+            'Skeleton loading on reports and Accountant Dashboard; "Operations Reports" button on Accountant Dashboard.',
+            'Security: fixed PII leak in "Add another person" flow with async token regeneration.',
+            'Reduced scikit-learn forecast window from 8 to 3 weeks for better accuracy.',
+            'Go Group invite links: reusable per-leader links with regeneration, expiry, and leader approval gate.',
+        ]
+    },
+    {
+        'version': '1.8.0',
+        'date': date(2026, 12, 1),
+        'title': 'Booking approvals and recommendations',
+        'changes': [
+            'Booking approvals tile on the overview and the Cashier dashboard, showing approved, pending and rejected bookings and the approval rate.',
+            'Click-to-sort headings on the campus, pivot and user tables.',
+            'Model-based recommendations on the overview: unusual weeks, next-week attendance, and slots most likely to end unpaid. They are computed on the portal server from the last 26 weeks and show only when there is enough history.',
+            'The management email can include the same model-based outlook for the latest complete week, with a switch to leave it out.',
+        ]
+    },
+    {
+        'version': '1.7.0',
+        'date': date(2026, 11, 30),
+        'title': 'Operations Intelligence',
+        'changes': [
+            'New Operations Intelligence reports: overview, campus, payout, leader and vehicle reports and the Cashier dashboard, read live from the portal.',
+            'Week-on-week and month-on-month indicators, drill-down from year to month to week, and Excel export with up to 3 weeks of comparisons.',
+            'New Admin and Management account types that open the reports on sign-in, see every campus and have a Log out button.',
+            'Settings & permissions (Admin only) lists the real portal accounts.',
+            'Management email page (Admin only) builds the weekly report email from live data.',
+            'Skeleton loading on the reports and the Accountant Dashboard; "Operations Reports" button on the Accountant Dashboard.',
+        ]
+    },
+    {
+        'version': '1.6.0',
+        'date': date(2026, 10, 30),
+        'title': 'Go Group invite links',
+        'changes': [
+            'Each leader gets one reusable invite link and can regenerate it to switch off an old one. Links only work for active, approved leaders and can expire.',
+            'Sign-ups through a link wait for the leader\'s approval before they count toward the group\'s members.',
+            'New invite sign-up, thank-you and expired-link pages, and a reworked attendees page.',
+            'Admin: more search fields on Leader Attendees.',
+        ]
+    },
+    {
+        'version': '1.5.0',
+        'date': date(2026, 10, 25),
+        'title': 'Service schedule and data tools',
+        'changes': [
+            'Special Events merged into the Service Schedule field; the separate Type of Event or Service was removed and Vehicle Type moved.',
+            'Fixed how the event schedule is shown.',
+            'The Remarks dialog now closes after saving and shows a confirmation.',
+            'Cargo list loader, SQLite/Postgres copy scripts and a README for moving data.',
+        ]
+    },
+    {
+        'version': '1.4.1',
+        'date': date(2026, 10, 24),
+        'title': 'Event dropdown improvements',
+        'changes': [
+            'Events can be prioritised, and the Event dropdown filters and highlights the relevant event.',
+        ]
+    },
+    {
+        'version': '1.4.0',
+        'date': date(2026, 10, 23),
+        'title': 'Leader Portal updates',
+        'changes': [
+            'Leaders choose the Event or Service in the Leader Portal.',
+            'Removed the vehicle capacity limit in the Leader Portal.',
+            'Major update to the CarGo booking form.',
+        ]
+    },
+    {
+        'version': '1.3.0',
+        'date': date(2026, 10, 22),
+        'title': 'Approvals, security and the cashier list',
+        'changes': [
+            'Booking approvals locked down, and the service schedule day is now checked.',
+            'Data feeds can no longer be opened in the browser address bar, and data access was tightened.',
+            'Pastor and Cashier dialogs added; new entries now refresh properly.',
+            'Merged Bro Cedric\'s changes to the Accountant Dashboard, Pastor approvals, booking form and cashier pages.',
+            'Cashier list: filter between the current and all campuses, with the export form and campus filter side by side.',
+            'Empty values removed from Vehicle Type; fixed the Account page link and a typo in the Campus dropdown.',
+        ]
+    },
+    {
+        'version': '1.2.1',
+        'date': date(2026, 10, 21),
+        'title': 'Accounting refinements',
+        'changes': [
+            'Campus filters on the Accounting account, with clearer headers and labels.',
+            'Default backup data for authorised routes.',
+        ]
+    },
+    {
+        'version': '1.2.0',
+        'date': date(2026, 10, 19),
+        'title': 'Accountant dashboard',
+        'changes': [
+            'First version of the Accountant user and dashboard, with remarks.',
+            'Events now belong to a campus; Special Service removed from the campus list.',
+            'Updated Event or Service dropdown, and optional event details.',
+            'Fixed the Accounting export link and sign-in redirection.',
+        ]
+    },
+    {
+        'version': '1.1.0',
+        'date': date(2026, 10, 17),
+        'title': 'Events, remarks and accounting',
+        'changes': [
+            'New Accounting user.',
+            'Events added and linked to cashier records, with a first Events form.',
+            'Remarks list and authorised routes, manageable in the admin.',
+            'Finer search in the Fare Matrix admin; updated requirements.',
+        ]
+    },
+    {
+        'version': '1.0.0',
+        'date': date(2026, 10, 16),
+        'title': 'First release',
+        'changes': [
+            'CarGo portal set up with its pages and libraries.',
+            'People who are not signed in are sent to the login page.',
+            'Cashier table actions split into separate buttons.',
+        ]
+    },
+]
+
+
+def latest_release():
+    """The newest entry: {'version', 'date', 'title', 'changes'}."""
+    return RELEASES[0]

@@ -445,7 +445,8 @@ class OpsReportsRoutesAndAmountsTests(TestCase):
 
     def test_leader_cannot_open_a_page_route(self):
         self.client.force_login(self.make_user("route3@example.org", "LE"))
-        self.assertEqual(self.client.get("/reports/records/").status_code, 302)
+        # Release 1.24.1: a role without the reports sees the no-access page instead of being sent away silently.
+        self.assertEqual(self.client.get("/reports/records/").status_code, 403)
 
     def test_route_list_matches_the_react_views(self):
         import re
@@ -689,7 +690,7 @@ class PastorWeekExportTests(TestCase):
 
     def test_other_roles_are_sent_away_from_the_export(self):
         self.client.force_login(self.make_user("acnt-export@example.org", "ACNT"))
-        self.assertEqual(self.client.post(self.EXPORT_URL, {"week": "Week 1"}).status_code, 302)
+        self.assertEqual(self.client.post(self.EXPORT_URL, {"week": "Week 1"}).status_code, 403)  # 1.24.1: no-access page
 
     def test_react_export_form_matches_the_portal_form(self):
         """Same address, same field names and same 52 week names as ReportFilterForm, shown to the Pastor only."""

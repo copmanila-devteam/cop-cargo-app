@@ -46,6 +46,8 @@ if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
+handler403 = 'cashier.access.access_denied_page'
+
 handler404 = 'cashier.views.page_404_view'
 
 handler500 = 'cashier.views.page_500_view'

@@ -3,6 +3,18 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.15',
+        'date': date(2026, 12, 21),
+        'title': 'System Admin can delete any record, with a password confirmation',
+        'changes': [
+            "System Admin: Manage data has a new list, Trips and bookings, where a trip can be deleted. It shows the newest 1,000 and can search every trip by number, date, leader or campus.",
+            "System Admin: user accounts and rows that other records use can now be deleted. The window lists everything that would be deleted with it, such as a leader's trips and vouchers, before you confirm.",
+            "Every delete in Manage data now asks for your password, each time. Five wrong passwords lock deleting for 15 minutes.",
+            "You cannot delete your own account or the last System Admin account. Other roles keep the old rule: they cannot delete accounts or rows in use.",
+            "Each delete is written to the audit log with what was deleted with it.",
+        ]
+    },
+    {
         'version': '1.24.14',
         'date': date(2026, 12, 21),
         'title': 'Approve and Reject ask for Remarks',

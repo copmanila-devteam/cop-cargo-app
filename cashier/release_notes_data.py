@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.20',
+        'date': date(2026, 12, 21),
+        'title': 'Sign up several people at once, and see sign-ups arrive live',
+        'changes': [
+            "Invite link: one sign-up can now carry family or friends. Press Add another person on the form; they share your mobile number and email. Up to nine other people at a time.",
+            "If one of them cannot be accepted, the form says which person and why, and nobody is sent until it is fixed.",
+            "Leaders: people who sign up through your invite link now appear under Pending invitees by themselves, within 20 seconds, with a short notice. You no longer reload the page.",
+        ]
+    },
+    {
         'version': '1.24.19',
         'date': date(2026, 12, 21),
         'title': 'Tick your saved members straight into a trip',

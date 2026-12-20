@@ -18,6 +18,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.17', date: '2026-12-21', title: 'Pastor and Cashier pages fit a phone',
+    changes: [
+      "Pastor, Cashier and Accounting pages now fit a phone. Each row of a table shows as a card, with the column name on the left and the value on the right, so nothing is cut off or shrunk.",
+      "The buttons in those cards, the search box and the page buttons are large enough to tap with a thumb.",
+      "The page header buttons wrap onto their own lines on a phone, and Logout no longer runs off the edge of the Cashier page.",
+      "Cashier / Pastor records in Operations Intelligence show as cards on a phone too, including Trip Approvals and Leader approvals.",
+      "Nothing changes on a computer screen.",
+    ],
+  },
+  {
     version: '1.24.16', date: '2026-12-21', title: 'Leaders get the collapsible side menu',
     changes: [
       "Leaders: the menu is now on the left side of every page, like in Operations Intelligence. It replaces the top bar and the three-line menu button.",

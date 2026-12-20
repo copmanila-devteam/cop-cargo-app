@@ -76,4 +76,36 @@ h1, h2, h3, h4, h5, h6, button, input, select, textarea, table { font-family: va
 .remarks-header, .version-badge, .count-badge { background: var(--cargo-accent) !important; }
 .text-primary, .text-success { color: var(--cargo-accent) !important; }
 .text-muted { color: var(--cargo-muted) !important; }
-a:not(.btn) { color: var(--cargo-accent); }
+/* :where() keeps this at zero weight, so a link styled as a button or sitting on a coloured bar keeps its own text colour.
+   (Before 1.24.3 this rule outweighed those classes and painted green text on green buttons.) */
+:where(a:not(.btn)) { color: var(--cargo-accent); }
+
+/* Text boxes, dropdowns and text areas: one look on every page */
+.form-control, .form-select, select:not([class]), textarea:not([class]), select.form-control {
+  border: 1px solid #b9c6bf !important; border-radius: var(--cargo-radius) !important; background-color: #fff !important;
+  color: var(--cargo-ink) !important;
+}
+select:not([class]), textarea:not([class]) { padding: .375rem .75rem; }
+.form-control:focus, .form-select:focus, select:not([class]):focus, textarea:not([class]):focus {
+  border-color: var(--cargo-accent) !important; box-shadow: 0 0 0 .2rem rgba(10, 125, 90, .2) !important; outline: 0;
+}
+.form-control:disabled, .form-select:disabled, select:disabled, textarea:disabled { background-color: #eef2ef !important; color: var(--cargo-muted) !important; }
+.form-control.is-invalid, .form-select.is-invalid { border-color: var(--cargo-danger) !important; }
+.form-control::placeholder { color: var(--cargo-muted); opacity: 1; }
+
+/* Buttons with a light or warning fill keep dark text; every filled button keeps white or black text */
+.btn-warning, .btn-light { color: var(--cargo-ink) !important; }
+.btn:disabled, .btn.disabled { opacity: .55; }
+
+/* Searchable dropdown (static/js/cargo-combobox.js): the text box looks like any other dropdown */
+.cargo-combobox { position: relative; }
+.cargo-combobox-source { position: absolute !important; left: 0; bottom: 0; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; }
+.cargo-combobox-list {
+  position: absolute; z-index: 1060; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none;
+  max-height: 264px; overflow-y: auto; background: #fff; border: 1px solid #b9c6bf; border-radius: var(--cargo-radius);
+  box-shadow: 0 8px 24px rgba(21, 33, 28, .14); text-align: left;
+}
+.cargo-combobox-choice { padding: 10px 12px; border-radius: 6px; cursor: pointer; color: var(--cargo-ink); }
+.cargo-combobox-choice.is-highlighted, .cargo-combobox-choice:hover { background: var(--cargo-accent-soft); color: var(--cargo-accent-dark); }
+.cargo-combobox-choice[aria-selected="true"] { font-weight: 600; }
+.cargo-combobox-empty { padding: 10px 12px; color: var(--cargo-muted); }

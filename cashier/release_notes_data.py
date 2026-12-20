@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.16',
+        'date': date(2026, 12, 21),
+        'title': 'Leaders get the collapsible side menu',
+        'changes': [
+            "Leaders: the menu is now on the left side of every page, like in Operations Intelligence. It replaces the top bar and the three-line menu button.",
+            "The arrow at the top collapses the menu to icons only, or expands it with the page names. A computer remembers your choice.",
+            "On a phone the menu is a narrow column of icons, so the page keeps its width. Expanding it lays the full menu over the page; tap outside to close it.",
+            "Report a problem stays at the top of every page.",
+        ]
+    },
+    {
         'version': '1.24.15',
         'date': date(2026, 12, 21),
         'title': 'System Admin can delete any record, with a password confirmation',

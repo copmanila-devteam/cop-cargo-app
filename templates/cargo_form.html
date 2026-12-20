@@ -501,7 +501,7 @@
 
     this.submitBtnTarget.disabled = true;
     const originalText = this.submitBtnTarget.innerHTML;
-    this.submitBtnTarget.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Storing...`;
+    this.submitBtnTarget.innerHTML = 'Storing...';
     const restoreSubmitButton = () => {
         this.submitBtnTarget.disabled = false;
         this.submitBtnTarget.innerHTML = originalText;

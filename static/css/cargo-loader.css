@@ -108,3 +108,11 @@
 @media (prefers-reduced-motion: reduce) {
   .cargo-loader, .cargo-loader * { animation: none !important; transition: none !important; }
 }
+
+/* Small loader inside a page while one part of it loads (templates/partials/inline_loader.html). Replaces the Bootstrap spinner. */
+.cargo-inline-loader { display: block; width: 140px; max-width: 60%; height: auto; margin: 0 auto; animation: cargo-inline-pulse 1.1s ease-in-out infinite alternate; }
+@keyframes cargo-inline-pulse {
+  from { opacity: 0.35; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .cargo-inline-loader { animation: none; } }

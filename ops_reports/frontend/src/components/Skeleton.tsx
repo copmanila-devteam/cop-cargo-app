@@ -14,10 +14,10 @@ export function TableSkeleton({ rows = 6, cols = 5 }: { rows?: number; cols?: nu
   );
 }
 
-/** Spinner with a short message, so a page that is still loading is never mistaken for another page. */
+/** CarGO logo with a short message, so a page that is still loading is never mistaken for another page. */
 export function Loader({ message = 'Loading…' }: { message?: string }) {
   return (
-    <div className="loader" role="status"><i className="spinner" aria-hidden="true" /><span>{message}</span></div>
+    <div className="loader" role="status"><img className="loader-logo" src="/static/img/cargo_logo.png" alt="" /><span>{message}</span></div>
   );
 }
 

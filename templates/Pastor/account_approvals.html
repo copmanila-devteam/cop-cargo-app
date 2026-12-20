@@ -17,9 +17,9 @@
         </div>
 
         <div class="table-card">
-            <div id="loadingSpinner" class="text-center py-4 py-md-5">
-                <div class="spinner-border text-primary" role="status"></div>
-                <p class="mt-2 text-muted small">Fetching records...</p>
+            <div id="loadingNotice" class="text-center py-4 py-md-5">
+                {% include 'partials/inline_loader.html' %}
+                <p class="mt-2 text-muted small">Your data is on the way</p>
             </div>
 
             <table id="cashierTable" class="table table-hover w-100" style="display:none;">
@@ -146,7 +146,7 @@
             renderTable(leaders) {
                 if (this.dataTable) { this.dataTable.destroy(); }
                 console.log(leaders)
-                document.getElementById('loadingSpinner').style.display = 'none';
+                document.getElementById('loadingNotice').style.display = 'none';
                 document.getElementById('cashierTable').style.display = 'table';
 
                 this.tbodyTarget.innerHTML = leaders.map(leader => `

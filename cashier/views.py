@@ -43,6 +43,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 import openpyxl
 import secrets
 from .remarks_views import REMARK_EXPORT_HEADERS, get_role_remarks, latest_role_remarks_for, remark_export_cells
+from .remarks_views import read_decision_remark, record_account_decision, save_decision_remark
 from ops_reports.permissions import has_permission
 from .utils import schedules_for_campus, event_for_campus, event_day_codes, days_until, WEEKDAY_CODES
 import logging
@@ -955,6 +956,10 @@ def reject_cashier(request, id):
 
     if not has_permission(request.user, 'approve_bookings'):
         return JsonResponse({'success': False, 'message': 'You are not allowed to reject bookings.'}, status=403)
+    # 1.24.14: a rejection must say why, so the leader and the cashier can see the reason
+    decision_remark, remark_error = read_decision_remark(request, is_required=True)
+    if remark_error:
+        return JsonResponse({'success': False, 'message': remark_error}, status=400)
 
     try:
 
@@ -963,6 +968,7 @@ def reject_cashier(request, id):
         cashier.rejected = True
 
         if cashier.approved_by is None:
+            save_decision_remark(cashier, request.user, decision_remark)
 
             cashier.save()
 
@@ -1975,6 +1981,9 @@ def approve_cashier(request, cashier_id):
 
     if not has_permission(request.user, 'approve_bookings'):
         return JsonResponse({'error': 'You are not allowed to approve bookings.'}, status=403)
+    decision_remark, remark_error = read_decision_remark(request, is_required=False)
+    if remark_error:
+        return JsonResponse({'error': remark_error}, status=400)
 
     try:
 
@@ -2006,6 +2015,7 @@ def approve_cashier(request, cashier_id):
 
 
         cashier.approved_by = request.user
+        save_decision_remark(cashier, request.user, decision_remark)
 
         if cashier.rejected != True:
 
@@ -2467,6 +2477,9 @@ def approve_leader(request, leader_id):
     """Approve a leader account"""
     if not has_permission(request.user, 'approve_accounts'):
         return JsonResponse({'error': 'You are not allowed to approve leader accounts.'}, status=403)
+    decision_remark, remark_error = read_decision_remark(request, is_required=False)
+    if remark_error:
+        return JsonResponse({'error': remark_error}, status=400)
     try:
         # Only leader accounts can be approved here, not other pastors/finance/accountants
         leader_account = UserType.objects.get(id=leader_id, type='LE')
@@ -2474,6 +2487,7 @@ def approve_leader(request, leader_id):
         leader_account.is_active_leader = True
         leader_account.date_approved = timezone.now()
         leader_account.save()
+        record_account_decision(leader_account, request.user, True, decision_remark)
 
         return JsonResponse({
             'success': True,
@@ -2494,12 +2508,16 @@ def approve_leader(request, leader_id):
 def reject_leader(request, id):
     if not has_permission(request.user, 'approve_accounts'):
         return JsonResponse({'success': False, 'message': 'You are not allowed to reject leader accounts.'}, status=403)
+    decision_remark, remark_error = read_decision_remark(request, is_required=True)
+    if remark_error:
+        return JsonResponse({'success': False, 'message': remark_error}, status=400)
     try:
         # Only leader accounts can be deactivated here
         account = UserType.objects.get(id=id, type='LE')
         account.is_active = False
         account.is_active_leader = False
         account.save()
+        record_account_decision(account, request.user, False, decision_remark)
         return JsonResponse({'success': True, 'message': 'Request rejected successfully'})
     except UserType.DoesNotExist:
         return JsonResponse({'success': False, 'message': 'Record not found'}, status=404)

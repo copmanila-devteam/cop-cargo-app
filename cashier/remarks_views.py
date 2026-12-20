@@ -38,6 +38,44 @@ def remark_export_cells(cashier, remarks_by_cashier):
     return cells
 
 
+DECISION_REMARK_MAX_LENGTH = RemarksList._meta.get_field('description').max_length
+REJECTION_NEEDS_A_REASON = 'Write the reason before rejecting.'
+
+
+def read_decision_remark(request, is_required):
+    """
+    The Remarks typed in the Approve or Reject confirmation. Returns (remark, error text).
+    Approving may leave it empty; rejecting must give a reason. A request with no body counts as an empty remark.
+    """
+    body = {}
+    # Only a JSON body carries remarks. A plain form post (an older page, or a test) has none.
+    if request.body and (request.content_type or '').startswith('application/json'):
+        try:
+            body = json.loads(request.body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return '', 'The remarks could not be read. Try again.'
+    remark = str((body.get('remarks') if isinstance(body, dict) else '') or '').strip()
+    if is_required and not remark:
+        return '', REJECTION_NEEDS_A_REASON
+    if len(remark) > DECISION_REMARK_MAX_LENGTH:
+        return '', f'Remarks can be at most {DECISION_REMARK_MAX_LENGTH} characters.'
+    return remark, ''
+
+
+def save_decision_remark(cashier, user, remark):
+    """Keeps the remark as this person's remark on the trip, where the Remarks window and the exports already read it."""
+    if remark:
+        RemarksList.objects.update_or_create(cashier=cashier, user=user, defaults={'description': remark, 'timestamp': timezone.now()})
+
+
+def record_account_decision(leader_account, decided_by, was_approved, remark):
+    """A leader account has no remarks of its own, so the decision and its remark go to the audit log."""
+    from ops_reports.audit import record_audit
+
+    record_audit('leader_account_approved' if was_approved else 'leader_account_rejected', 'UserType', leader_account.pk,
+                 new_value={'leader': leader_account.email, 'remarks': remark}, actor=decided_by)
+
+
 def serialize_remark(remark):
     user = remark.user
     return {

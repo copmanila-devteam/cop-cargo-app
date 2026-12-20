@@ -130,9 +130,11 @@ async function getPortalJson<T>(url: string): Promise<T> {
 }
 
 /** POST to an approve or reject endpoint. The endpoints answer with success plus a message, or an error. */
-async function postPortalAction(url: string): Promise<ActionResult> {
+async function postPortalAction(url: string, remarks = ''): Promise<ActionResult> {
   try {
-    const response = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': VIEWER?.csrf || '', 'Content-Type': 'application/json' } });
+    const response = await fetch(url, {
+      method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': VIEWER?.csrf || '', 'Content-Type': 'application/json' }, body: JSON.stringify({ remarks }),
+    });
     const body = await response.json().catch(() => ({}));
     const succeeded = response.ok && body.success === true;
     return { ok: succeeded, message: body.message || body.error || (succeeded ? 'Done.' : `The portal returned ${response.status}.`) };
@@ -150,14 +152,15 @@ export interface PendingBooking {
 /** `serviceFilter` is '' (all), 'regular' or 'special'. */
 export const fetchPendingBookings = (serviceFilter: string) =>
   getPortalJson<{ cashiers: PendingBooking[]; stats: { total: number; approved: number; pending: number } }>(`/api/list/${serviceFilter ? `?service_type=${encodeURIComponent(serviceFilter)}` : ''}`);
-export const approveBooking = (bookingId: number) => postPortalAction(`/${bookingId}/approve/`);
-export const rejectBooking = (bookingId: number) => postPortalAction(`/${bookingId}/reject/`);
+/** Remarks are optional when approving and required when rejecting; the portal refuses a rejection without a reason. */
+export const approveBooking = (bookingId: number, remarks = '') => postPortalAction(`/${bookingId}/approve/`, remarks);
+export const rejectBooking = (bookingId: number, remarks: string) => postPortalAction(`/${bookingId}/reject/`, remarks);
 
 export interface PendingLeader { id: number; go_group_id: string | number | null; first_name: string; last_name: string; email: string }
 export const fetchPendingLeaders = () =>
   getPortalJson<{ leaders: PendingLeader[]; stats: { total: number; approved: number; pending: number } }>('/leaders/api/list/');
-export const approveLeader = (leaderId: number) => postPortalAction(`/leader/${leaderId}/approve/`);
-export const rejectLeader = (leaderId: number) => postPortalAction(`/leader/${leaderId}/reject/`);
+export const approveLeader = (leaderId: number, remarks = '') => postPortalAction(`/leader/${leaderId}/approve/`, remarks);
+export const rejectLeader = (leaderId: number, remarks: string) => postPortalAction(`/leader/${leaderId}/reject/`, remarks);
 
 /* ---------- System Admin pages: Audit log, System health, Backups ---------- */
 

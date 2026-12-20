@@ -200,13 +200,17 @@ function usePortalList<Payload>(load: () => Promise<Payload>) {
   return { payload, errorMessage, isLoading, reload };
 }
 
-interface ConfirmRequest { title: string; question: string; confirmLabel: string; isRejection: boolean; run: () => Promise<ActionResult> }
+interface ConfirmRequest { title: string; question: string; confirmLabel: string; isRejection: boolean; run: (remarks: string) => Promise<ActionResult> }
 
-/** Asks before approving or rejecting, then shows what the portal answered. */
+const MAX_REMARKS_LENGTH = 300;
+
+/** Asks before approving or rejecting, with Remarks (optional to approve, required to reject), then shows what the portal answered. */
 function ConfirmDialog({ request, onDone, onCancel }: { request: ConfirmRequest; onDone: () => void; onCancel: () => void }) {
   const [isWorking, setIsWorking] = useState(false);
   const [result, setResult] = useState<ActionResult | null>(null);
-  const confirm = async () => { setIsWorking(true); setResult(await request.run()); setIsWorking(false); };
+  const [remarks, setRemarks] = useState('');
+  const isReasonMissing = request.isRejection && !remarks.trim();
+  const confirm = async () => { setIsWorking(true); setResult(await request.run(remarks.trim())); setIsWorking(false); };
   const close = result?.ok ? onDone : onCancel;
   return (
     <div className="modal-back" onClick={close}>
@@ -214,10 +218,14 @@ function ConfirmDialog({ request, onDone, onCancel }: { request: ConfirmRequest;
         <header className="modal-head"><h3>{request.title}</h3></header>
         <div className="modal-body">
           <p style={{ margin: 0 }}>{result ? result.message : request.question}</p>
+          {result?.ok ? null : <label className="decision-remarks">{request.isRejection ? 'Reason for rejecting' : 'Remarks (Optional)'}
+            <textarea rows={3} maxLength={MAX_REMARKS_LENGTH} value={remarks} disabled={isWorking} onChange={event => setRemarks(event.target.value)}
+              placeholder={request.isRejection ? 'Say why, so the leader knows what to fix' : 'Add a note for this approval'} />
+            {isReasonMissing ? <span className="sub">Write the reason before rejecting.</span> : null}</label>}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
             {result?.ok ? <button className="btn" onClick={onDone}>Done</button> : <>
               <button className="btn ghost" onClick={onCancel} disabled={isWorking}>{result ? 'Close' : 'Cancel'}</button>
-              <button className="btn" style={request.isRejection ? { background: '#c0392b' } : undefined} onClick={confirm} disabled={isWorking}>{isWorking ? 'Working…' : result ? 'Try again' : request.confirmLabel}</button></>}
+              <button className="btn" style={request.isRejection ? { background: '#c0392b' } : undefined} onClick={confirm} disabled={isWorking || isReasonMissing}>{isWorking ? 'Working…' : result ? 'Try again' : request.confirmLabel}</button></>}
           </div>
         </div>
       </div>
@@ -238,7 +246,7 @@ function PendingBookingsTab() {
   const askToDecide = (booking: PendingBooking, isRejection: boolean) => setConfirmRequest({
     title: isRejection ? 'Reject booking' : 'Approve booking', isRejection, confirmLabel: isRejection ? 'Reject' : 'Approve',
     question: `${isRejection ? 'Reject' : 'Approve'} the booking of ${booking.leader_first_name} ${booking.leader_last_name} on ${booking.date}?`,
-    run: () => (isRejection ? rejectBooking(booking.id) : approveBooking(booking.id)),
+    run: remarks => (isRejection ? rejectBooking(booking.id, remarks) : approveBooking(booking.id, remarks)),
   });
 
   return (
@@ -297,7 +305,7 @@ function LeaderAccountsTab() {
   const askToDecide = (leader: PendingLeader, isRejection: boolean) => setConfirmRequest({
     title: isRejection ? 'Reject leader account' : 'Approve leader account', isRejection, confirmLabel: isRejection ? 'Reject' : 'Approve',
     question: `${isRejection ? 'Reject' : 'Approve'} the leader account of ${leader.first_name} ${leader.last_name}?`,
-    run: () => (isRejection ? rejectLeader(leader.id) : approveLeader(leader.id)),
+    run: remarks => (isRejection ? rejectLeader(leader.id, remarks) : approveLeader(leader.id, remarks)),
   });
   return (
     <div className="card flush">

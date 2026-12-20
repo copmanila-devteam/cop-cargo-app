@@ -664,3 +664,6 @@ div.combobox>input[role=combobox]{padding-right:28px !important}
 .issue-report-value{color:var(--muted);overflow-wrap:anywhere}
 .issue-report img{display:block;max-width:100%;max-height:260px;border:1px solid var(--line);border-radius:6px}
 .issue-message-body{white-space:pre-line;overflow-wrap:anywhere}
+.decision-remarks{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px}
+.decision-remarks textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:400;resize:vertical}
+.decision-remarks .sub{font-weight:400}

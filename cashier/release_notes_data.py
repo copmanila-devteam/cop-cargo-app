@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.11',
+        'date': date(2026, 12, 21),
+        'title': 'Share your invite link with a QR code',
+        'changes': [
+            "Leaders: under your invite link on the Members page there are now buttons to Copy link, Share link (on phones) and Show QR code.",
+            "Your members can point their phone camera at the QR code to open your invite link. Show full screen makes it large enough to scan from across a room.",
+            "Save picture downloads the QR code so you can post it in your group chat or print it.",
+            "The QR code always matches the link in the box. If you generate a new link, the old code stops working and a new one is drawn.",
+        ]
+    },
+    {
         'version': '1.24.10',
         'date': date(2026, 12, 21),
         'title': 'Alerts badge counts unread only, and a failing page no longer blanks the screen',

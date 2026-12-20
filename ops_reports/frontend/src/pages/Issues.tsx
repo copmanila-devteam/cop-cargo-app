@@ -65,8 +65,14 @@ function IssueDialog({ issueId, list, onClose, onChanged }: { issueId: number; l
             <label style={{ flex: '1 1 180px' }}>Assigned to<Combobox style={inputStyle} value={issue.assigned_to ?? ''} disabled={isSaving} onChange={event => save({ assigned_to: event.target.value ? Number(event.target.value) : null })}>
               <option value="">Nobody</option>{list.assignees.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</Combobox></label>
           </div> : null}
+          {issue && (issue.page_url || issue.browser || issue.has_screenshot) ? <div className="issue-report">
+            {issue.page_url ? <p><b>Page</b> <span className="issue-report-value">{issue.page_url}</span></p> : null}
+            {issue.browser ? <p><b>Browser</b> <span className="issue-report-value">{issue.browser}</span></p> : null}
+            {issue.has_screenshot ? <a href={`/reports/api/issues/${issue.id}/screenshot/`} target="_blank" rel="noopener noreferrer" title="Open the screenshot in a new tab">
+              <img src={`/reports/api/issues/${issue.id}/screenshot/`} alt="Screenshot sent with the report" /></a> : null}
+          </div> : null}
           {detail ? (detail.messages.length
-            ? <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>{detail.messages.map(message => <li key={message.id}><b>{message.author}</b> <span className="sub">{message.created_at}</span><br />{message.body}</li>)}</ol>
+            ? <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>{detail.messages.map(message => <li key={message.id}><b>{message.author}</b> <span className="sub">{message.created_at}</span><br /><span className="issue-message-body">{message.body}</span></li>)}</ol>
             : <p className="sub" style={{ margin: 0 }}>No messages yet.</p>) : null}
           {errorText ? <p className="w" style={{ margin: 0 }}>{errorText}</p> : null}
           {issue ? <>

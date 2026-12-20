@@ -59,6 +59,8 @@ export type IssueStatus = 'open' | 'in_progress' | 'resolved';
 export interface IssueSummary {
   id: number; subject: string; campus: string; raised_by: string; status: IssueStatus;
   assigned_to: number | null; assigned_to_name: string; created_at: string; resolved_at: string; message_count: number;
+  /** Filled by Report a problem. Older issues have them empty. */
+  page_url?: string; browser?: string; has_screenshot?: boolean;
 }
 export interface IssueMessage { id: number; author: string; body: string; created_at: string }
 export interface IssueList { issues: IssueSummary[]; assignees: { id: number; name: string }[]; campuses: string[]; statuses: { code: IssueStatus; label: string }[] }

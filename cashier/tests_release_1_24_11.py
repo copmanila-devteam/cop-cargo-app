@@ -64,13 +64,14 @@ class InviteSharingScriptTests(SimpleTestCase):
             self.assertIn(expected, page_script)
 
     def test_qr_code_has_a_quiet_zone(self):
+        # Logo and error correction level are checked in tests_release_1_24_12.py.
         qr_script = (STATIC_SCRIPTS / "invite-qr.js").read_text(encoding="utf-8")
         self.assertIn("const QUIET_ZONE_MODULES = 4;", qr_script)
 
 
 class VersionMilestoneTests(SimpleTestCase):
     def test_version_is_the_same_in_every_place(self):
-        self.assertEqual(settings.APP_VERSION, "1.24.11")
+        # The exact version is checked by the newest release test file (tests_release_1_24_12.py).
         self.assertEqual(RELEASES[0]["version"], settings.APP_VERSION)
         reports_release_notes = (FRONTEND_FOLDER / "src" / "data" / "releases.ts").read_text(encoding="utf-8")
         self.assertEqual(re.search(r"version: '([\d.]+)'", reports_release_notes).group(1), settings.APP_VERSION)

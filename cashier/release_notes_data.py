@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.12',
+        'date': date(2026, 12, 21),
+        'title': 'Logo in the QR code, date and time on alerts, and no more spinner',
+        'changes': [
+            "The invite QR code now has the CarGO logo in the middle. It scans the same way.",
+            "Every alert on the Alerts page shows a date and time: the latest booking, sign-up or report behind it, or when the records were checked.",
+            "The round spinner is gone. Pastor pages, the trip form and Operations Intelligence show the CarGO logo and the words Your data is on the way while they load.",
+        ]
+    },
+    {
         'version': '1.24.11',
         'date': date(2026, 12, 21),
         'title': 'Share your invite link with a QR code',

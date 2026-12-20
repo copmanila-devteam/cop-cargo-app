@@ -16,7 +16,7 @@ from pathlib import Path
 PROJECT_FOLDER = Path(__file__).resolve().parent
 FRONTEND_FOLDER = PROJECT_FOLDER / "ops_reports" / "frontend"
 # cashier/test.py is left out: it needs cargo_list.xlsx, which is not in the repository
-DJANGO_TEST_LABELS = ["Account", "ops_reports", "cashier.tests_release_1_23", "cashier.tests_release_1_24", "cashier.tests_release_1_24_1", "cashier.tests_release_1_24_2", "cashier.tests_release_1_24_3", "cashier.tests_release_1_24_4", "cashier.tests_release_1_24_5", "cashier.tests_release_1_24_6", "cashier.tests_release_1_24_7", "cashier.tests_release_1_24_8", "cashier.tests_release_1_24_9", "cashier.tests_release_1_24_10", "cashier.tests_release_1_24_11", "e2e"]
+DJANGO_TEST_LABELS = ["Account", "ops_reports", "cashier.tests_release_1_23", "cashier.tests_release_1_24", "cashier.tests_release_1_24_1", "cashier.tests_release_1_24_2", "cashier.tests_release_1_24_3", "cashier.tests_release_1_24_4", "cashier.tests_release_1_24_5", "cashier.tests_release_1_24_6", "cashier.tests_release_1_24_7", "cashier.tests_release_1_24_8", "cashier.tests_release_1_24_9", "cashier.tests_release_1_24_10", "cashier.tests_release_1_24_11", "cashier.tests_release_1_24_12", "e2e"]
 
 
 def test_environment():

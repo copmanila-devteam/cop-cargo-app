@@ -2,6 +2,8 @@
 <span class="cargo-page-actions">
     {% if user.is_authenticated and user.type != 'LE' %}<a href="/reports/" class="cargo-action cargo-action-primary">View reports</a>{% endif %}
     <a href="{{ report_issue_url|default:it_request_form_url }}"{% if not report_issue_is_in_app %} target="_blank" rel="noopener noreferrer"{% endif %} class="cargo-action">Report an issue</a>
+    {# 1.24.18: the same Report a problem button the Leader pages have: picture of the page, straight to the System Admin #}
+    {% include 'partials/report_problem.html' with labelled=True %}
 </span>
 <style>
     .cargo-page-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }

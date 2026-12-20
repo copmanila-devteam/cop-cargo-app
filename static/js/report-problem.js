@@ -1,13 +1,14 @@
 /**
  * "Report a problem" button at the top of a page (templates/partials/report_problem.html).
- * A press takes a picture of the page as the person sees it, then opens the dialog. The report goes to
- * POST /reports/api/issues/report/ and reaches the System Admin's Issues page under the sender's name.
+ * A press takes a picture of the page as the person sees it, then opens the dialog. The report reaches the System Admin's
+ * Issues page: under the sender's name when signed in, or with who they say they are when sent from the sign-in page.
  * The screenshot library (html2canvas, 200 KB) is fetched only on the first press.
  */
 (function () {
     'use strict';
 
-    const REPORT_URL = '/reports/api/issues/report/';
+    // Signed in: /reports/api/issues/report/. Sign-in page: the address that needs no sign-in (set by the template).
+    const REPORT_URL = document.currentScript.dataset.reportUrl || '/reports/api/issues/report/';
     const SCREENSHOT_LIBRARY_URL = document.currentScript.dataset.screenshotLibrary;
     // The server refuses pictures over 1.5 MB. 1280 px wide at this JPEG quality stays far below that.
     const MAX_SCREENSHOT_WIDTH = 1280;
@@ -27,6 +28,20 @@
     const resultLine = document.getElementById('report-problem-result');
     const sendButton = document.getElementById('report-problem-send');
     const openButtonLabel = openButton.querySelector('.report-problem-label');
+
+    // Present only on the sign-in page, where the person says who they are.
+    const contactFields = {
+        email: document.getElementById('report-problem-email'), cop_id: document.getElementById('report-problem-cop-id'),
+        first_name: document.getElementById('report-problem-first-name'), last_name: document.getElementById('report-problem-last-name'),
+        website: document.getElementById('report-problem-website'),
+    };
+
+    /** What the person typed about themselves; empty when signed in. */
+    function contactDetails() {
+        const details = {};
+        Object.keys(contactFields).forEach(function (name) { if (contactFields[name]) details[name] = contactFields[name].value.trim(); });
+        return details;
+    }
 
     let screenshotDataUrl = '';
     let libraryLoading = null;
@@ -109,10 +124,10 @@
         fetch(REPORT_URL, {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value },
-            body: JSON.stringify({
+            body: JSON.stringify(Object.assign(contactDetails(), {
                 category: categoryField.value, subject: subjectField.value, message: messageField.value, page: window.location.href,
                 screenshot: includeScreenshot.checked ? screenshotDataUrl : '',
-            }),
+            })),
         }).then(function (response) { return response.json().then(function (body) { return { isOk: response.ok, body: body }; }); })
             .then(function (answer) {
                 if (!answer.isOk) { showResult(answer.body.error || 'Could not send the report.', true); sendButton.disabled = false; return; }

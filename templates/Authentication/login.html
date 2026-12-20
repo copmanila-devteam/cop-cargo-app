@@ -206,6 +206,11 @@
 
             </form>
 
+            <!-- 1.24.18: for someone who cannot sign in. Outside the sign-in form, so pressing it never submits a password. -->
+            <div class="d-flex justify-content-center mt-3">
+                {% include 'partials/report_problem.html' with anonymous=True %}
+            </div>
+
             <div class="text-center mt-4">
 
                 <span class="text-muted small">Don't have an account?</span>

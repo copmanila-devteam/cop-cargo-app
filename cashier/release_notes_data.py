@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.23',
+        'date': date(2026, 12, 21),
+        'title': 'Need help signing in? A short guide on the sign-in page',
+        'changes': [
+            "The sign-in page has a new link: Need help signing in? It asks one question and gives the steps for you: forgot password, Leader who cannot sign in, Pastor, Cashier or staff who cannot sign in, or no account yet.",
+            "Leaders are pointed to Report a problem. Pastors, Cashiers and staff are pointed to Raise a Ticket to IT, with Report a problem as a second way.",
+            "Members without an account are told they do not need one and to ask their Leader for the invite link.",
+        ]
+    },
+    {
         'version': '1.24.22',
         'date': date(2026, 12, 21),
         'title': 'Switch between the Pastor view and the Cashier view',

@@ -1,0 +1,52 @@
+{% load static %}{# "Report a problem" button for the top of a page, with its dialog. The report goes to the System Admin's Issues page under the name of the person who sent it. Script: static/js/report-problem.js #}
+{% if user.is_authenticated %}
+<button type="button" class="report-problem-open" id="report-problem-open" aria-haspopup="dialog" title="Report a problem">
+    <span class="report-problem-icon" aria-hidden="true">?</span><span class="report-problem-label">Report a problem</span>
+</button>
+<dialog class="report-problem-dialog" id="report-problem-dialog" aria-labelledby="report-problem-title">
+    <form id="report-problem-form" novalidate>
+        {% csrf_token %}
+        <h2 class="h5 fw-bold mb-1" id="report-problem-title">Report a problem</h2>
+        <p class="text-muted small mb-3">This goes to the System Admin with your name, your campus, this page and your browser.</p>
+        <div class="mb-3" id="report-problem-screenshot-box" hidden>
+            <img id="report-problem-preview" class="report-problem-preview" alt="Picture of the page you were on">
+            <label class="form-check mt-2 mb-0">
+                <input class="form-check-input" type="checkbox" id="report-problem-include" checked>
+                <span class="form-check-label">Send this picture of the page with my report</span>
+            </label>
+        </div>
+        <p class="small text-muted mb-3" id="report-problem-no-screenshot" hidden>A picture of the page could not be taken. You can still send the report.</p>
+        <div class="mb-3">
+            <label class="form-label fw-semibold" for="report-problem-category">What kind of problem is it?</label>
+            <select id="report-problem-category" class="form-select"><option>Other</option></select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold" for="report-problem-subject">Short title</label>
+            <input id="report-problem-subject" class="form-control" maxlength="150" placeholder="For example: Cannot submit my trip">
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold" for="report-problem-message">What happened?</label>
+            <textarea id="report-problem-message" class="form-control" rows="4" maxlength="4000" placeholder="What did you click, and what did you see instead?"></textarea>
+        </div>
+        <p class="small mb-3" id="report-problem-result" role="status" aria-live="polite"></p>
+        <div class="d-flex flex-wrap justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-success" id="report-problem-cancel">Cancel</button>
+            <button type="submit" class="btn btn-success" id="report-problem-send">Send report</button>
+        </div>
+    </form>
+</dialog>
+<style>
+    .report-problem-open { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-left: auto; margin-right: 8px; padding: 0 12px; border: 1.5px solid #0a7d5a; border-radius: 999px; background: #ffffff; color: #0a7d5a; font: 600 14px/1 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; }
+    .report-problem-open:hover, .report-problem-open:focus-visible { background: #e6f3ed; color: #075c42; }
+    .report-problem-open:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+    .report-problem-open:disabled { opacity: 0.7; cursor: progress; }
+    .report-problem-icon { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0a7d5a; color: #ffffff; font-weight: 700; }
+    .report-problem-dialog { width: calc(100% - 2rem); max-width: 34rem; max-height: calc(100vh - 2rem); padding: 1.25rem; border: 0; border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); color: #15211c; }
+    .report-problem-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+    .report-problem-preview { display: block; width: 100%; max-height: 11rem; object-fit: contain; border: 1px solid #cfd8d3; border-radius: 8px; background: #f3f6f4; }
+    /* Phone: the round ? only, so the top bar keeps room for the menu button. Wide screen: last in the bar, after the menu. */
+    @media (max-width: 575.98px) { .report-problem-label { display: none; } .report-problem-open { padding: 0 8px; } }
+    @media (min-width: 992px) { .report-problem-open { order: 3; margin-left: 8px; margin-right: 0; } }
+</style>
+<script src="{% static 'js/report-problem.js' %}" data-screenshot-library="{% static 'js/vendor/html2canvas.min.js' %}" defer></script>
+{% endif %}

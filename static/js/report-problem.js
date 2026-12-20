@@ -1,0 +1,129 @@
+/**
+ * "Report a problem" button at the top of a page (templates/partials/report_problem.html).
+ * A press takes a picture of the page as the person sees it, then opens the dialog. The report goes to
+ * POST /reports/api/issues/report/ and reaches the System Admin's Issues page under the sender's name.
+ * The screenshot library (html2canvas, 200 KB) is fetched only on the first press.
+ */
+(function () {
+    'use strict';
+
+    const REPORT_URL = '/reports/api/issues/report/';
+    const SCREENSHOT_LIBRARY_URL = document.currentScript.dataset.screenshotLibrary;
+    // The server refuses pictures over 1.5 MB. 1280 px wide at this JPEG quality stays far below that.
+    const MAX_SCREENSHOT_WIDTH = 1280;
+    const JPEG_QUALITY = 0.7;
+
+    const openButton = document.getElementById('report-problem-open');
+    const dialog = document.getElementById('report-problem-dialog');
+    if (!openButton || !dialog) return;
+    const form = document.getElementById('report-problem-form');
+    const screenshotBox = document.getElementById('report-problem-screenshot-box');
+    const noScreenshotNote = document.getElementById('report-problem-no-screenshot');
+    const preview = document.getElementById('report-problem-preview');
+    const includeScreenshot = document.getElementById('report-problem-include');
+    const categoryField = document.getElementById('report-problem-category');
+    const subjectField = document.getElementById('report-problem-subject');
+    const messageField = document.getElementById('report-problem-message');
+    const resultLine = document.getElementById('report-problem-result');
+    const sendButton = document.getElementById('report-problem-send');
+    const openButtonLabel = openButton.querySelector('.report-problem-label');
+
+    let screenshotDataUrl = '';
+    let libraryLoading = null;
+    let haveCategoriesLoaded = false;
+
+    function loadScreenshotLibrary() {
+        if (window.html2canvas) return Promise.resolve();
+        if (!libraryLoading) {
+            libraryLoading = new Promise(function (resolve, reject) {
+                const libraryScript = document.createElement('script');
+                libraryScript.src = SCREENSHOT_LIBRARY_URL;
+                libraryScript.onload = resolve;
+                libraryScript.onerror = function () { libraryLoading = null; reject(new Error('The screenshot library did not load.')); };
+                document.head.appendChild(libraryScript);
+            });
+        }
+        return libraryLoading;
+    }
+
+    /** A JPEG data URL of the part of the page that is on screen now. */
+    async function takeScreenshot() {
+        await loadScreenshotLibrary();
+        const pixelScale = Math.min(window.devicePixelRatio || 1, MAX_SCREENSHOT_WIDTH / window.innerWidth);
+        const canvas = await window.html2canvas(document.documentElement, {
+            x: window.scrollX, y: window.scrollY, width: window.innerWidth, height: window.innerHeight,
+            windowWidth: window.innerWidth, windowHeight: window.innerHeight,
+            scale: pixelScale, logging: false, useCORS: true,
+            ignoreElements: function (element) { return element.id === 'cargo-loader'; },
+        });
+        return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+    }
+
+    function showResult(text, isError) {
+        resultLine.textContent = text;
+        resultLine.className = 'small mb-3 ' + (isError ? 'text-danger' : 'text-success');
+    }
+
+    function loadCategories() {
+        if (haveCategoriesLoaded) return;
+        fetch(REPORT_URL, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then(function (response) { return response.json(); })
+            .then(function (answer) {
+                if (!Array.isArray(answer.categories) || !answer.categories.length) return;
+                categoryField.textContent = '';
+                answer.categories.forEach(function (categoryName) {
+                    const choice = document.createElement('option');
+                    choice.textContent = categoryName;
+                    categoryField.appendChild(choice);
+                });
+                haveCategoriesLoaded = true;
+            })
+            .catch(function () { /* "Other" stays as the only choice; the report can still be sent */ });
+    }
+
+    async function openReport() {
+        openButton.disabled = true;
+        if (openButtonLabel) openButtonLabel.textContent = 'Taking a picture…';
+        try {
+            screenshotDataUrl = await takeScreenshot();
+        } catch (error) {
+            screenshotDataUrl = '';
+        }
+        openButton.disabled = false;
+        if (openButtonLabel) openButtonLabel.textContent = 'Report a problem';
+        preview.src = screenshotDataUrl || '';
+        screenshotBox.hidden = !screenshotDataUrl;
+        noScreenshotNote.hidden = Boolean(screenshotDataUrl);
+        includeScreenshot.checked = Boolean(screenshotDataUrl);
+        showResult('', false);
+        sendButton.disabled = false;
+        loadCategories();
+        dialog.showModal();
+        subjectField.focus();
+    }
+
+    function sendReport(event) {
+        event.preventDefault();
+        sendButton.disabled = true;
+        showResult('Sending…', false);
+        fetch(REPORT_URL, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value },
+            body: JSON.stringify({
+                category: categoryField.value, subject: subjectField.value, message: messageField.value, page: window.location.href,
+                screenshot: includeScreenshot.checked ? screenshotDataUrl : '',
+            }),
+        }).then(function (response) { return response.json().then(function (body) { return { isOk: response.ok, body: body }; }); })
+            .then(function (answer) {
+                if (!answer.isOk) { showResult(answer.body.error || 'Could not send the report.', true); sendButton.disabled = false; return; }
+                showResult('Sent. The System Admin will look into it. You can close this window.', false);
+                subjectField.value = '';
+                messageField.value = '';
+            })
+            .catch(function () { showResult('Could not reach the server. Check your connection and try again.', true); sendButton.disabled = false; });
+    }
+
+    openButton.addEventListener('click', openReport);
+    form.addEventListener('submit', sendReport);
+    document.getElementById('report-problem-cancel').addEventListener('click', function () { dialog.close(); });
+})();

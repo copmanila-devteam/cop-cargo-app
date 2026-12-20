@@ -174,6 +174,7 @@ def booking_history_row(booking, voucher_code):
     else:
         status, status_label = 'pending', 'Waiting for Campus Pastor approval'
     pastor_name = (booking.approved_by.get_full_name() or str(booking.approved_by)) if pastor_approved else ''
+    local_arrival = booking.time_arrived.astimezone() if booking.time_arrived else None
     return {
         'reference': booking.pk,
         'confirmation_url': reverse('trip-confirmation', args=[booking.pk]),
@@ -183,6 +184,10 @@ def booking_history_row(booking, voucher_code):
         'vehicle': booking.vehicle.name if booking.vehicle else '',
         'plate_number': booking.plate_num,
         'date_time_arrived': booking.time_arrived.astimezone().strftime('%B %d, %Y %I:%M:%S %p') if booking.time_arrived else '',
+        # Trip History shows the arrival on two lines: the date, then the time
+        'arrival_date': local_arrival.strftime('%b %d, %Y') if local_arrival else '',
+        'arrival_time': local_arrival.strftime('%I:%M %p').lstrip('0') if local_arrival else '',
+        'arrival_sort_key': local_arrival.strftime('%Y-%m-%dT%H:%M:%S') if local_arrival else '',
         'subsidy_amount': float(booking.subsidy_amount),
         'amount_released': float(booking.amount_released),
         'status': status,

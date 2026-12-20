@@ -6,6 +6,10 @@ const $ = window.$;
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 const plainText = (value) => escapeHtml(value);
+// Trip History cells. Arrival is the date with the time on a second line; a voucher shows its code once released.
+const arrivalCell = (booking) => booking.arrival_date ? `${escapeHtml(booking.arrival_date)}<br>${escapeHtml(booking.arrival_time)}` : escapeHtml(booking.date_time_arrived || '');
+const voucherCell = (voucherCode) => voucherCode ? `<span class="badge bg-success-subtle text-success-emphasis border font-monospace">${escapeHtml(voucherCode)}</span>` : '<span class="badge bg-warning-subtle text-warning-emphasis border">Unreleased</span>';
+const viewButton = (confirmationUrl) => `<a href="${escapeHtml(confirmationUrl)}" class="btn btn-sm btn-outline-success">View</a>`;
 const pesoAmount = (amount) => Number(amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 class BookingHistory extends Controller{
@@ -62,14 +66,12 @@ class BookingHistory extends Controller{
                                 row.addEventListener('click', clickEvent => { if (!clickEvent.target.closest('a')) window.location.href = booking.confirmation_url; });
                             },
                             columns: [
+                                // Sorting uses the full date and time, not the text shown
+                                { data: 'arrival_date', render: (arrivalDate, type, booking) => (type === 'sort' || type === 'type' ? booking.arrival_sort_key : arrivalCell(booking)) },
                                 { data: 'origin', render: plainText },
-                                { data: 'destination', render: plainText },
-                                { data: 'date_time_arrived', render: plainText },
                                 { data: 'service_schedule', render: plainText },
-                                { data: 'vehicle', render: plainText },
-                                { data: 'plate_number', render: plainText },
-                                { data: 'subsidy_amount', render: amount => pesoAmount(amount) },
-                                { data: 'amount_released', render: amount => pesoAmount(amount) },
+                                { data: 'voucher_code', render: voucherCell },
+                                { data: 'confirmation_url', orderable: false, searchable: false, render: viewButton },
                             ]
                         })
 
@@ -77,19 +79,15 @@ class BookingHistory extends Controller{
 
                         data['data_entries'].forEach(booking => {
                             const cardHtml = `
-                                <a href="${escapeHtml(booking.confirmation_url)}" class="card mb-3 shadow-sm border-start border-success border-4 text-decoration-none text-reset">
+                                <div class="card mb-3 shadow-sm">
                                     <div class="card-body p-3">
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <span class="badge bg-light text-dark border">Plate Number: ${escapeHtml(booking.plate_number || 'N/A')}</span>
-                                        </div>
-                                        <h6 class="mb-1 fw-bold">${escapeHtml(booking.service_schedule)}</h6>
-                                        <p class="text-muted small mb-0">Vehicle: ${escapeHtml(booking.vehicle || 'N/A')}</p>
-                                        <p class="text-muted small mb-0">Origin: ${escapeHtml(booking.origin || 'N/A')}</p>
-                                        <p class="text-muted small mb-0">Destination: ${escapeHtml(booking.destination || 'N/A')}</p>
-                                        <p class="text-muted small mb-0">Time Arrived: ${escapeHtml(booking.date_time_arrived || 'N/A')}</p>
-                                        <p class="text-muted small mb-0">Subsidy Amount: ${pesoAmount(booking.subsidy_amount)}</p>
-                                        <p class="text-muted small mb-0">Amount Released: ${pesoAmount(booking.amount_released)}</p>
-                                    </a>
+                                        <div class="text-muted small">Arrival Time</div>
+                                        <div class="fw-bold fs-5 mb-2">${arrivalCell(booking)}</div>
+                                        <div class="d-flex justify-content-between border-top py-2"><span class="text-muted">Origin</span><span class="fw-semibold text-end">${escapeHtml(booking.origin || 'N/A')}</span></div>
+                                        <div class="d-flex justify-content-between border-top py-2"><span class="text-muted">Service Schedule</span><span class="fw-semibold text-end">${escapeHtml(booking.service_schedule || 'N/A')}</span></div>
+                                        <div class="d-flex justify-content-between align-items-center border-top py-2"><span class="text-muted">Voucher</span>${voucherCell(booking.voucher_code)}</div>
+                                        <a href="${escapeHtml(booking.confirmation_url)}" class="btn btn-outline-success w-100 mt-2">View</a>
+                                    </div>
                                 </div>
                             `;
                             $(this.mobileContainerTarget).append(cardHtml);

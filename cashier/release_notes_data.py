@@ -3,6 +3,15 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.48',
+        'date': date(2026, 12, 21),
+        'title': 'Report an issue without a description',
+        'changes': [
+            "Report an issue: What happened is now optional. A short title is enough to send a report.",
+            "This helps people who find it hard to describe the problem in more words. The page and the picture still go with the report.",
+        ]
+    },
+    {
         'version': '1.24.47',
         'date': date(2026, 12, 21),
         'title': 'Teams alert send times',

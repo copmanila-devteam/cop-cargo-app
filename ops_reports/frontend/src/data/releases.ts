@@ -18,6 +18,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.48', date: '2026-12-21', title: 'Report an issue without a description',
+    changes: [
+      "Report an issue: What happened is now optional. A short title is enough to send a report.",
+      "This helps people who find it hard to describe the problem in more words. The page and the picture still go with the report.",
+    ],
+  },
+  {
     version: '1.24.47', date: '2026-12-21', title: 'Teams alert send times',
     changes: [
       "System Admin: Alerts, Teams settings has a new box, Send times. Write times like 08:00, 12:00, 17:00 and the automatic Teams message goes out at those times only.",

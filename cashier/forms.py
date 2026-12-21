@@ -62,7 +62,7 @@ class CashierEntryForm(forms.ModelForm):
         required=True,
         label='Service Schedule',
         empty_label='Select Service Schedule',
-        widget=forms.Select(attrs={'class': 'form-control', 'id': 'id_service_schedule'})
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_service_schedule'})
     )
 
     campus = forms.ModelChoiceField(
@@ -73,7 +73,7 @@ class CashierEntryForm(forms.ModelForm):
             lower_name=Lower('name'),
         ).order_by('priority', 'lower_name'),
         widget=forms.Select(attrs={
-            'class': 'form-control',
+            'class': 'form-select',
             'id': 'id_campus'
         })
     )
@@ -86,7 +86,7 @@ class CashierEntryForm(forms.ModelForm):
             priority=area_priority(city_is),
             lower_name=Lower('name'),
         ).order_by('priority', 'lower_name'),
-        widget=forms.Select(attrs={'class': 'form-control', 'id': 'id_start_location'}),
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_start_location'}),
     )
 
 
@@ -95,7 +95,7 @@ class CashierEntryForm(forms.ModelForm):
         empty_label='Select Subsidy type',
         label="Subsidy Type*",
         queryset=SubsidyType.objects.all(),
-        widget=forms.Select(attrs={'class': 'form-control'}))
+        widget=forms.Select(attrs={'class': 'form-select'}))
 
     vehicle = forms.ModelChoiceField(
         required=True,
@@ -105,7 +105,7 @@ class CashierEntryForm(forms.ModelForm):
         queryset=Vehicle.objects.exclude(name__regex=r'^\s*$').annotate(
             lower_name=Lower('name')
         ).order_by('lower_name'),
-        widget=forms.Select(attrs={'class': 'form-control', 'id': 'id_vehicle'})
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_vehicle'})
     )
 
     capacity=forms.IntegerField(

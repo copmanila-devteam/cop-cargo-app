@@ -3,6 +3,15 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.56',
+        'date': date(2026, 12, 21),
+        'title': 'Static user guide with captions, saved for offline use',
+        'changes': [
+            "Static user guide page: pick a role, press Show on a step to see its picture and caption",
+            "Save the guide for offline use with one tap",
+        ]
+    },
+    {
         'version': '1.24.55',
         'date': date(2026, 12, 21),
         'title': 'Clearer names in the code (no change for users)',

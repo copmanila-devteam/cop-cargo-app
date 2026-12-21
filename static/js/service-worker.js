@@ -10,6 +10,7 @@
  */
 const STATIC_CACHE = 'cargo-static-v2';
 const PAGE_CACHE = 'cargo-pages-v2';
+const GUIDE_CACHE = 'cargo-guide-v1';
 const OFFLINE_URL = '/offline/';
 const ALWAYS_KEPT = [OFFLINE_URL, '/static/img/cargo_logo.png'];
 const PATHS_THAT_END_A_SESSION = ['/login', '/logout'];
@@ -23,7 +24,7 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-    const currentCaches = [STATIC_CACHE, PAGE_CACHE];
+    const currentCaches = [STATIC_CACHE, PAGE_CACHE, GUIDE_CACHE];
     event.waitUntil(
         caches.keys()
             .then(names => Promise.all(names.filter(name => !currentCaches.includes(name)).map(name => caches.delete(name))))

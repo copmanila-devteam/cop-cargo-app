@@ -1,0 +1,33 @@
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: #111;
+  background: #fff;
+  margin: 0;
+}
+.guide-page { max-width: 48rem; margin: 0 auto; padding: 1.25rem; }
+.guide-roles button,
+.guide-save-button,
+.guide-open-step,
+.guide-modal-buttons button {
+  min-height: 3.5rem;
+  min-width: 3.5rem;
+  padding: 0.75rem 1.25rem;
+  font-size: 1.2rem;
+  border: 2px solid #1a4f8b;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #1a4f8b;
+  cursor: pointer;
+  margin: 0.25rem;
+}
+.guide-roles button[aria-current="true"] { background: #1a4f8b; color: #fff; }
+.guide-step-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid #ccc; }
+.guide-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.guide-modal[hidden] { display: none; }
+.guide-modal-body { background: #fff; max-width: 52rem; max-height: 95vh; overflow-y: auto; border-radius: 0.75rem; padding: 1.5rem; }
+.guide-modal-body img { max-width: 100%; height: auto; border: 1px solid #999; border-radius: 0.5rem; }
+.guide-caption { font-size: 1.3rem; }
+.guide-modal-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; }
+.guide-modal-buttons button:disabled { opacity: 0.4; cursor: not-allowed; }

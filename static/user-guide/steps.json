@@ -1,0 +1,10 @@
+{
+  "roles": [
+    {"name": "Pastor", "steps": []},
+    {"name": "Finance", "steps": []},
+    {"name": "Leader", "steps": []},
+    {"name": "Accountant", "steps": []},
+    {"name": "Admin", "steps": []},
+    {"name": "Management", "steps": []}
+  ]
+}

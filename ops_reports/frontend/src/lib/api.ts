@@ -176,9 +176,14 @@ export const fetchAuditLog = () => sendPortalJson<AuditLogResponse | SetupNeeded
 export interface SignInPerson {
   id: number; name: string; email: string; role: string; campus: string; is_active: boolean; last_sign_in: string; device: string; browser: string; method: string;
   sign_ins_30_days: number; failed_30_days: number; last_failed: string;
+  /** "Chrome 131" and "Android 14"; '' when nothing was recorded. */
+  browser_detail: string; system_detail: string;
 }
-export interface SignInTry { id: number; when: string; email: string; succeeded: boolean; device: string; browser: string; address: string; method: string }
-export interface SignInAnalytics { people: SignInPerson[]; latest: SignInTry[]; kept_days: number; recent_days: number; latest_limit: number }
+export interface SignInTry { id: number; when: string; email: string; succeeded: boolean; device: string; browser: string; address: string; method: string; browser_detail: string; system_detail: string }
+export interface SignInDay { day: string; signed_in: number; failed: number }
+export interface SignInShare { name: string; count: number }
+export interface SignInGraph { daily: SignInDay[]; browsers: SignInShare[]; systems: SignInShare[]; devices: SignInShare[] }
+export interface SignInAnalytics { people: SignInPerson[]; latest: SignInTry[]; graph?: SignInGraph; kept_days: number; recent_days: number; latest_limit: number }
 export const fetchSignIns = () => sendPortalJson<SignInAnalytics | SetupNeeded>(API_URL.replace(/records\/?$/, 'sign-ins/'));
 
 /** Tells the portal an Excel file was made in the browser, for the audit log. */

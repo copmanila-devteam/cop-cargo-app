@@ -3,6 +3,15 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.35',
+        'date': date(2026, 12, 21),
+        'title': 'Upcoming Special Events show on the Service Schedule',
+        'changes': [
+            "Trip page: a Special Event later this week now shows on the Service Schedule before its day, for example Special Event: Worthy Candlelight Communion on the Thursday services. Before, an event showed only on the day itself.",
+            "Each service is matched to the event running on the date it next falls on, for that campus or for every campus.",
+        ]
+    },
+    {
         'version': '1.24.34',
         'date': date(2026, 12, 21),
         'title': 'Invite and add members without leaving the Trip page',

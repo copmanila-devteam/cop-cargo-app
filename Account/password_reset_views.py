@@ -2,7 +2,9 @@
 import hashlib
 
 from django.contrib.auth import views as auth_views
-from ops_reports.audit import record_password_reset_complete, record_password_reset_request
+from django.contrib.auth.forms import PasswordResetForm
+from django.template import loader
+from ops_reports.audit import record_email_sent, record_password_reset_complete, record_password_reset_request
 from django.core.cache import cache
 from django.http import HttpResponseRedirect
 
@@ -24,7 +26,22 @@ def _is_over_limit(kind, value, maximum):
     return cache.incr(cache_key) > maximum
 
 
+class AuditedPasswordResetForm(PasswordResetForm):
+    """1.24.42: the reset email is written to the audit log like every other email: who and what about, never the link."""
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, html_email_template_name=None):
+        subject = "".join(loader.render_to_string(subject_template_name, context).splitlines())
+        try:
+            super().send_mail(subject_template_name, email_template_name, context, from_email, to_email, html_email_template_name)
+        except Exception:
+            record_email_sent(subject, [to_email], False)
+            raise
+        record_email_sent(subject, [to_email], True)
+
+
 class ThrottledPasswordResetView(auth_views.PasswordResetView):
+    form_class = AuditedPasswordResetForm
+
     def form_valid(self, form):
         record_password_reset_request(form.cleaned_data.get('email', ''))
         over_address_limit = _is_over_limit('address', _caller_address(self.request), MAX_REQUESTS_PER_ADDRESS)

@@ -17,11 +17,14 @@ What is recorded:
   invite_sign_up, approve_invite_sign_up, decline_invite_sign_up   a sign-up through an invite link, and the Leader's decision
   send_email                                                       every notification email (who it went to and its subject, never its text)
   export_download                                                  every file downloaded from the portal and every export made in Operations Intelligence
+  add_trip_member, add_trip_photo, add_remark                      1.24.42: each member put on a trip, each photo uploaded for a trip, each remark written on a trip
+  create_account, sign_out                                         1.24.42: a new account (sign-up or made by an administrator), and every sign-out
+  The password reset email is a send_email entry since 1.24.42 (the reset link is never stored).
 """
 import logging
 from decimal import Decimal
 
-from django.contrib.auth.signals import user_logged_in, user_login_failed
+from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.db import models, transaction
 from django.db.models.signals import post_delete, post_save, pre_save
 
@@ -145,7 +148,46 @@ def log_booking_created(sender, instance, created=False, **kwargs):
     if created:
         record_audit("create_booking", "Cashier", instance.pk, None, {
             "leader": _person_label(instance.leader), "campus": str(instance.campus or ""), "date": str(instance.date or ""),
+            # 1.24.42: where from, in what, and for which service
+            "origin": str(instance.start_location or ""), "vehicle": str(instance.vehicle or ""), "service": str(instance.service_schedule or instance.event or ""),
         })
+
+
+MAX_REMARK_LOGGED = 150
+
+
+@never_break_the_save
+def log_trip_member_added(sender, instance, created=False, **kwargs):
+    """One entry for each member put on a trip, so the log shows who rode, not only that a trip was booked."""
+    if created:
+        record_audit("add_trip_member", "CargoDetails", instance.pk, None, {"trip": instance.cashier_id, "member": str(instance.cargo.attendee)})
+
+
+@never_break_the_save
+def log_trip_photo_added(sender, instance, created=False, **kwargs):
+    if created:
+        record_audit("add_trip_photo", "CashierImage", instance.pk, None, {"trip": instance.cashier_id})
+
+
+@never_break_the_save
+def log_remark_added(sender, instance, created=False, **kwargs):
+    if created:
+        record_audit("add_remark", "RemarksList", instance.pk, None, {"trip": instance.cashier_id, "remark": (instance.description or "")[:MAX_REMARK_LOGGED]},
+                     actor=_acting_user() or instance.user)
+
+
+@never_break_the_save
+def log_account_created(sender, instance, created=False, **kwargs):
+    """A sign-up has nobody signed in, so the entry carries the new account's own email."""
+    if created:
+        new_email = (getattr(instance, "email", "") or "")[:MAX_EMAIL_LENGTH]
+        record_audit("create_account", "UserType", instance.pk, None, {"email": new_email, "type": instance.type, "campus": str(instance.campus or "")}, actor_email=new_email)
+
+
+@never_break_the_save
+def record_sign_out(sender, request, user, **kwargs):
+    if user is not None:
+        record_audit("sign_out", "UserType", user.pk, None, {"ip": client_ip_address(request or current_request())}, actor=user)
 
 
 def log_cashier_after_save(sender, instance, created, **kwargs):
@@ -373,5 +415,12 @@ def connect_audit_signals():
     post_delete.connect(log_member_link_after_delete, sender=LeadersAttendees, dispatch_uid="ops-audit-delete-LeadersAttendees")
     pre_save.connect(remember_invite_claim_before_save, sender=InviteClaim, dispatch_uid="ops-audit-pre-InviteClaim")
     post_save.connect(log_invite_claim_after_save, sender=InviteClaim, dispatch_uid="ops-audit-post-InviteClaim")
+    from cashier.models import CargoDetails, CashierImage, RemarksList
+
+    post_save.connect(log_trip_member_added, sender=CargoDetails, dispatch_uid="ops-audit-post-CargoDetails")
+    post_save.connect(log_trip_photo_added, sender=CashierImage, dispatch_uid="ops-audit-post-CashierImage")
+    post_save.connect(log_remark_added, sender=RemarksList, dispatch_uid="ops-audit-post-RemarksList")
+    post_save.connect(log_account_created, sender=UserType, dispatch_uid="ops-audit-created-UserType")
+    user_logged_out.connect(record_sign_out, dispatch_uid="ops-signout")
     user_logged_in.connect(record_successful_sign_in, dispatch_uid="ops-signin-success")
     user_login_failed.connect(record_failed_sign_in, dispatch_uid="ops-signin-failure")

@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.24', date: '2026-12-21', title: 'Audit log records bookings, members, invite sign-ups, emails and exports',
+    changes: [
+      "System Admin: the audit log now also records a Leader booking a trip, a voucher being made, members added to and removed from a Leader's list, sign-ups through an invite link and the Leader's decision on them.",
+      "It records every notification email: who it went to, its subject and whether it was sent. The text of the email is not stored.",
+      "It records every file downloaded from the portal, such as the Excel reports and backups, and every export made in Operations Intelligence, with who made it.",
+      "Voucher codes are never written to the audit log.",
+    ],
+  },
+  {
     version: '1.24.23', date: '2026-12-21', title: 'Need help signing in? A short guide on the sign-in page',
     changes: [
       "The sign-in page has a new link: Need help signing in? It asks one question and gives the steps for you: forgot password, Leader who cannot sign in, Pastor, Cashier or staff who cannot sign in, or no account yet.",

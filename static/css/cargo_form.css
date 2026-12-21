@@ -263,3 +263,13 @@
         .cargo-combobox-input::placeholder { color: #94a3b8; opacity: 1; }
         /* Room for the arrow, so a long hint in a narrow box ends in dots instead of running under it. */
         .form-select { padding-right: 2.25rem; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+
+        /* 1.24.34: required marks, the note that explains them, and a soft glow on required fields until they are filled. */
+        .required-mark { color: #b91c1c; margin-left: 2px; }
+        .required-note { font-size: 13px; color: #64748b; margin: -0.75rem 0 1rem; }
+        .form-select[required]:invalid,
+        .form-control[required]:invalid,
+        .cargo-combobox:has(select[required]:invalid) .cargo-combobox-input {
+            border-color: #0a7d5a; box-shadow: 0 0 0 3px rgba(10, 125, 90, 0.16), 0 0 10px rgba(10, 125, 90, 0.22);
+        }
+        .trip-invite-qr { width: min(240px, 70vw); height: auto; }

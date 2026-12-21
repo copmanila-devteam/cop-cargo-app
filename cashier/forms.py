@@ -93,7 +93,7 @@ class CashierEntryForm(forms.ModelForm):
     subsidy_type = forms.ModelChoiceField(
         required=True,
         empty_label='Select Subsidy type',
-        label="Subsidy Type*",
+        label="Subsidy Type",
         queryset=SubsidyType.objects.all(),
         widget=forms.Select(attrs={'class': 'form-select'}))
 
@@ -123,7 +123,7 @@ class CashierEntryForm(forms.ModelForm):
 
     photos = forms.CharField(
         required=False,
-        label="Upload Receipts/Photos*",
+        label="Upload Receipts/Photos",
         widget=MultipleFileInput(attrs={
             'class': 'form-control',
             'multiple': True,

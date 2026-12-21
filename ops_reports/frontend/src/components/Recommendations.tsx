@@ -3,7 +3,7 @@ import { useReports } from '../state/ReportsContext';
 import { useInsights } from '../lib/useInsights';
 import { VIEWER } from '../lib/api';
 import { approvalCounts } from '../lib/metrics';
-import { buildChecks, modelRecs, rank } from '../lib/checks';
+import { buildChecks, insightsForCampus, modelRecs, rank } from '../lib/checks';
 import { recordsLabel, roleFromViewer } from '../lib/roles';
 import { Bar } from './Skeleton';
 import { ROUTES } from '../routes';
@@ -50,7 +50,7 @@ export function Recommendations() {
     const checks = buildChecks(totals, approvalCounts(dataset, ui.period, scope), settings.unpaid === 'short' ? 'short' : 'zero', role);
     const pending: Record<string, number> = {};
     for (const booking of dataset.approvals ?? []) if (booking.status === 'pending') pending[booking.campus] = (pending[booking.campus] ?? 0) + 1;
-    const models = data && data.available ? modelRecs(data.insights, role, pending) : [];
+    const models = data && data.available ? modelRecs(insightsForCampus(data.insights, scope.campus), role, pending) : [];
     return rank([...checks, ...models]);
   }, [totals, dataset, ui.period, scope, settings.unpaid, data, role]);
 

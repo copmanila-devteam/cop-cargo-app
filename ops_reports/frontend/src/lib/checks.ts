@@ -102,19 +102,38 @@ export function buildChecks(totals: Agg, approvalTotals: ApprovalCounts, unpaidF
 /** Pending bookings per campus, so a forecast can say what is already waiting. */
 export type PendingByCampus = Record<string, number>;
 
+/** The campus filter value that means "no campus picked". */
+export const EVERY_CAMPUS = 'All';
+/** The name the server gives the forecast that adds every campus up. */
+export const ALL_CAMPUSES_LABEL = 'All campuses';
+
+/** The campus a model card is about, or '' when it is about no single campus. */
+export const campusOfInsight = (insight: Insight): string => insight.data?.campus ?? insight.action.filter?.campus ?? '';
+
+/**
+ * Model cards for the campus picked in the filter. With no campus picked: every card, the All campuses forecast included.
+ * With one campus picked: that campus's cards plus the cards about no single campus; other campuses and the combined forecast are left out.
+ */
+export function insightsForCampus(insights: Insight[], pickedCampus: string): Insight[] {
+  if (pickedCampus === EVERY_CAMPUS) return insights;
+  return insights.filter(insight => { const campus = campusOfInsight(insight); return !campus || campus === pickedCampus; });
+}
+
 /** Rewords a campus forecast for the person reading it. Other model insights keep the server's wording. */
 function forecastFor(insight: Insight, role: RoleKey, pending: PendingByCampus): Pick<Rec, 'title' | 'detail' | 'impact' | 'action'> {
   const forecast = insight.data;
   if (!forecast) return { title: insight.title, detail: insight.detail, action: insight.action };
   const range = `${forecast.low}–${forecast.high}`;
   const move = forecast.expected > forecast.last ? `up from ${forecast.last}` : forecast.expected < forecast.last ? `down from ${forecast.last}` : `the same as last week (${forecast.last})`;
-  const waiting = pending[forecast.campus] ?? 0;
+  const isCombined = forecast.campus === ALL_CAMPUSES_LABEL;
+  const waiting = isCombined ? Object.values(pending).reduce((total, count) => total + count, 0) : pending[forecast.campus] ?? 0;
+  const waitingWhere = isCombined ? 'across all campuses' : `at ${forecast.campus}`;
   switch (role) {
     case 'pastor':
       return {
         title: `${forecast.campus}: expect about ${forecast.expected} people next week`,
         detail: `Attendance is ${forecast.trend} (${move} last week, likely range ${range}). Bookings need approving before the service so every group has transport.`,
-        impact: waiting ? `${waiting} ${forecast.campus} booking${waiting === 1 ? ' is' : 's are'} still waiting for approval` : `No ${forecast.campus} bookings waiting for approval`,
+        impact: waiting ? `${waiting} booking${waiting === 1 ? ' is' : 's are'} still waiting for approval ${waitingWhere}` : `No bookings waiting for approval ${waitingWhere}`,
         action: { label: waiting ? 'Review pending approvals' : 'See pending approvals', view: 'approvals', filter: undefined },
       };
     case 'cashier':

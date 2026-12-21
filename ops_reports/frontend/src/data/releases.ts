@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.52', date: '2026-12-21', title: 'View first, Edit and Delete inside',
+    changes: [
+      "User permissions and Manage data: the View button is now the first thing in each row, so it is reached without scrolling sideways.",
+      "Manage data: Change and Delete left the rows. View opens the row in a window, where you change it or press Delete.",
+      "User permissions: the side panel of a person has Edit account details and Delete account. Deleting still asks for the email and your password.",
+      "Lists that cannot be changed, such as Trips and bookings, open in the same window to look at or delete.",
+    ],
+  },
+  {
     version: '1.24.51', date: '2026-12-21', title: 'Edit member mobile number and email',
     changes: [
       "CarGO Members: each member has an Edit button. It opens a small window to change the mobile number and email. Both stay optional.",

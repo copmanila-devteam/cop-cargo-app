@@ -18,6 +18,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.25', date: '2026-12-21', title: 'Live board shows when it is checking for new trips',
+    changes: [
+      "Live board: a thin bar under the title now moves while the portal is asked for new trips, and the line below it says Checking for new trips or when it last checked.",
+      "The trips already on screen stay where they are during the check.",
+    ],
+  },
+  {
     version: '1.24.24', date: '2026-12-21', title: 'Audit log records bookings, members, invite sign-ups, emails and exports',
     changes: [
       "System Admin: the audit log now also records a Leader booking a trip, a voucher being made, members added to and removed from a Leader's list, sign-ups through an invite link and the Leader's decision on them.",

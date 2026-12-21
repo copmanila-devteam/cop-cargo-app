@@ -133,6 +133,11 @@ ALLOWED_HOSTS = read_list_env('DJANGO_ALLOWED_HOSTS')
 
 
 
+# Origins allowed to send POST requests, e.g. https://<name>.ngrok-free.dev (scheme required).
+CSRF_TRUSTED_ORIGINS = read_list_env('DJANGO_CSRF_TRUSTED_ORIGINS')
+
+
+
 # HTTPS protections: on in production, off when DEBUG=True so http://localhost still works.
 
 if not DEBUG:
@@ -431,6 +436,6 @@ ALERT_CHECK_MINUTES = int(os.environ.get('ALERT_CHECK_MINUTES', '5'))
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://cop-cargo.com')
 
 # Shown in the footer of every page. Keep in step with the newest entry in Release Notes (ops_reports/frontend/src/data/releases.ts).
-APP_VERSION = '1.24.24'
+APP_VERSION = '1.24.25'
 # Where 'Report an issue' sends people (the IT request form). Override in .env if it moves.
 IT_REQUEST_FORM_URL = os.environ.get('IT_REQUEST_FORM_URL', 'https://cop-shortly.replit.app/form-it-request')

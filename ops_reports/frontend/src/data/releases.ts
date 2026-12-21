@@ -18,6 +18,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.34', date: '2026-12-21', title: 'Invite and add members without leaving the Trip page',
+    changes: [
+      "Trip page: Invite Members opens your invite link right on the page, with Copy link, Share link on phones, and a QR code you can save.",
+      "Trip page: Add Members opens a short form for a new member. They are saved to your list and selected for this trip, so the trip you are filling in is kept.",
+      "The Add Members window has the same fields as the CarGO Members page, closes only with Cancel or the X, and keeps what you typed until the member is saved.",
+      "Trip page: the members list is headed Select Members Who Will Join.",
+      "Trip page: required fields carry a red star, a note explains it, and Plate Number no longer says Optional.",
+      "Trip page: required fields glow softly until they are filled. Pressing Complete Entry with something missing scrolls to the first missing field, including Origin.",
+    ],
+  },
+  {
     version: '1.24.33', date: '2026-12-21', title: 'Report an issue for Leaders and Sign in again on the no-access page',
     changes: [
       "Leaders: the button at the top of every page is now called Report an issue. It was Report a problem.",

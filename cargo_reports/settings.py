@@ -440,7 +440,7 @@ ALERT_CHECK_MINUTES = int(os.environ.get('ALERT_CHECK_MINUTES', '5'))
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://cop-cargo.com')
 
 # Shown in the footer of every page. Keep in step with the newest entry in Release Notes (ops_reports/frontend/src/data/releases.ts).
-APP_VERSION = '1.24.33'
+APP_VERSION = '1.24.34'
 # Apache logs shown read only on the Server logs page. Paths come from the server's environment.
 APACHE_LOG_FILES = {
     'access': os.environ.get('APACHE_ACCESS_LOG', '/opt/bitnami/apache/logs/access_log'),

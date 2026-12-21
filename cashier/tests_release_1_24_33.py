@@ -82,7 +82,7 @@ class TripPageDropdownTests(SimpleTestCase):
 class LeaderWordingAndPlacementTests(SimpleTestCase):
     def test_members_heading_and_count_wording(self):
         trip_page = (PROJECT_ROOT / "templates" / "cargo_form.html").read_text(encoding="utf-8")
-        self.assertIn(">Select Members Who Will Join an Upcoming Service</h3>", trip_page)
+        self.assertIn("Select Members Who Will Join<span class=\"required-mark\"", trip_page)  # shortened in 1.24.34
         self.assertIn("of ${tickBoxes.length} selected`", trip_page)
         self.assertNotIn("Tick who is riding", trip_page)
 
@@ -93,7 +93,7 @@ class LeaderWordingAndPlacementTests(SimpleTestCase):
 class VersionMilestoneTests(SimpleTestCase):
     def test_version_is_the_same_in_every_place(self):
         frontend = Path(settings.BASE_DIR) / "ops_reports" / "frontend"
-        self.assertEqual(settings.APP_VERSION, "1.24.33")
+        # The exact version is checked by the newest release test file (tests_release_1_24_34.py).
         self.assertEqual(RELEASES[0]["version"], settings.APP_VERSION)
         self.assertEqual(re.search(r"version: '([\d.]+)'", (frontend / "src" / "data" / "releases.ts").read_text(encoding="utf-8")).group(1), settings.APP_VERSION)
         self.assertIn(f'"version": "{settings.APP_VERSION}"', (frontend / "package.json").read_text(encoding="utf-8"))

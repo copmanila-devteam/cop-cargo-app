@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.38', date: '2026-12-21', title: 'Download the CarGO app',
+    changes: [
+      "CarGO can be installed as an app on phones and computers. It opens from its own icon, without the browser bar.",
+      "Sign-in page: a Download the CarGO app button, below the sign-in form. On Android and on computers with Chrome or Edge it opens the install window.",
+      "On iPhone and iPad the button shows the Add to Home Screen steps, because Safari has no install window.",
+      "With no internet connection the app shows a No internet connection page with Try again. It never keeps copies of your pages or data.",
+    ],
+  },
+  {
     version: '1.24.37', date: '2026-12-21', title: 'Hide dropdown choices from Manage data',
     changes: [
       "Manage data: campuses, cities (origins), vehicles, service schedules, special events and subsidy types have a Hidden from dropdowns tick box.",

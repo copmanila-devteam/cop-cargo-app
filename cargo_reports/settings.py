@@ -439,10 +439,12 @@ PASSWORD_RESET_TIMEOUT = 60 * 60  # reset and set-password links stay valid for 
 BACKUP_INTERVAL_MINUTES = int(os.environ.get('BACKUP_INTERVAL_MINUTES', '60'))
 BACKUP_KEEP_HOURLY = int(os.environ.get('BACKUP_KEEP_HOURLY', '72'))
 ALERT_CHECK_MINUTES = int(os.environ.get('ALERT_CHECK_MINUTES', '5'))
+# 1.24.54: how often each address in Manage data, Endpoint checks is opened
+ENDPOINT_CHECK_MINUTES = int(os.environ.get('ENDPOINT_CHECK_MINUTES', '5'))
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://cop-cargo.com')
 
 # Shown in the footer of every page. Keep in step with the newest entry in Release Notes (ops_reports/frontend/src/data/releases.ts).
-APP_VERSION = '1.24.53'
+APP_VERSION = '1.24.54'
 # Apache logs shown read only on the Server logs page. Paths come from the server's environment.
 APACHE_LOG_FILES = {
     'access': os.environ.get('APACHE_ACCESS_LOG', '/opt/bitnami/apache/logs/access_log'),

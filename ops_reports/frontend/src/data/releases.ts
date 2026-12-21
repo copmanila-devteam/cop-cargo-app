@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.54', date: '2026-12-21', title: 'Endpoint health check',
+    changes: [
+      "System Admin: CarGO now opens a list of web addresses every 5 minutes and records whether each one answered and how fast.",
+      "System health shows one row for each address. Check endpoints now opens them all at once.",
+      "Manage data has a new list, Endpoint checks, to add, change, switch off or delete addresses. It starts with the CarGO sign-in page and the app manifest.",
+      "An address that does not answer raises an urgent alert, which follows your alert settings for email and Teams.",
+    ],
+  },
+  {
     version: '1.24.53', date: '2026-12-21', title: 'Hide origins that were never used',
     changes: [
       "Manage data, Cities: a new checkbox hides every origin that no trip ever started from. They leave the dropdowns in one step.",

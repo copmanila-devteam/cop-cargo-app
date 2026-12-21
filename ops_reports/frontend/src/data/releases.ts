@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.36', date: '2026-12-21', title: 'Leader page icons and the sign-up Campus field fixed',
+    changes: [
+      "Leaders: the Trip Details, CarGO Members and group leader icons on the Trip page are drawn whole. They were cut off at the edge.",
+      "Leaders side menu: Trip shows a bus, CarGO Members shows people and Trip History shows a clock. Trip and Trip History used to share the same picture.",
+      "Create an Account: the Campus field is as wide as the others, its label matches, and it glows until a campus is chosen.",
+    ],
+  },
+  {
     version: '1.24.35', date: '2026-12-21', title: 'Upcoming Special Events show on the Service Schedule',
     changes: [
       "Trip page: a Special Event later this week now shows on the Service Schedule before its day, for example Special Event: Worthy Candlelight Communion on the Thursday services. Before, an event showed only on the day itself.",

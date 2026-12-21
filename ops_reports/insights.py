@@ -188,6 +188,29 @@ def _fmt(metric, value):
     return f"{value * 100:.0f}%" if metric.endswith("_rate") else f"{value:.0f}"
 
 
+ALL_CAMPUSES_LABEL = "All campuses"
+
+
+def trend_of(slope):
+    return "rising" if slope > 1 else "falling" if slope < -1 else "steady"
+
+
+def combined_forecast(campus_forecasts):
+    """One forecast for every campus together: the campus forecasts added up. None when fewer than two campuses have one."""
+    if len(campus_forecasts) < 2:
+        return None
+    total = lambda key: sum(forecast[key] for forecast in campus_forecasts)  # noqa: E731
+    vehicle_counts = defaultdict(int)
+    for forecast in campus_forecasts:
+        for vehicle in forecast.get("vehicles", []):
+            vehicle_counts[vehicle["type"]] += vehicle["count"]
+    expected, groups = total("next_attendees"), total("next_groups")
+    return {"campus": ALL_CAMPUSES_LABEL, "next_attendees": expected, "low": total("low"), "high": total("high"), "last": total("last"),
+            "slope": expected - total("last"), "avg_group": expected / groups if groups else 0.0, "next_groups": groups,
+            "vehicles": [{"type": vehicle_type, "count": count} for vehicle_type, count in sorted(vehicle_counts.items(), key=lambda item: -item[1])],
+            "model": f"Sum of {len(campus_forecasts)} campus forecasts", "campus_count": len(campus_forecasts)}
+
+
 def build_insights(records, today=None, history=None, subsidy_budget=None):
     """Recommendation cards (plus model notes) from approved booking records.
 
@@ -233,16 +256,20 @@ def build_insights(records, today=None, history=None, subsidy_budget=None):
         better = demand.get(forecast["campus"])
         if better:
             forecast.update(better, slope=better["next_attendees"] - forecast["last"])
-    for forecast in forecast_list[:2]:
-        trend = "rising" if forecast["slope"] > 1 else "falling" if forecast["slope"] < -1 else "steady"
+    # Every campus with enough history gets its own forecast, and one card adds them up for All campuses.
+    everyone = combined_forecast(forecast_list)
+    for forecast in ([everyone] if everyone else []) + forecast_list:
+        is_combined = forecast is everyone
+        trend = trend_of(forecast["slope"])
         insights.append({
-            "id": f"forecast-{forecast['campus']}", "kind": "forecast", "severity": "info",
+            "id": "forecast-all-campuses" if is_combined else f"forecast-{forecast['campus']}", "kind": "forecast", "severity": "info",
             "title": f"{forecast['campus']}: plan for about {forecast['next_attendees']} attendees next week",
             "detail": f"Trend is {trend}; expected range {forecast['low']}–{forecast['high']} (last week {forecast['last']}). "
                       f"At the recent average of {forecast['avg_group']:.1f} per group, that is roughly {forecast['next_groups']} bookings"
                       + (f" ({', '.join(str(vehicle['count']) + ' ' + vehicle['type'] for vehicle in forecast['vehicles'])})." if forecast.get("vehicles") else ".")
-                      + (f" Model: {forecast['model']}, typically off by {forecast['typical_error']}." if forecast.get("model") else ""),
-            "action": {"label": "See the last 3 weeks behind this", "view": "records", "filter": {"campus": forecast["campus"]},
+                      + (f" Adds up the forecasts of {forecast['campus_count']} campuses." if is_combined
+                         else f" Model: {forecast['model']}, typically off by {forecast['typical_error']}." if forecast.get("model") else ""),
+            "action": {"label": "See the last 3 weeks behind this", "view": "records", "filter": {} if is_combined else {"campus": forecast["campus"]},
                        "range": {"d0": (last_full - timedelta(weeks=FORECAST_WEEKS - 1)).isoformat(), "d1": (last_full + timedelta(days=6)).isoformat()}},
             # Structured numbers so each role's dashboard can word the forecast for its own job.
             "data": {"campus": forecast["campus"], "expected": forecast["next_attendees"], "low": forecast["low"], "high": forecast["high"], "last": forecast["last"],
@@ -257,7 +284,6 @@ def build_insights(records, today=None, history=None, subsidy_budget=None):
                 "detail": "Below 10 on average, so smaller vehicles or merged groups may fit next week's bookings better.",
                 "action": {"label": "Review small groups", "view": "records", "filter": {"campus": forecast["campus"], "flag": "small"}},
             })
-            break
     risk = unpaid_risk(train)
     if risk is None:
         notes.append("Unpaid-risk model skipped: not enough paid and unpaid history yet.")

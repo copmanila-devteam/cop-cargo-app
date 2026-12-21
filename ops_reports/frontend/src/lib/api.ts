@@ -181,6 +181,9 @@ export interface SignInTry { id: number; when: string; email: string; succeeded:
 export interface SignInAnalytics { people: SignInPerson[]; latest: SignInTry[]; kept_days: number; recent_days: number; latest_limit: number }
 export const fetchSignIns = () => sendPortalJson<SignInAnalytics | SetupNeeded>(API_URL.replace(/records\/?$/, 'sign-ins/'));
 
+/** Tells the portal an Excel file was made in the browser, for the audit log. */
+export const logExport = (fileName: string, rowCount: number) => sendPortalJson<{ ok: boolean }>(API_URL.replace(/records\/?$/, 'exports/log/'), { file: fileName, rows: rowCount });
+
 export type HealthStatus = 'ok' | 'warn' | 'fail';
 export interface HealthCheck { check: string; status: HealthStatus; last_run: string; detail: string }
 export const fetchSystemHealth = () => sendPortalJson<{ checks: HealthCheck[] } | SetupNeeded>(API_URL.replace(/records\/?$/, 'health/'));

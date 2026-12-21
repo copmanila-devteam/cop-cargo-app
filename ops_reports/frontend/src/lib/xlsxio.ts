@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { logExport } from './api';
 import type { ApiRecord, RoleRemark, Trip, UnpaidRule } from './types';
 import { agg, inScope, type Scope } from './metrics';
 import type { Dataset } from './dataset';
@@ -116,4 +117,6 @@ export function downloadXlsx(trips: Trip[], dataset: Dataset, period: Period, sc
   weeklySheet['!cols'] = [16, 18, 18, ...Array(15).fill(12)].map(wch => ({ wch }));
   XLSX.utils.book_append_sheet(workbook, weeklySheet, 'WoW last 3 weeks');
   XLSX.writeFile(workbook, filename);
+  // The file is made in the browser, so the portal is told for the audit log. A failed note never blocks the download.
+  logExport(filename, trips.length).catch(() => undefined);
 }

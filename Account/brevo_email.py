@@ -140,6 +140,11 @@ def send_notification_email(subject, text_body, recipient_emails, html_body=None
     for file_name, file_bytes, mimetype in attachments or []:
         email_message.attach(file_name, file_bytes, mimetype)
     try:
-        return email_message.send() == 1
+        was_sent = email_message.send() == 1
     except BrevoEmailError:
-        return False
+        was_sent = False
+    # 1.24.24: who it went to and its subject go to the audit log (never the text). Logging cannot stop or fail the email.
+    from ops_reports.audit import record_email_sent
+
+    record_email_sent(subject, list(recipient_emails), was_sent)
+    return was_sent

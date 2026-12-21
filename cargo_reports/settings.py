@@ -211,6 +211,8 @@ MIDDLEWARE = [
 
     # Lets the audit log and sign-in tracking see who made each request (must come after AuthenticationMiddleware)
     'ops_reports.request_context.CurrentRequestMiddleware',
+    # 1.24.24: every file download by a signed-in person is written to the audit log
+    'ops_reports.export_audit.ExportAuditMiddleware',
 
     'django.contrib.messages.middleware.MessageMiddleware',
 
@@ -429,6 +431,6 @@ ALERT_CHECK_MINUTES = int(os.environ.get('ALERT_CHECK_MINUTES', '5'))
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://cop-cargo.com')
 
 # Shown in the footer of every page. Keep in step with the newest entry in Release Notes (ops_reports/frontend/src/data/releases.ts).
-APP_VERSION = '1.24.23'
+APP_VERSION = '1.24.24'
 # Where 'Report an issue' sends people (the IT request form). Override in .env if it moves.
 IT_REQUEST_FORM_URL = os.environ.get('IT_REQUEST_FORM_URL', 'https://cop-shortly.replit.app/form-it-request')

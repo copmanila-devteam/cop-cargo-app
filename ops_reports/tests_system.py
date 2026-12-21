@@ -44,7 +44,8 @@ class AuditCaptureTests(TestCase):
 
     def test_creating_a_record_is_not_an_edit(self):
         make_cashier_record(self.pastor)
-        self.assertEqual(AuditLog.objects.count(), 0)
+        # 1.24.24: a new trip is recorded as a booking, never as an edit
+        self.assertEqual(set(AuditLog.objects.values_list("action", flat=True)), {"create_booking"})
 
     def test_reject_amount_and_remarks_are_logged_with_old_and_new_values(self):
         record = make_cashier_record(self.pastor)
@@ -53,7 +54,7 @@ class AuditCaptureTests(TestCase):
         record.save()
         record.rejected = True
         record.save()
-        actions = set(AuditLog.objects.values_list("action", flat=True))
+        actions = set(AuditLog.objects.exclude(action="create_booking").values_list("action", flat=True))
         self.assertEqual(actions, {"update_amount", "update_remarks", "reject"})
         amount_entry = AuditLog.objects.get(action="update_amount")
         self.assertEqual(amount_entry.model, "Cashier")
@@ -69,7 +70,7 @@ class AuditCaptureTests(TestCase):
     def test_saving_without_changes_logs_nothing(self):
         record = make_cashier_record(self.pastor)
         record.save()
-        self.assertEqual(AuditLog.objects.count(), 0)
+        self.assertEqual(AuditLog.objects.exclude(action="create_booking").count(), 0)
 
     def test_the_acting_person_comes_from_the_web_request(self):
         record = make_cashier_record(self.pastor)
@@ -143,6 +144,7 @@ class AuditAndHealthApiTests(TestCase):
 
     def test_audit_returns_rows_with_the_fields_the_page_reads(self):
         record = make_cashier_record(self.admin)
+        AuditLog.objects.all().delete()  # 1.24.24: creating the trip is recorded too; this test counts the edit only
         record.remarks = "x"
         record.save()
         body = self.client.get(AUDIT_URL).json()

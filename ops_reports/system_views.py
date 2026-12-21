@@ -170,6 +170,22 @@ def health_api(request):
     return JsonResponse({"checks": checks})
 
 
+@login_required(login_url="login-cargo")
+@require_POST
+def export_log_api(request):
+    """Operations Intelligence builds its Excel export in the browser, so it tells the portal here that a file was made."""
+    from .audit import record_export
+
+    try:
+        body = json.loads(request.body or b"{}")
+    except ValueError:
+        body = {}
+    body = body if isinstance(body, dict) else {}
+    row_count = body.get("rows")
+    record_export(request.user, body.get("file"), "Operations Intelligence", row_count if isinstance(row_count, int) and row_count >= 0 else None)
+    return JsonResponse({"ok": True})
+
+
 @system_admin_only(permission="view_audit")
 @require_GET
 def sign_ins_api(request):

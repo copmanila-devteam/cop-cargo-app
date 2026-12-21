@@ -12,6 +12,11 @@ What is recorded:
   create_issue, update_issue, delete_issue, create_backup          Issues raised, changed and deleted, and database backups taken
   password_reset_request, password_reset_complete                  password reset requests and completed resets
   sign_in, sign_in_failed                                          every role's successful and failed sign-ins (also LoginAttempt rows for System health)
+  create_booking, create_voucher                                   a Leader's new trip, and the voucher made when it is approved (the voucher code is never stored)
+  add_member, remove_member                                        a member added to or removed from a Leader's saved members
+  invite_sign_up, approve_invite_sign_up, decline_invite_sign_up   a sign-up through an invite link, and the Leader's decision
+  send_email                                                       every notification email (who it went to and its subject, never its text)
+  export_download                                                  every file downloaded from the portal and every export made in Operations Intelligence
 """
 import logging
 from decimal import Decimal
@@ -31,6 +36,8 @@ MAINTENANCE_TRACKED_FIELDS = ("is_enabled", "message", "expected_back")
 ISSUE_TRACKED_FIELDS = ("status", "assigned_to_id", "resolved_at")
 MAX_EMAIL_LENGTH = 254
 MAX_BROWSER_LENGTH = 400
+MAX_RECIPIENTS_LOGGED = 10
+MAX_SUBJECT_LOGGED = 150
 
 
 def _json_safe(instance, field_name):
@@ -112,6 +119,33 @@ def _cashier_actions(old_changes, new_changes):
 
 def remember_cashier_before_save(sender, instance, update_fields=None, **kwargs):
     _remember_old_values(sender, instance, CASHIER_TRACKED_FIELDS, update_fields)
+
+
+def never_break_the_save(handler):
+    """
+    For the handlers that only add an audit entry. Whatever goes wrong while the entry is put together (a row deleted in the
+    same step, a signal sent without a record) is logged and swallowed, so the booking, sign-up or approval still goes through.
+    """
+    def guarded(sender, instance=None, **kwargs):
+        try:
+            return handler(sender, instance=instance, **kwargs)
+        except Exception:
+            logger.warning("Could not write the audit entry in %s", handler.__name__, exc_info=True)
+            return None
+    guarded.__name__ = handler.__name__
+    return guarded
+
+
+def _person_label(user):
+    return getattr(user, "email", "") or str(user or "")
+
+
+@never_break_the_save
+def log_booking_created(sender, instance, created=False, **kwargs):
+    if created:
+        record_audit("create_booking", "Cashier", instance.pk, None, {
+            "leader": _person_label(instance.leader), "campus": str(instance.campus or ""), "date": str(instance.date or ""),
+        })
 
 
 def log_cashier_after_save(sender, instance, created, **kwargs):
@@ -244,6 +278,68 @@ def record_failed_sign_in(sender, credentials, request=None, **kwargs):
     record_audit("sign_in_failed", "Login", "", None, {"email": email[:MAX_EMAIL_LENGTH], "ip": client_ip_address(request or current_request())}, actor_email=email[:MAX_EMAIL_LENGTH])
 
 
+# ---------- 1.24.24: bookings, vouchers, members and invite sign-ups ----------
+
+INVITE_CLAIM_TRACKED_FIELDS = ("status",)
+INVITE_DECISION_ACTIONS = {"selected": "approve_invite_sign_up", "declined": "decline_invite_sign_up"}
+
+
+@never_break_the_save
+def log_voucher_after_save(sender, instance, created=False, **kwargs):
+    # The voucher code works like cash at the Cashier desk, so the log only says which trip got one.
+    if created:
+        record_audit("create_voucher", "Voucher", instance.pk, None, {"trip": instance.cashier_id})
+
+
+def _member_link_values(link):
+    return {"member": str(link.attendee), "leader": _person_label(link.leader)}
+
+
+@never_break_the_save
+def log_member_link_after_save(sender, instance, created=False, **kwargs):
+    if created:
+        record_audit("add_member", "LeadersAttendees", instance.pk, None, _member_link_values(instance))
+
+
+@never_break_the_save
+def log_member_link_after_delete(sender, instance, **kwargs):
+    try:
+        values = _member_link_values(instance)
+    except Exception:  # the member or the leader was deleted in the same step
+        values = {"member": str(getattr(instance, "attendee_id", "")), "leader": str(getattr(instance, "leader_id", ""))}
+    record_audit("remove_member", "LeadersAttendees", instance.pk, values, None)
+
+
+def remember_invite_claim_before_save(sender, instance, update_fields=None, **kwargs):
+    _remember_old_values(sender, instance, INVITE_CLAIM_TRACKED_FIELDS, update_fields)
+
+
+@never_break_the_save
+def log_invite_claim_after_save(sender, instance, created=False, **kwargs):
+    person = {"name": f"{instance.first_name} {instance.last_name}".strip(), "leader": _person_label(instance.invite.leader)}
+    if created:
+        # Nobody is signed in on the invite page, so the entry carries the email the person typed.
+        record_audit("invite_sign_up", "InviteClaim", instance.pk, None, person, actor_email=(instance.email or "")[:MAX_EMAIL_LENGTH])
+        return
+    old_changes, new_changes = _changed_values(instance, INVITE_CLAIM_TRACKED_FIELDS)
+    decision = INVITE_DECISION_ACTIONS.get(new_changes.get("status"))
+    if decision:
+        record_audit(decision, "InviteClaim", instance.pk, old_changes, {**new_changes, **person})
+
+
+def record_email_sent(subject, recipient_emails, was_sent):
+    """One entry per notification email: who and what about, never the text (it can hold names and amounts)."""
+    recipients = [str(email)[:MAX_EMAIL_LENGTH] for email in list(recipient_emails or [])[:MAX_RECIPIENTS_LOGGED]]
+    record_audit("send_email", "Email", "", None, {"to": recipients, "recipients": len(list(recipient_emails or [])), "subject": str(subject or "")[:MAX_SUBJECT_LOGGED], "sent": bool(was_sent)})
+
+
+def record_export(user, file_name, page, row_count=None):
+    values = {"file": str(file_name or "")[:MAX_SUBJECT_LOGGED], "page": str(page or "")[:MAX_SUBJECT_LOGGED]}
+    if row_count is not None:
+        values["rows"] = row_count
+    record_audit("export_download", "Export", "", None, values, actor=user)
+
+
 def connect_audit_signals():
     """Called once from OpsReportsConfig.ready()."""
     from Account.models import UserType
@@ -269,5 +365,13 @@ def connect_audit_signals():
         post_save.connect(after_save, sender=model, dispatch_uid=f"ops-audit-post-{model.__name__}")
     post_delete.connect(log_issue_after_delete, sender=Issue, dispatch_uid="ops-audit-delete-Issue")
     post_save.connect(log_backup_after_save, sender=Backup, dispatch_uid="ops-audit-post-Backup")
+    from cashier.models import InviteClaim, LeadersAttendees, Voucher
+
+    post_save.connect(log_booking_created, sender=Cashier, dispatch_uid="ops-audit-created-Cashier")
+    post_save.connect(log_voucher_after_save, sender=Voucher, dispatch_uid="ops-audit-post-Voucher")
+    post_save.connect(log_member_link_after_save, sender=LeadersAttendees, dispatch_uid="ops-audit-post-LeadersAttendees")
+    post_delete.connect(log_member_link_after_delete, sender=LeadersAttendees, dispatch_uid="ops-audit-delete-LeadersAttendees")
+    pre_save.connect(remember_invite_claim_before_save, sender=InviteClaim, dispatch_uid="ops-audit-pre-InviteClaim")
+    post_save.connect(log_invite_claim_after_save, sender=InviteClaim, dispatch_uid="ops-audit-post-InviteClaim")
     user_logged_in.connect(record_successful_sign_in, dispatch_uid="ops-signin-success")
     user_login_failed.connect(record_failed_sign_in, dispatch_uid="ops-signin-failure")

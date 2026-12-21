@@ -31,6 +31,7 @@ urlpatterns = [
     path("api/audit/", system_views.audit_api, name="ops-reports-audit-api"),
     path("api/health/", system_views.health_api, name="ops-reports-health-api"),
     path("api/sign-ins/", system_views.sign_ins_api, name="ops-reports-sign-ins-api"),
+    path("api/exports/log/", system_views.export_log_api, name="ops-reports-export-log-api"),
     path("api/backups/", system_views.backups_api, name="ops-reports-backups-api"),
     path("api/backups/restore/", system_views.restore_backup_api, name="ops-reports-backups-restore-api"),
     path("api/maintenance/", system_views.maintenance_api, name="ops-reports-maintenance-api"),

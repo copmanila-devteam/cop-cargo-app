@@ -44,6 +44,17 @@ const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).s
 export function Sidebar({ active, isAdmin, newTripCount = 0 }: { active: View; isAdmin: boolean; newTripCount?: number }) {
   const { source, dataset, ui } = useReports();
   const [isExpanded, setIsExpanded] = useState(() => startsExpanded(isPhoneScreen(), readSavedSidebarChoice()));
+  /** The small account window that opens from the round initials when the menu shows icons only. */
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const showsAccountWindow = isAccountOpen && !isExpanded;
+  useEffect(() => {
+    if (!showsAccountWindow) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsAccountOpen(false); };
+    const closeOnOutsideClick = (event: MouseEvent) => { if (!(event.target as Element).closest('.side .me')) setIsAccountOpen(false); };
+    document.addEventListener('keydown', closeOnEscape);
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    return () => { document.removeEventListener('keydown', closeOnEscape); document.removeEventListener('mousedown', closeOnOutsideClick); };
+  }, [showsAccountWindow]);
   /** On a phone the expanded menu lies over the page: Escape puts it back to the icon rail, as people expect from a drawer. */
   useEffect(() => {
     if (!isExpanded || !isPhoneScreen()) return;
@@ -99,8 +110,14 @@ export function Sidebar({ active, isAdmin, newTripCount = 0 }: { active: View; i
       {VIEWER ? (
         <form method="post" action={VIEWER.logout_url || '/logout'} className="me" onSubmit={clearCachedRecords}>
           <input type="hidden" name="csrfmiddlewaretoken" value={VIEWER.csrf || ''} />
-          <div className="who"><i className="avatar" aria-hidden="true">{initialsOf(VIEWER.name || VIEWER.email)}</i><div><b title={VIEWER.email}>{VIEWER.name || VIEWER.email}</b><span>{accountSubtitleFor(VIEWER)}</span></div></div>
+          <div className="who"><button type="button" className="avatar" aria-label="Your account" aria-expanded={showsAccountWindow} title={isExpanded ? undefined : 'Your account and Log out'}
+            onClick={() => setIsAccountOpen(wasOpen => !wasOpen)}>{initialsOf(VIEWER.name || VIEWER.email)}</button><div><b title={VIEWER.email}>{VIEWER.name || VIEWER.email}</b><span>{accountSubtitleFor(VIEWER)}</span></div></div>
           <button type="submit" className="btn ghost">Log out</button>
+          {showsAccountWindow ? (
+            <div className="account-window" role="dialog" aria-label="Your account">
+              <b>{VIEWER.name || VIEWER.email}</b><span>{accountSubtitleFor(VIEWER)}</span><span>{VIEWER.email}</span>
+              <button type="submit" className="account-logout">Log out</button>
+            </div>) : null}
         </form>
       ) : null}
       </div>

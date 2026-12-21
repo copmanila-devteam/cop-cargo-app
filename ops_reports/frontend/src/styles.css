@@ -738,3 +738,20 @@ div.combobox>input[role=combobox]{padding-right:28px !important}
 .share-bars .share-count{color:var(--muted);white-space:nowrap}
 .share-bars .share-track{grid-column:1 / -1;height:8px;border-radius:999px;background:var(--line);overflow:hidden}
 .share-bars .share-track i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+/* Side menu account block: the name wraps and is smaller; the round initials open a small window when the menu shows icons only. */
+.app .side .me .who{align-items:flex-start;min-width:0}
+.app .side .me .who>div{min-width:0}
+.app .side .me .who b{font-size:12px;line-height:1.3;white-space:normal;overflow:visible;text-overflow:clip;max-width:none;overflow-wrap:anywhere}
+.app .side .me .who span{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+.side .me button.avatar{border:0;padding:0;font-family:inherit;cursor:default}
+.side.collapsed .me button.avatar{cursor:pointer}
+.side.collapsed .me button.avatar:hover,.side.collapsed .me button.avatar[aria-expanded=true]{background:var(--accent);color:#fff}
+.side .me button.avatar:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+.account-window{position:fixed;left:74px;bottom:14px;z-index:70;display:flex;flex-direction:column;gap:3px;width:min(260px,calc(100vw - 88px));padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 12px 32px rgba(21,33,28,.18)}
+.account-window b{font-size:13px;overflow-wrap:anywhere}
+.account-window span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.account-window .account-logout{margin-top:10px;align-self:flex-start;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.account-window .account-logout:hover{background:var(--accent-soft)}
+/* The side menu is lifted above the page while the window is open; otherwise the cards of the page cover it. */
+.app .side:has(.account-window){z-index:70}
+@media (max-width:780px){.account-window{left:66px}}

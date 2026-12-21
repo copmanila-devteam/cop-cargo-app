@@ -32,7 +32,7 @@ class SignInHelpTests(TestCase):
     def test_each_choice_ends_in_the_right_next_step(self):
         step = lambda name: self.guide[self.guide.index(f'data-login-help-step="{name}"'):].split("data-login-help-step=", 2)[1]
         self.assertIn(f'href="{reverse("password_reset")}">Reset my password</a>', step("password"))
-        self.assertIn("data-login-help-report>Report a problem</button>", step("leader"))
+        self.assertIn("data-login-help-report>Report an issue</button>", step("leader"))  # renamed in 1.24.33
         self.assertIn("approved by your Pastor", step("leader"))
         self.assertIn(f'href="{settings.IT_REQUEST_FORM_URL}" target="_blank" rel="noopener noreferrer">Raise a Ticket to IT</a>', step("staff"))
         # Changed in 1.24.30: staff get the ticket only.

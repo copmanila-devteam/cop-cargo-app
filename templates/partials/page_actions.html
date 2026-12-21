@@ -27,7 +27,7 @@
         </form>
         {% endif %}
     </div>
-    {# The Report a problem dialog, for Leaders only. Its own round button is hidden here; the menu item above presses it. #}
+    {# The Report an issue dialog, for Leaders only. Its own round button is hidden here; the menu item above presses it. #}
     {% if user.is_authenticated and user.type == 'LE' %}{% include 'partials/report_problem.html' with labelled=True %}{% endif %}
 </span>
 <style>

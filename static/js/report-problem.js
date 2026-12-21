@@ -1,5 +1,5 @@
 /**
- * "Report a problem" button at the top of a page (templates/partials/report_problem.html).
+ * "Report an issue" button (Report a problem before 1.24.33) at the top of a page (templates/partials/report_problem.html).
  * A press takes a picture of the page as the person sees it, then opens the dialog. The report reaches the System Admin's
  * Issues page: under the sender's name when signed in, or with who they say they are when sent from the sign-in page.
  * The screenshot library (html2canvas, 200 KB) is fetched only on the first press.
@@ -105,7 +105,7 @@
             screenshotDataUrl = '';
         }
         openButton.disabled = false;
-        if (openButtonLabel) openButtonLabel.textContent = 'Report a problem';
+        if (openButtonLabel) openButtonLabel.textContent = 'Report an issue';
         preview.src = screenshotDataUrl || '';
         screenshotBox.hidden = !screenshotDataUrl;
         noScreenshotNote.hidden = Boolean(screenshotDataUrl);

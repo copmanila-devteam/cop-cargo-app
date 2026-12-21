@@ -71,7 +71,7 @@
                         <div class="flex-grow-1">
                             <div class="member-picker mb-4">
                                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                                    <h3 class="member-picker-heading mb-0">Tick who is riding</h3>
+                                    <h3 class="member-picker-heading mb-0">Select Members Who Will Join an Upcoming Service</h3>
                                     <span class="small text-muted" data-passengers-target="pickerSummary" aria-live="polite"></span>
                                 </div>
                                 <input type="search" class="form-control mb-2 d-none" placeholder="Search your members" aria-label="Search your members"
@@ -998,7 +998,7 @@ Stimulus.register("passengers", class extends Controller {
             tickBox.checked = Boolean(this.tripCardOf(tickBox.dataset.copId, tickBox.dataset.firstName, tickBox.dataset.lastName));
             if (tickBox.checked) tickedCount += 1;
         });
-        this.pickerSummaryTarget.textContent = tickBoxes.length ? `${tickedCount} of ${tickBoxes.length} ticked` : '';
+        this.pickerSummaryTarget.textContent = tickBoxes.length ? `${tickedCount} of ${tickBoxes.length} selected` : '';
     }
 
     filterMembers() {

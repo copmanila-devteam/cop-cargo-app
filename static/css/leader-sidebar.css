@@ -25,7 +25,8 @@ body { padding-left: var(--leader-side-width); transition: padding-left 0.18s ea
 .leader-logout-button:hover { background: #fdf1ef; color: #8c1d18; }
 
 .leader-topbar { position: sticky; z-index: 1020; top: 0; display: flex; align-items: center; gap: 12px; min-height: var(--leader-topbar-height); padding: 8px 16px; background: #ffffff; border-bottom: 1px solid #dfe6e2; }
-.leader-topbar-title { font: 700 11px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7a73; }
+/* 1.24.33: the title takes the free space, so Report an issue sits at the top right. */
+.leader-topbar-title { margin-right: auto; font: 700 11px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7a73; }
 .leader-side-backdrop { position: fixed; z-index: 1025; inset: 0; background: rgba(0, 0, 0, 0.45); }
 
 /* Collapsed: icons only. The name of each page stays as the tooltip and for screen readers. */

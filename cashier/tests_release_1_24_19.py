@@ -32,7 +32,7 @@ class MembersInTheTripCardTests(TestCase):
 
     def test_card_has_the_tick_list_and_the_two_buttons(self):
         card = self.page[self.page.index("CarGO Members (appears first on mobile)"):self.page.index("Trip Details (appears second on mobile")]
-        for expected in ("Tick who is riding", "In this trip", 'data-passengers-target="pickerList"', 'data-passengers-target="pickerSummary"',
+        for expected in ("Select Members Who Will Join an Upcoming Service", "In this trip", 'data-passengers-target="pickerList"', 'data-passengers-target="pickerSummary"',
                          'data-passengers-target="pickerSearch"', 'data-passengers-target="pickerEmpty"', 'id="manifest-list"', "Members Count",
                          f'href="{reverse("manage-attendees")}#invite">Invite Members</a>', f'href="{reverse("manage-attendees")}">Add Members</a>'):
             self.assertIn(expected, card)

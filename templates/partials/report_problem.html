@@ -1,13 +1,13 @@
-{% load static %}{# "Report a problem" button for the top of a page, with its dialog. The report goes to the System Admin's Issues page under the name of the person who sent it. Script: static/js/report-problem.js #}
+{% load static %}{# "Report an issue" button (called Report a problem before 1.24.33) for the top of a page, with its dialog. The report goes to the System Admin's Issues page under the name of the person who sent it. Script: static/js/report-problem.js #}
 {# With anonymous=True (sign-in page) it also asks who the person is and sends to the address that needs no sign-in. With labelled=True the name of the button stays visible on a phone. #}
 {% if user.is_authenticated or anonymous %}
-<button type="button" class="report-problem-open{% if anonymous or labelled %} report-problem-open--labelled{% endif %}" id="report-problem-open" aria-haspopup="dialog" title="Report a problem">
-    <span class="report-problem-icon" aria-hidden="true">?</span><span class="report-problem-label">Report a problem</span>
+<button type="button" class="report-problem-open{% if anonymous or labelled %} report-problem-open--labelled{% endif %}" id="report-problem-open" aria-haspopup="dialog" title="Report an issue">
+    <span class="report-problem-icon" aria-hidden="true">?</span><span class="report-problem-label">Report an issue</span>
 </button>
 <dialog class="report-problem-dialog" id="report-problem-dialog" aria-labelledby="report-problem-title">
     <form id="report-problem-form" novalidate>
         {% csrf_token %}
-        <h2 class="h5 fw-bold mb-1" id="report-problem-title">Report a problem</h2>
+        <h2 class="h5 fw-bold mb-1" id="report-problem-title">Report an issue</h2>
         {% if anonymous %}
         <p class="text-muted small mb-3">This goes to the System Admin with this page and your browser. Tell us who you are so they can find your account.</p>
         <fieldset class="report-problem-contact mb-3">

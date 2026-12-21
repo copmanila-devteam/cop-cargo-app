@@ -386,13 +386,16 @@ def users_api(request):
 @login_required(login_url="login-cargo")
 @require_GET
 def fares_api(request):
-    """Read-only fare matrix for the Fare matrix page. Prices are changed under Manage data."""
+    """Fare matrix for the Fare matrix page. Since 1.24.44 each fare says whether this person may change it there (own campus only)."""
+    from .permissions import can_edit_fare_for_campus
+
     may_edit_fares = has_permission(request.user, "edit_fares")
     if not may_edit_fares and not has_permission(request.user, "view_fares"):
         return JsonResponse({"error": "Not allowed"}, status=403)
     fares = [
         {"city": fare.city.name if fare.city else "", "campus": fare.campus.name if fare.campus else "",
-         "vehicle": str(fare.vehicle) if fare.vehicle else "", "price": float(fare.peso_price)}
+         "vehicle": str(fare.vehicle) if fare.vehicle else "", "price": float(fare.peso_price),
+         "id": fare.pk, "can_edit": may_edit_fares and can_edit_fare_for_campus(request.user, fare.campus)}
         for fare in Matrix.objects.select_related("city", "campus", "vehicle").order_by("campus__name", "city__name")
     ]
     return JsonResponse({"fares": fares, "can_edit": may_edit_fares})

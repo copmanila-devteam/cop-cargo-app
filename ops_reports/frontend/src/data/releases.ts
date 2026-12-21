@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.57', date: '2026-12-21', title: 'User guide with pictures for every role',
+    changes: [
+      "User guide with a picture and caption for each step, for Everyone, Pastor, Finance, Leader, Accountant, Admin and Management",
+      "Open it from the User guide link at the bottom of each page or from Need help signing in",
+      "Pictures are small WebP files; Save guide for offline use keeps them on the phone",
+    ],
+  },
+  {
     version: '1.24.56', date: '2026-12-21', title: 'Static user guide with captions, saved for offline use',
     changes: [
       "Static user guide page: pick a role, press Show on a step to see its picture and caption",

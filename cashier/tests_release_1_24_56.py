@@ -9,7 +9,7 @@ from django.test import SimpleTestCase
 from cashier.release_notes_data import RELEASES
 
 GUIDE_FOLDER = Path(settings.BASE_DIR) / "static" / "user-guide"
-ROLE_NAMES = ["Pastor", "Finance", "Leader", "Accountant", "Admin", "Management"]
+ROLE_NAMES = ["Everyone", "Pastor", "Finance", "Leader", "Accountant", "Admin", "Management"]
 
 
 def load_steps():
@@ -40,7 +40,7 @@ class StaticUserGuideTests(SimpleTestCase):
 class VersionMilestoneTests(SimpleTestCase):
     def test_version_is_the_same_in_every_place(self):
         frontend = Path(settings.BASE_DIR) / "ops_reports" / "frontend"
-        self.assertEqual(settings.APP_VERSION, "1.24.56")
+        # The exact version is checked by the newest release test file (tests_release_1_24_57.py).
         self.assertEqual(RELEASES[0]["version"], settings.APP_VERSION)
         self.assertEqual(re.search(r"version: '([\d.]+)'", (frontend / "src" / "data" / "releases.ts").read_text(encoding="utf-8")).group(1), settings.APP_VERSION)
         self.assertIn(f'"version": "{settings.APP_VERSION}"', (frontend / "package.json").read_text(encoding="utf-8"))

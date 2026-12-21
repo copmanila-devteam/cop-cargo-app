@@ -1,10 +1,243 @@
 {
   "roles": [
-    {"name": "Pastor", "steps": []},
-    {"name": "Finance", "steps": []},
-    {"name": "Leader", "steps": []},
-    {"name": "Accountant", "steps": []},
-    {"name": "Admin", "steps": []},
-    {"name": "Management", "steps": []}
+    {
+      "name": "Everyone",
+      "steps": [
+        {
+          "id": "e1",
+          "title": "Sign in",
+          "caption": "Open cop-cargo.com. Type your email and password, then press Login.",
+          "image": "/static/user-guide/img/e1.webp"
+        },
+        {
+          "id": "e2",
+          "title": "Put CarGO on your phone",
+          "caption": "Press Download the CarGO app. CarGO then opens like any other app on your phone.",
+          "image": "/static/user-guide/img/e2.webp"
+        },
+        {
+          "id": "e3",
+          "title": "Cannot sign in?",
+          "caption": "Press Need help signing in. Choose the line that fits you, such as I forgot my password.",
+          "image": "/static/user-guide/img/e3.webp"
+        },
+        {
+          "id": "e4",
+          "title": "Tell us about a problem",
+          "caption": "Write what went wrong if you can. You may leave it blank. A picture of the screen helps. Then press Send report.",
+          "image": "/static/user-guide/img/e4.webp"
+        }
+      ]
+    },
+    {
+      "name": "Pastor",
+      "steps": [
+        {
+          "id": "p1",
+          "title": "Trips waiting for you",
+          "caption": "Press Trip Approvals to see the bookings waiting for your decision.",
+          "image": "/static/user-guide/img/p1.webp"
+        },
+        {
+          "id": "p2",
+          "title": "Leaders waiting for you",
+          "caption": "Press Account Approvals to see leaders who asked for an account.",
+          "image": "/static/user-guide/img/p2.webp"
+        },
+        {
+          "id": "p3",
+          "title": "Approve or reject",
+          "caption": "Read the details. Press Approve, or Reject if something is wrong. You can leave a short reason.",
+          "image": "/static/user-guide/img/p3.webp"
+        },
+        {
+          "id": "p4",
+          "title": "Past decisions",
+          "caption": "Open Approval history to see what you decided before.",
+          "image": "/static/user-guide/img/p4.webp"
+        }
+      ]
+    },
+    {
+      "name": "Finance",
+      "steps": [
+        {
+          "id": "f1",
+          "title": "Your campus records",
+          "caption": "After signing in, you see the trips of your campus with the amounts.",
+          "image": "/static/user-guide/img/f1.webp"
+        },
+        {
+          "id": "f2",
+          "title": "Open the cashier desk",
+          "caption": "Press Cashier desk to release the amounts to leaders.",
+          "image": "/static/user-guide/img/f2.webp"
+        },
+        {
+          "id": "f3",
+          "title": "The cashier desk",
+          "caption": "Here you release the amount for each trip. Check the plate number and the amount before you release.",
+          "image": "/static/user-guide/img/f3.webp"
+        },
+        {
+          "id": "f4",
+          "title": "Check the release",
+          "caption": "Open Reconcile to compare the amount released with the amount due.",
+          "image": "/static/user-guide/img/f4.webp"
+        }
+      ]
+    },
+    {
+      "name": "Leader",
+      "steps": [
+        {
+          "id": "l1",
+          "title": "Add a member",
+          "caption": "Open CarGO Members from the side menu. Press Add Member.",
+          "image": "/static/user-guide/img/l1.webp"
+        },
+        {
+          "id": "l2",
+          "title": "Fill in the member",
+          "caption": "Type the first and last name. COP ID, mobile number and email are optional. Then press Add Member.",
+          "image": "/static/user-guide/img/l2.webp"
+        },
+        {
+          "id": "l3",
+          "title": "Invite members by link",
+          "caption": "Press Copy link and send it in Viber or Messenger. Your members add themselves.",
+          "image": "/static/user-guide/img/l3.webp"
+        },
+        {
+          "id": "l4",
+          "title": "Choose who is riding",
+          "caption": "Open Trip from the side menu. Tick every member who will ride with you.",
+          "image": "/static/user-guide/img/l4.webp"
+        },
+        {
+          "id": "l5",
+          "title": "Fill in the trip",
+          "caption": "Pick where you start from, the vehicle and the plate number. Then send the trip for approval.",
+          "image": "/static/user-guide/img/l5.webp"
+        },
+        {
+          "id": "l6",
+          "title": "Vouchers",
+          "caption": "Open Vouchers to see the vouchers released for your trips.",
+          "image": "/static/user-guide/img/l6.webp"
+        },
+        {
+          "id": "l7",
+          "title": "Your past trips",
+          "caption": "Open Trip History. Press View to see one trip again.",
+          "image": "/static/user-guide/img/l7.webp"
+        }
+      ]
+    },
+    {
+      "name": "Accountant",
+      "steps": [
+        {
+          "id": "a1",
+          "title": "The overview",
+          "caption": "After signing in you see the weekly overview of all campuses.",
+          "image": "/static/user-guide/img/a1.webp"
+        },
+        {
+          "id": "a2",
+          "title": "Subsidy payouts",
+          "caption": "Open Subsidy payouts in the left menu to see what was paid to each leader.",
+          "image": "/static/user-guide/img/a2.webp"
+        },
+        {
+          "id": "a3",
+          "title": "Reconcile",
+          "caption": "Open Reconcile to check each payout against the fare and the remark.",
+          "image": "/static/user-guide/img/a3.webp"
+        },
+        {
+          "id": "a4",
+          "title": "Download to Excel",
+          "caption": "Press Export to save the report as an Excel file.",
+          "image": "/static/user-guide/img/a4.webp"
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "steps": [
+        {
+          "id": "d1",
+          "title": "Fare matrix",
+          "caption": "Open Fare matrix to see the fare of each city, campus and vehicle. Press Edit on a row to change it.",
+          "image": "/static/user-guide/img/d1.webp"
+        },
+        {
+          "id": "d2",
+          "title": "Reported issues",
+          "caption": "Open Issues to read problems people reported and assign someone to fix them.",
+          "image": "/static/user-guide/img/d2.webp"
+        },
+        {
+          "id": "d3",
+          "title": "Audit log",
+          "caption": "Open Audit log to see who did what and when.",
+          "image": "/static/user-guide/img/d3.webp"
+        },
+        {
+          "id": "d4",
+          "title": "Manage data",
+          "caption": "Open Manage data. CarGO asks for your password again before showing it. Type it and press Confirm.",
+          "image": "/static/user-guide/img/d4.webp"
+        },
+        {
+          "id": "d5",
+          "title": "System health",
+          "caption": "System Admin only: open System health to see if CarGO and its checks are working.",
+          "image": "/static/user-guide/img/d5.webp"
+        },
+        {
+          "id": "d6",
+          "title": "Sign-ins",
+          "caption": "System Admin only: open Sign-ins to see who signed in and who keeps failing.",
+          "image": "/static/user-guide/img/d6.webp"
+        },
+        {
+          "id": "d7",
+          "title": "Backups",
+          "caption": "System Admin only: open Backups to save or restore a copy of the data.",
+          "image": "/static/user-guide/img/d7.webp"
+        }
+      ]
+    },
+    {
+      "name": "Management",
+      "steps": [
+        {
+          "id": "m1",
+          "title": "The overview",
+          "caption": "See trips, attendees and subsidy paid for the week. Use the boxes at the top to choose a campus or week.",
+          "image": "/static/user-guide/img/m1.webp"
+        },
+        {
+          "id": "m2",
+          "title": "Campus reports",
+          "caption": "Open Campus reports to compare campuses.",
+          "image": "/static/user-guide/img/m2.webp"
+        },
+        {
+          "id": "m3",
+          "title": "Leader attendance",
+          "caption": "Open Leader attendance to see who brought members.",
+          "image": "/static/user-guide/img/m3.webp"
+        },
+        {
+          "id": "m4",
+          "title": "Alerts",
+          "caption": "Open Alerts to see what needs attention, such as trips waiting for approval.",
+          "image": "/static/user-guide/img/m4.webp"
+        }
+      ]
+    }
   ]
 }

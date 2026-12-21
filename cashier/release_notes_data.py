@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.40',
+        'date': date(2026, 12, 21),
+        'title': 'Simpler sign-in page',
+        'changes': [
+            "Sign-in page: Login and Create Account are now side by side.",
+            "Below them: Download the CarGO app, then Need help signing in. All buttons share one size and shape.",
+            "Forgot password and Report an issue moved inside Need help signing in. The guide has a new choice: Something else is wrong (Report an issue).",
+        ]
+    },
+    {
         'version': '1.24.39',
         'date': date(2026, 12, 21),
         'title': 'Member mobile number and email are kept',

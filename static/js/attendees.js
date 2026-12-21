@@ -7,7 +7,7 @@ const $ = window.$;
 
 class Attendees extends Controller{
 
-    static targets = ["table", 'attendeeForm', 'formMessages', 'copiderrors', 'firstnameerrors', 'middlenameerrors', 'lastnameerrors', 'mobileContainer',
+    static targets = ["table", 'attendeeForm', 'formMessages', 'copiderrors', 'firstnameerrors', 'middlenameerrors', 'lastnameerrors', 'mobileerrors', 'emailerrors', 'mobileContainer',
 
         "tableContainer",
 
@@ -108,6 +108,10 @@ class Attendees extends Controller{
 
             last_name: form.elements.last_name.value,
 
+            mobile: form.elements.mobile.value,
+
+            email: form.elements.email.value,
+
         }
 
         try{
@@ -169,6 +173,8 @@ class Attendees extends Controller{
                     first_name: this.firstnameerrorsTarget,
                     middle_name: this.middlenameerrorsTarget,
                     last_name: this.lastnameerrorsTarget,
+                    mobile: this.mobileerrorsTarget,
+                    email: this.emailerrorsTarget,
                 };
 
                 Object.entries(errorTargets).forEach(([field, target]) => {
@@ -700,6 +706,10 @@ class Attendees extends Controller{
 
                                 {data: 'last_name'},
 
+                                {data: 'mobile', defaultContent: '', render: (mobile) => this._escape(mobile || '')},
+
+                                {data: 'email', defaultContent: '', render: (email) => this._escape(email || '')},
+
                                 {data: 'id',
 
                                 render:(data) => `<a class="btn btn-danger" data-id=${data} data-action="click->attendees#deleteAttendee" href="#">Delete</a>`
@@ -745,6 +755,10 @@ class Attendees extends Controller{
                                         <h6 class="mb-1 fw-bold">${person.first_name} ${person.last_name}</h6>
 
                                         <p class="text-muted small mb-0">Middle: ${person.middle_name || 'N/A'}</p>
+
+                                        ${person.mobile ? `<p class="text-muted small mb-0">Mobile: <a href="tel:${this._escape(person.mobile)}">${this._escape(person.mobile)}</a></p>` : ''}
+
+                                        ${person.email ? `<p class="text-muted small mb-0">Email: <a href="mailto:${this._escape(person.email)}">${this._escape(person.email)}</a></p>` : ''}
 
                                         
 

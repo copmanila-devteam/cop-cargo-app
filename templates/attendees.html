@@ -87,7 +87,7 @@
                                         <div class="mb-3">
                                             <label class="form-label" for="{{ form.email.id_for_label }}">Email{% if not form.email.field.required %} <span class="text-muted fw-normal">(Optional)</span>{% endif %}</label>
                                             {{ form.email }}
-                                            <ul class="text-danger small mb-0" data-attendees-target="emaierrors"
+                                            <ul class="text-danger small mb-0" data-attendees-target="emailerrors"
                                                 aria-live="polite"></ul>
                                         </div>
                                     </div>
@@ -181,6 +181,8 @@
                                     <th>First Name</th>
                                     <th>Middle Name</th>
                                     <th>Last Name</th>
+                                    <th>Mobile</th>
+                                    <th>Email</th>
                                     <th>Action</th>
                                 </tr>
                             </thead>

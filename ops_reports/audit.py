@@ -17,6 +17,7 @@ What is recorded:
   invite_sign_up, approve_invite_sign_up, decline_invite_sign_up   a sign-up through an invite link, and the Leader's decision
   send_email                                                       every notification email (who it went to and its subject, never its text)
   export_download                                                  every file downloaded from the portal and every export made in Operations Intelligence
+  update_remark                                                    1.24.50: a remark on a trip that was reworded, with the wording before and after
   add_trip_member, add_trip_photo, add_remark                      1.24.42: each member put on a trip, each photo uploaded for a trip, each remark written on a trip
   create_account, sign_out                                         1.24.42: a new account (sign-up or made by an administrator), and every sign-out
   The password reset email is a send_email entry since 1.24.42 (the reset link is never stored).
@@ -169,11 +170,24 @@ def log_trip_photo_added(sender, instance, created=False, **kwargs):
         record_audit("add_trip_photo", "CashierImage", instance.pk, None, {"trip": instance.cashier_id})
 
 
+REMARK_TRACKED_FIELDS = ("description",)
+
+
+def remember_remark_before_save(sender, instance, update_fields=None, **kwargs):
+    _remember_old_values(sender, instance, REMARK_TRACKED_FIELDS, update_fields)
+
+
 @never_break_the_save
 def log_remark_added(sender, instance, created=False, **kwargs):
     if created:
         record_audit("add_remark", "RemarksList", instance.pk, None, {"trip": instance.cashier_id, "remark": (instance.description or "")[:MAX_REMARK_LOGGED]},
                      actor=_acting_user() or instance.user)
+        return
+    # 1.24.50: a remark is one row per person per trip, so writing again rewords it. Keep both wordings.
+    old_changes, new_changes = _changed_values(instance, REMARK_TRACKED_FIELDS)
+    if new_changes:
+        record_audit("update_remark", "RemarksList", instance.pk, {"remark": (old_changes["description"] or "")[:MAX_REMARK_LOGGED]},
+                     {"trip": instance.cashier_id, "remark": (new_changes["description"] or "")[:MAX_REMARK_LOGGED]}, actor=_acting_user() or instance.user)
 
 
 @never_break_the_save
@@ -419,6 +433,7 @@ def connect_audit_signals():
 
     post_save.connect(log_trip_member_added, sender=CargoDetails, dispatch_uid="ops-audit-post-CargoDetails")
     post_save.connect(log_trip_photo_added, sender=CashierImage, dispatch_uid="ops-audit-post-CashierImage")
+    pre_save.connect(remember_remark_before_save, sender=RemarksList, dispatch_uid="ops-audit-pre-RemarksList")
     post_save.connect(log_remark_added, sender=RemarksList, dispatch_uid="ops-audit-post-RemarksList")
     post_save.connect(log_account_created, sender=UserType, dispatch_uid="ops-audit-created-UserType")
     user_logged_out.connect(record_sign_out, dispatch_uid="ops-signout")

@@ -1,20 +1,21 @@
-import { Combobox } from './Combobox';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Loader } from './Skeleton';
 import { fetchPermissionMatrix, savePermission, type PermissionMatrix } from '../lib/api';
+import { PEOPLE_PAGE_SIZE, peopleMatching, personalChangeCount } from '../lib/people';
+import { useReports } from '../state/ReportsContext';
+import { PersonPanel } from './PersonPanel';
 
-type PersonChoice = 'role' | 'allow' | 'deny';
-const choiceOf = (changes: Record<string, boolean>, code: string): PersonChoice => (code in changes ? (changes[code] ? 'allow' : 'deny') : 'role');
-const allowedFromChoice = (choice: PersonChoice): boolean | null => (choice === 'role' ? null : choice === 'allow');
-
-/** The user role matrix: which role may do what, plus changes for one person. Asks for the password again (15 minutes). */
+/** The user role matrix: which role may do what, then every account with a side panel for its details and its own matrix. Asks for the password again (15 minutes). */
 export function PermissionsPanel({ children }: { children?: ReactNode }) {
   const [matrix, setMatrix] = useState<PermissionMatrix | null>(null);
   const [errorText, setErrorText] = useState('');
   const [savedText, setSavedText] = useState('');
   const [personId, setPersonId] = useState(0);
   const [personSearch, setPersonSearch] = useState('');
+  const [shownPeopleCount, setShownPeopleCount] = useState(PEOPLE_PAGE_SIZE);
+  const { go } = useReports();
+  const closePersonPanel = useCallback(() => setPersonId(0), []);
 
   const load = useCallback(() => fetchPermissionMatrix().then(loaded => { setMatrix(loaded); setErrorText(''); }).catch(error => setErrorText((error as Error).message)), []);
   useEffect(() => { load(); }, [load]);
@@ -33,7 +34,8 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
   if (!matrix) return errorText ? <><div className="card empty">{errorText}</div>{children}</> : <div className="card"><Loader message="Loading user permissions…" /></div>;
 
   const groups = [...new Set(matrix.permissions.map(permission => permission.group))];
-  const people = matrix.people.filter(person => !personSearch.trim() || `${person.name} ${person.email}`.toLowerCase().includes(personSearch.trim().toLowerCase()));
+  const people = peopleMatching(matrix.people, personSearch);
+  const shownPeople = people.slice(0, shownPeopleCount);
   const person = matrix.people.find(candidate => candidate.id === personId) ?? null;
 
   return (
@@ -49,26 +51,24 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
       </div>
 
       <div className="card flush">
-        <div className="hd"><div><h2>Permissions for one person</h2><p className="sub">Give or take away a permission for a single account. "Follow role" removes the personal change.</p></div>
+        <div className="hd"><div><h2>People</h2><p className="sub">Every account. Press View to open a person's details and their own permissions on the right.</p></div>
           <span className="filters">
-            <input type="search" aria-label="Search people" placeholder="Search name or email" value={personSearch} onChange={event => setPersonSearch(event.target.value)} />
-            <Combobox aria-label="Person" value={personId} onChange={event => setPersonId(Number(event.target.value))}>
-              <option value={0}>Choose a person…</option>
-              {people.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name} · {candidate.role}{candidate.campus ? ` · ${candidate.campus}` : ''}</option>)}
-            </Combobox></span></div>
-        {person ? <div className="scroll"><table className="matrix"><thead><tr><th>Permission</th><th className="c">Role default</th><th className="c">This person</th><th className="c">Result</th></tr></thead><tbody>
-          {matrix.permissions.map(permission => {
-            const roleCell = cellOf.get(`${person.role}|${permission.code}`);
-            return (
-              <tr key={permission.code}><td>{permission.label}</td>
-                <td className="c">{roleCell?.allowed ? <span className="ck">✓</span> : <span className="ck no">–</span>}</td>
-                <td className="c"><Combobox aria-label={`${permission.label} for ${person.name}`} value={choiceOf(person.changes, permission.code)}
-                  onChange={event => change({ user_id: person.id, permission: permission.code, allowed: allowedFromChoice(event.target.value as PersonChoice) })}>
-                  <option value="role">Follow role</option><option value="allow">Allow</option><option value="deny">Do not allow</option></Combobox></td>
-                <td className="c">{person.effective[permission.code] ? <span className="ck">✓</span> : <span className="ck no">–</span>}</td></tr>);
-          })}
-        </tbody></table></div> : <div className="empty" style={{ padding: 16 }}>Choose a person to see and change their permissions.</div>}
+            <input type="search" aria-label="Search people" placeholder="Search name, email, role or campus" value={personSearch}
+              onChange={event => { setPersonSearch(event.target.value); setShownPeopleCount(PEOPLE_PAGE_SIZE); }} /></span></div>
+        {people.length ? <div className="scroll"><table className="people-table"><thead><tr><th className="l">Name</th><th className="l">Email</th><th className="l">Role</th><th className="l">Campus</th><th className="l">Account</th><th className="l">Permissions</th><th></th></tr></thead><tbody>
+          {shownPeople.map(listedPerson => (
+            <tr key={listedPerson.id} className={listedPerson.id === personId ? 'on' : undefined}>
+              <td className="l"><b>{listedPerson.name}</b></td><td className="l">{listedPerson.email}</td><td className="l">{listedPerson.details.role_name}</td><td className="l">{listedPerson.campus || '–'}</td>
+              <td className="l">{listedPerson.details.is_active ? 'Active' : <span className="pill w">Turned off</span>}</td>
+              <td className="l">{personalChangeCount(listedPerson) ? <span className="pill">{personalChangeCount(listedPerson)} changed</span> : 'Follows the role'}</td>
+              <td><button type="button" className="btn ghost view-person" aria-label={`View ${listedPerson.name}`} onClick={() => setPersonId(listedPerson.id)}>View</button></td></tr>))}
+        </tbody></table></div> : <div className="empty" style={{ padding: 16 }}>No one matches that search.</div>}
+        <div className="people-foot"><span className="sub">Showing {shownPeople.length} of {people.length}{people.length !== matrix.people.length ? ` (${matrix.people.length} accounts in all)` : ''}</span>
+          {shownPeople.length < people.length ? <button type="button" className="btn ghost" onClick={() => setShownPeopleCount(count => count + PEOPLE_PAGE_SIZE)}>Show {Math.min(PEOPLE_PAGE_SIZE, people.length - shownPeople.length)} more</button> : null}</div>
       </div>
+      {person ? <PersonPanel person={person} matrix={matrix} roleAllows={permissionCode => !!cellOf.get(`${person.role}|${permissionCode}`)?.allowed}
+        onChangePermission={(permissionCode, allowed) => change({ user_id: person.id, permission: permissionCode, allowed })}
+        onEditAccount={() => go('manage')} onClose={closePersonPanel} /> : null}
       {children}
     </>
   );

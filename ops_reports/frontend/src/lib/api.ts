@@ -217,8 +217,15 @@ export const confirmPassword = (password: string) => sendPortalJson<{ seconds_le
 
 export interface PermissionDefinition { code: string; label: string; group: string; is_system: boolean }
 export interface MatrixCell { role: string; permission: string; allowed: boolean; default: boolean }
+/** Account facts shown in the side panel of User permissions. Dates are text in portal time; '' means not recorded. */
+export interface PersonDetails {
+  first_name: string; last_name: string; role_name: string;
+  is_active: boolean; is_active_leader: boolean; is_system_admin: boolean;
+  go_group_id: number | null; date_joined: string; date_approved: string; last_sign_in: string;
+}
 export interface MatrixPerson {
   id: number; name: string; email: string; role: string; campus: string;
+  details: PersonDetails;
   /** permission code -> true/false for this person only; a missing code follows the role. */
   changes: Record<string, boolean>;
   effective: Record<string, boolean>;

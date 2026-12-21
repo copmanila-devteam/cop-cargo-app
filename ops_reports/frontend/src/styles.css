@@ -694,3 +694,28 @@ div.combobox>input[role=combobox]{padding-right:28px !important}
 .live-bar-text{font-size:12px;color:var(--muted)}
 @keyframes live-bar-slide{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 @media (prefers-reduced-motion:reduce){.live-bar.on .live-bar-track i{animation:none;width:100%;transform:none}}
+/* User permissions: the people list and the right side panel for one person. */
+.people-table{width:100%;border-collapse:collapse}
+.people-table th,.people-table td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.people-table th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.people-table .l{text-align:left}
+.people-table tr.on td{background:var(--accent-soft)}
+.people-table .view-person{padding:6px 14px}
+.people-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px}
+.side-panel-back{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;background:rgba(21,33,28,.28)}
+.side-panel{display:flex;flex-direction:column;width:min(480px,100%);height:100%;overflow:auto;background:var(--surface);box-shadow:-12px 0 40px rgba(21,33,28,.18);outline:none;transition:width .18s ease}
+.side-panel.wide{width:min(960px,100%)}
+.side-panel-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.side-panel-head h3{margin:0;font-size:18px;overflow-wrap:anywhere}
+.side-panel-head p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.side-panel-actions{display:flex;gap:8px;flex-shrink:0}
+.side-panel-actions .btn{padding:8px 14px}
+.side-panel-body{display:flex;flex-direction:column;gap:22px;padding:16px 20px 28px}
+.side-panel h4{margin:0 0 10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.person-facts{display:grid;grid-template-columns:1fr;gap:0;margin:0}
+.person-facts>div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.person-facts dt{color:var(--muted);font-size:13px}
+.person-facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.side-panel.wide .person-facts{grid-template-columns:1fr 1fr;column-gap:28px}
+@media (max-width:600px){.side-panel-head{flex-direction:column}.side-panel.wide .person-facts{grid-template-columns:1fr}.person-facts>div{grid-template-columns:120px 1fr}.side-panel-actions [aria-pressed]{display:none}}
+@media (prefers-reduced-motion:reduce){.side-panel{transition:none}}

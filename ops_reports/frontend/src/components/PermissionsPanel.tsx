@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { Loader } from './Skeleton';
 import { fetchPermissionMatrix, savePermission, type PermissionMatrix } from '../lib/api';
 import { PEOPLE_PAGE_SIZE, peopleMatching, personalChangeCount } from '../lib/people';
-import { useReports } from '../state/ReportsContext';
 import { PersonPanel } from './PersonPanel';
+import { useRowEditor } from './RowForm';
 
 /** The user role matrix: which role may do what, then every account with a side panel for its details and its own matrix. Asks for the password again (15 minutes). */
 export function PermissionsPanel({ children }: { children?: ReactNode }) {
@@ -14,11 +14,12 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
   const [personId, setPersonId] = useState(0);
   const [personSearch, setPersonSearch] = useState('');
   const [shownPeopleCount, setShownPeopleCount] = useState(PEOPLE_PAGE_SIZE);
-  const { go } = useReports();
   const closePersonPanel = useCallback(() => setPersonId(0), []);
 
   const load = useCallback(() => fetchPermissionMatrix().then(loaded => { setMatrix(loaded); setErrorText(''); }).catch(error => setErrorText((error as Error).message)), []);
   useEffect(() => { load(); }, [load]);
+  // 1.24.44: account details are changed here, in the same form Manage data uses
+  const accountEditor = useRowEditor('users', () => { setSavedText('Saved.'); load(); });
 
   const cellOf = useMemo(() => {
     const cells = new Map<string, { allowed: boolean; default: boolean }>();
@@ -68,7 +69,9 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
       </div>
       {person ? <PersonPanel person={person} matrix={matrix} roleAllows={permissionCode => !!cellOf.get(`${person.role}|${permissionCode}`)?.allowed}
         onChangePermission={(permissionCode, allowed) => change({ user_id: person.id, permission: permissionCode, allowed })}
-        onEditAccount={() => go('manage')} onClose={closePersonPanel} /> : null}
+        onEditAccount={() => accountEditor.open(person.id)} onClose={closePersonPanel} /> : null}
+      {accountEditor.errorText ? <div className="note" role="alert"><span>{accountEditor.errorText}</span></div> : null}
+      {accountEditor.form}
       {children}
     </>
   );

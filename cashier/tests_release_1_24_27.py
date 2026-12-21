@@ -76,7 +76,7 @@ class ReportsAppTests(TestCase):
 
     def test_side_panel_is_a_labelled_dialog_that_expands_and_closes(self):
         side_panel = source_of("components/PersonPanel.tsx")
-        for expected in ('role="dialog" aria-modal="true"', "aria-pressed={isExpanded}", "event.key === 'Escape'", "<h4>User matrix</h4>", "<h4>Account details</h4>", "Edit this account in Manage data"):
+        for expected in ('role="dialog" aria-modal="true"', "aria-pressed={isExpanded}", "event.key === 'Escape'", "<h4>User matrix</h4>", "<h4>Account details</h4>", "Edit account details"):  # edits on the page since 1.24.44
             self.assertIn(expected, side_panel)
         self.assertIn(".side-panel.wide{width:min(960px,100%)}", source_of("styles.css"))
 

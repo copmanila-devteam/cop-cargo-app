@@ -47,7 +47,7 @@ export function PersonPanel({ person, matrix, roleAllows, onChangePermission, on
           <section aria-label="Account details">
             <h4>Account details</h4>
             <dl className="person-facts">{accountFacts(person).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-            <button type="button" className="btn ghost" style={{ marginTop: 12 }} onClick={onEditAccount}>Edit this account in Manage data</button>
+            <button type="button" className="btn ghost" style={{ marginTop: 12 }} onClick={onEditAccount}>Edit account details</button>
           </section>
           <section aria-label="User matrix">
             <h4>User matrix</h4>

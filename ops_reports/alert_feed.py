@@ -21,7 +21,7 @@ from Account.models import UserType
 from cashier.models import Cashier
 
 from .email_buttons import button_html, login_first_url
-from .models import AlertDelivery, Issue, NotificationPreference, TeamsAlertSetting
+from .models import AlertDelivery, EndpointCheck, Issue, NotificationPreference, TeamsAlertSetting
 from .permissions import has_permission
 from .teams_alerts import LEVEL_ORDER, build_alert_message, clean_send_times, post_to_teams
 
@@ -31,6 +31,7 @@ CATEGORIES = [
     {"code": "trip_approvals", "label": "Trip approvals"},
     {"code": "account_approvals", "label": "Account approvals"},
     {"code": "issues", "label": "Reported issues"},
+    {"code": "endpoints", "label": "Endpoint checks"},  # 1.24.54
 ]
 CATEGORY_CODES = {category["code"] for category in CATEGORIES}
 LEVEL_CHOICES = ("info", "warn", "bad")
@@ -90,7 +91,23 @@ def build_server_alerts(today=None):
             "title": f"{plural(open_issues, 'reported issue')} still open", "detail": "Open the Issues page to assign and resolve them.", "link": "/reports/issues/",
             "when": when_label("Latest report", Issue.objects.filter(status="open").aggregate(latest=Max("created_at"))["latest"]),
         })
+    alerts.extend(endpoint_alerts())
     return alerts
+
+
+def endpoint_alerts():
+    """1.24.54: one urgent alert naming every checked address that did not answer."""
+    try:
+        not_answering = list(EndpointCheck.objects.filter(is_enabled=True, last_status="fail"))
+    except TABLE_ERRORS:
+        return []
+    if not not_answering:
+        return []
+    return [{
+        "id": "endpoints:down", "category": "endpoints", "campus": "", "count": len(not_answering), "level": "bad",
+        "title": f"{plural(len(not_answering), 'endpoint')} not answering", "detail": ", ".join(endpoint.name for endpoint in not_answering)[:200],
+        "link": "/reports/health/", "when": when_label("Last check", max(endpoint.last_checked_at for endpoint in not_answering)),
+    }]
 
 
 def person_may_receive(user, alert):
@@ -98,6 +115,8 @@ def person_may_receive(user, alert):
     campus_locked = user.type in ("PTR", "FI") and not user.is_superuser
     if alert["category"] == "issues":
         return has_permission(user, "manage_issues")
+    if alert["category"] == "endpoints":  # the people who may open System health
+        return has_permission(user, "view_audit")
     allowed_by_role = has_permission(user, "approve_bookings" if alert["category"] == "trip_approvals" else "approve_accounts")
     if not (allowed_by_role or user.is_superuser or user.type in ("ADMIN", "MGMT")):
         return False

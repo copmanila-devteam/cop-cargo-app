@@ -31,7 +31,7 @@ from cashier.models import Campus, Cashier, City, Event, Matrix, ServiceSchedule
 
 from cashier.remarks_views import latest_account_decisions
 from .audit import record_audit
-from .models import RolePermission, UserPermission
+from .models import EndpointCheck, RolePermission, UserPermission
 from .permissions import MATRIX_ROLES, PERMISSION_BY_CODE, can_edit_fare_for_campus, has_permission, permission_matrix
 from .reauth import require_recent_reauth, wrong_password_response
 from .sign_in_analytics import local_time_text
@@ -66,6 +66,7 @@ TABLES = {table.key: table for table in (
     ManagedTable("services", "Service schedule", ServiceSchedule, ("campus", "time", "days", "is_hidden")),
     ManagedTable("events", "Special events", Event, ("name", "description", "start_date", "end_date", "campus", "priority", "is_hidden")),
     ManagedTable("subsidies", "Subsidy types", SubsidyType, ("name", "is_hidden")),
+    ManagedTable("endpoints", "Endpoint checks", EndpointCheck, ("name", "url", "is_enabled"), system_admin_only=True),  # 1.24.54
     ManagedTable("trips", "Trips and bookings", Cashier, ("date", "leader", "campus", "vehicle", "approved_by", "rejected"),
                  system_admin_only=True, can_change=False, row_limit=1000),
 )}

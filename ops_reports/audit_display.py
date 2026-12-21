@@ -30,7 +30,7 @@ ACTION_LABELS = {
     'add_trip_photo': 'Uploaded a trip photo', 'add_remark': 'Wrote a remark', 'update_remark': 'Reworded a remark', 'add_member': 'Added a member', 'update_member_contact': 'Changed a member mobile number or email', 'remove_member': 'Removed a member',
     'invite_sign_up': 'Signed up through an invite link', 'approve_invite_sign_up': 'Approved an invite sign-up',
     'decline_invite_sign_up': 'Declined an invite sign-up', 'send_email': 'Sent an email', 'export_download': 'Downloaded a file',
-    'create_account': 'Created an account', 'sign_out': 'Signed out',
+    'create_account': 'Created an account', 'run_endpoint_checks': 'Checked the endpoints', 'sign_out': 'Signed out',
     'leader_account_approved': 'Approved a leader account', 'leader_account_rejected': 'Rejected a leader account',
 }
 FIELD_LABELS = {

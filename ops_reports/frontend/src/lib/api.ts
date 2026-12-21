@@ -194,6 +194,8 @@ export const logExport = (fileName: string, rowCount: number) => sendPortalJson<
 export type HealthStatus = 'ok' | 'warn' | 'fail';
 export interface HealthCheck { check: string; status: HealthStatus; last_run: string; detail: string }
 export const fetchSystemHealth = () => sendPortalJson<{ checks: HealthCheck[] } | SetupNeeded>(API_URL.replace(/records\/?$/, 'health/'));
+/** Opens every endpoint in the list now and answers with the whole health list. */
+export const runEndpointChecks = () => sendPortalJson<{ checks: HealthCheck[]; message: string }>(API_URL.replace(/records\/?$/, 'health/endpoints/run/'), {});
 
 /* ---------- Server logs: newest lines of the Apache error and access logs (read only) ---------- */
 export type ServerLogName = 'error' | 'access';

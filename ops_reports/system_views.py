@@ -170,7 +170,31 @@ def check_maintenance(now):
 def health_api(request):
     now = timezone.now()
     checks = [check_database(now), check_migrations(now), check_latest_backup(now), check_sign_ins(now), check_disk_space(now), check_maintenance(now)]
-    return JsonResponse({"checks": checks})
+    return JsonResponse({"checks": checks + saved_endpoint_rows()})
+
+
+def saved_endpoint_rows():
+    """1.24.54: the last result of each endpoint check. Empty until the database update for it has run."""
+    from .endpoint_checks import endpoint_health_rows
+    try:
+        return endpoint_health_rows()
+    except TABLE_ERRORS:
+        return []
+
+
+@system_admin_only(permission="view_audit")
+@require_POST
+def run_endpoint_checks_api(request):
+    """Check every endpoint now, then answer with the whole health list."""
+    from .endpoint_checks import run_endpoint_checks
+    try:
+        checked_count = run_endpoint_checks(force=True)
+    except TABLE_ERRORS:
+        return JsonResponse({"error": "Run the database update first (migrate), then try again."}, status=400)
+    record_audit("run_endpoint_checks", "EndpointCheck", "", None, {"checked": checked_count})
+    now = timezone.now()
+    checks = [check_database(now), check_migrations(now), check_latest_backup(now), check_sign_ins(now), check_disk_space(now), check_maintenance(now)]
+    return JsonResponse({"checks": checks + saved_endpoint_rows(), "message": f"Checked {checked_count} endpoint{'' if checked_count == 1 else 's'}."})
 
 
 @login_required(login_url="login-cargo")

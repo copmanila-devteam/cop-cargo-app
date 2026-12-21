@@ -68,7 +68,7 @@ class CashierEntryForm(forms.ModelForm):
     campus = forms.ModelChoiceField(
         required=True,
         empty_label='Select COP Campus',
-        queryset=Campus.objects.annotate(
+        queryset=Campus.objects.filter(is_hidden=False).annotate(
             priority=area_priority(campus_is),
             lower_name=Lower('name'),
         ).order_by('priority', 'lower_name'),
@@ -82,7 +82,7 @@ class CashierEntryForm(forms.ModelForm):
         required=True,
         empty_label='Select Origin',
         label='Origin',
-        queryset=City.objects.annotate(
+        queryset=City.objects.filter(is_hidden=False).annotate(
             priority=area_priority(city_is),
             lower_name=Lower('name'),
         ).order_by('priority', 'lower_name'),
@@ -94,7 +94,7 @@ class CashierEntryForm(forms.ModelForm):
         required=True,
         empty_label='Select Subsidy type',
         label="Subsidy Type",
-        queryset=SubsidyType.objects.all(),
+        queryset=SubsidyType.objects.filter(is_hidden=False),
         widget=forms.Select(attrs={'class': 'form-select'}))
 
     vehicle = forms.ModelChoiceField(
@@ -102,7 +102,7 @@ class CashierEntryForm(forms.ModelForm):
         empty_label='Select Vehicle',
         label="Vehicle Type",
         # Hide vehicles with a blank name (they showed up as an empty option)
-        queryset=Vehicle.objects.exclude(name__regex=r'^\s*$').annotate(
+        queryset=Vehicle.objects.filter(is_hidden=False).exclude(name__regex=r'^\s*$').annotate(
             lower_name=Lower('name')
         ).order_by('lower_name'),
         widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_vehicle'})

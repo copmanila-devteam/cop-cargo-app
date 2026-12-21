@@ -16,7 +16,7 @@ class RegistrationForm(UserCreationForm):
     go_group_id = forms.CharField(label='Go Group ID (Optional)', max_length=8, required=False, widget=forms.TextInput(attrs={'placeholder':'Ex. 12345678'}))
 
     # The new Leader picks their own campus, so the Pastor of that campus is the one who approves the account.
-    campus = forms.ModelChoiceField(label='Campus', queryset=Campus.objects.order_by('name'), empty_label='Choose your campus',
+    campus = forms.ModelChoiceField(label='Campus', queryset=Campus.objects.filter(is_hidden=False).order_by('name'), empty_label='Choose your campus',
                                     error_messages={'required': 'Please choose your campus', 'invalid_choice': 'Please choose a campus from the list'})
 
 

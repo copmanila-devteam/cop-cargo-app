@@ -59,12 +59,12 @@ class ManagedTable:
 TABLES = {table.key: table for table in (
     ManagedTable("users", "User accounts", UserType, ("email", "first_name", "last_name", "type", "campus", "go_group_id", "is_active", "is_active_leader"), "manage_users", can_delete=False),
     ManagedTable("fares", "Fare matrix", Matrix, ("city", "campus", "vehicle", "peso_price"), "edit_fares"),
-    ManagedTable("campuses", "Campuses", Campus, ("name",)),
-    ManagedTable("cities", "Cities", City, ("name",)),
-    ManagedTable("vehicles", "Vehicles", Vehicle, ("name", "peso_price")),
-    ManagedTable("services", "Service schedule", ServiceSchedule, ("campus", "time", "days")),
-    ManagedTable("events", "Special events", Event, ("name", "description", "start_date", "end_date", "campus", "priority")),
-    ManagedTable("subsidies", "Subsidy types", SubsidyType, ("name",)),
+    ManagedTable("campuses", "Campuses", Campus, ("name", "is_hidden")),
+    ManagedTable("cities", "Cities", City, ("name", "is_hidden")),
+    ManagedTable("vehicles", "Vehicles", Vehicle, ("name", "peso_price", "is_hidden")),
+    ManagedTable("services", "Service schedule", ServiceSchedule, ("campus", "time", "days", "is_hidden")),
+    ManagedTable("events", "Special events", Event, ("name", "description", "start_date", "end_date", "campus", "priority", "is_hidden")),
+    ManagedTable("subsidies", "Subsidy types", SubsidyType, ("name", "is_hidden")),
     ManagedTable("trips", "Trips and bookings", Cashier, ("date", "leader", "campus", "vehicle", "approved_by", "rejected"),
                  system_admin_only=True, can_change=False, row_limit=1000),
 )}
@@ -143,6 +143,8 @@ def display_value(instance, name):
         return instance.get_type_display()
     if name == "days":
         return instance.get_days_display()
+    if name == "is_hidden":
+        return "Hidden" if instance.is_hidden else "Shown"
     if hasattr(value, "strftime") and hasattr(value, "hour") and not hasattr(value, "year"):
         return value.strftime("%I:%M %p")
     return str(value)

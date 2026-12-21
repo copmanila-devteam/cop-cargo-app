@@ -9,7 +9,9 @@ WEEKDAY_CODES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 def active_events(day=None):
     """Events running on a day. No End Date = a one-day event on its Start Date; no Start Date = never."""
     day = day or timezone.localdate()
+    # A hidden event (Manage data, 1.24.37) is neither shown on the Service Schedule nor recorded on new trips.
     return Event.objects.filter(
+        Q(is_hidden=False),
         Q(start_date__lte=day),
         Q(end_date__gte=day) | Q(end_date__isnull=True, start_date=day),
     )
@@ -45,4 +47,4 @@ def days_until(day_code, day=None):
 
 def schedules_for_campus(campus_id=None):
     """Service Schedule options for a campus."""
-    return ServiceSchedule.objects.filter(campus_id=campus_id).select_related('campus').order_by('pk')
+    return ServiceSchedule.objects.filter(campus_id=campus_id, is_hidden=False).select_related('campus').order_by('pk')

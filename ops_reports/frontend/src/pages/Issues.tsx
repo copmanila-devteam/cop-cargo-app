@@ -91,7 +91,7 @@ export function Issues() {
   return (
     <section className="sec">
       <div className="hd"><div><h2>Issues</h2><p className="sub">Resolve reported problems. To report a new one, use the IT request form.</p></div>
-        <a className="btn ghost" href={IT_REQUEST_FORM_URL} target="_blank" rel="noopener noreferrer">Report an issue</a></div>
+        <a className="btn ghost" href={IT_REQUEST_FORM_URL} target="_blank" rel="noopener noreferrer">Raise a Ticket to IT</a></div>
       <IssuesInbox />
     </section>
   );

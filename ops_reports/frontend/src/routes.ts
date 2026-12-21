@@ -79,7 +79,7 @@ export const ROUTES: Record<View, PageConfig> = {
   signins:     { title: 'Sign-ins', label: 'Sign-ins', component: SignIns, nav: 'foryou', anyPermission: ['view_audit'] },
   backups:     { title: 'Backups', label: 'Backups', component: Backups, nav: 'foryou', anyPermission: ['manage_backups'] },
   manage:      { title: 'Manage data', label: 'Manage data', component: ManageData, nav: 'foryou', anyPermission: ['manage_data', 'edit_fares', 'manage_users'] },
-  reportissue: { title: 'Report an issue', label: 'Report an issue', component: ReportIssuePage, nav: 'foryou' },
+  reportissue: { title: 'Raise a Ticket to IT', label: 'Raise a Ticket to IT', component: ReportIssuePage, nav: 'foryou' },
   settings:    { title: 'User permissions', label: 'User permissions', component: Settings, nav: 'foryou', anyPermission: ['manage_users'] },
   email:       { title: 'Management email', label: 'Management email', component: EmailDraft, nav: 'foryou', adminOnly: true },
   definitions: { title: 'Data definitions', label: 'Data definitions', component: Definitions, nav: 'bottom' },

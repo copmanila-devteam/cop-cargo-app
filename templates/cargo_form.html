@@ -23,7 +23,7 @@
                     <div id="trip-error-message"></div>
                     <pre id="trip-error-details"></pre>
                     <button type="button" class="btn btn-sm btn-outline-danger" id="trip-error-copy">Copy details for IT support</button>
-                    <a class="btn btn-sm btn-link text-danger" href="{{ report_issue_url|default:it_request_form_url }}"{% if not report_issue_is_in_app %} target="_blank" rel="noopener noreferrer"{% endif %}>Report an issue</a>
+                    <a class="btn btn-sm btn-link text-danger" href="{{ report_issue_url|default:it_request_form_url }}"{% if not report_issue_is_in_app %} target="_blank" rel="noopener noreferrer"{% endif %}>{% if report_issue_is_in_app %}Report an issue{% else %}Raise a Ticket to IT{% endif %}</a>
                 </div>
                 <button type="button" class="btn-close" aria-label="Dismiss" id="trip-error-dismiss"></button>
             </div>

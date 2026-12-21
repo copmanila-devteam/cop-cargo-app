@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.43',
+        'date': date(2026, 12, 21),
+        'title': 'Leader account decision reason in Remarks',
+        'changes': [
+            "The reason typed when approving or rejecting a leader account now shows in Remarks. It is filed under the role of the person who was signed in, for example Pastor Remarks.",
+            "System Admin: User permissions, a leader's Account details show the decision, the remark, who decided and when.",
+            "Pastor: Leader accounts has a Remarks column. It shows the earlier decision when an account comes back for approval.",
+        ]
+    },
+    {
         'version': '1.24.42',
         'date': date(2026, 12, 21),
         'title': 'Finer audit log',

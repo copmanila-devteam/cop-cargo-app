@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.42', date: '2026-12-21', title: 'Finer audit log',
+    changes: [
+      "System Admin: the audit log now records the password reset email itself (who it went to and whether it was sent). The reset link is never stored.",
+      "Trips: one entry for each member put on a trip, each photo uploaded and each remark written. A new trip entry now also shows the origin, vehicle and service.",
+      "Accounts: a new account (sign-up or made by an administrator) and every sign-out are recorded.",
+    ],
+  },
+  {
     version: '1.24.41', date: '2026-12-21', title: 'CarGO opens without internet',
     changes: [
       "The CarGO app now opens without an internet connection. Pages you opened before are shown again from a copy kept on your device.",

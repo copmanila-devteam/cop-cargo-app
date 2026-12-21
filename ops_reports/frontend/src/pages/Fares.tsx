@@ -28,7 +28,7 @@ export function Fares() {
       {err ? <div className="note"><span>Could not load fares: {err}</span></div> : null}
       {table.search}
       <div className="card flush">
-        <div className="scroll"><table><thead><tr><table.Th k="city">City</table.Th><table.Th k="campus">Campus</table.Th><table.Th k="vehicle">Vehicle</table.Th><table.Th k="fare" first={-1}>Fare</table.Th></tr></thead><tbody>
+        <div className="scroll"><table data-keep-columns="4"><thead><tr><table.Th k="city">City</table.Th><table.Th k="campus">Campus</table.Th><table.Th k="vehicle">Vehicle</table.Th><table.Th k="fare" first={-1}>Fare</table.Th></tr></thead><tbody>
           {table.items.map((fare, index) => <tr key={index}><td>{fare.city}</td><td>{fare.campus}</td><td>{fare.vehicle}</td><td>₱{fare.price.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td></tr>)}
         </tbody></table></div>
         {table.pager}

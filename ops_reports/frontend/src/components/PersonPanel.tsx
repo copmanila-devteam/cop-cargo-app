@@ -52,7 +52,7 @@ export function PersonPanel({ person, matrix, roleAllows, onChangePermission, on
           <section aria-label="User matrix">
             <h4>User matrix</h4>
             <p className="sub" style={{ marginTop: 0 }}>Give or take away a permission for this person only. "Follow role" removes the personal change.</p>
-            <div className="scroll"><table className="matrix"><thead><tr><th>Permission</th><th className="c">Role</th><th className="c">This person</th><th className="c">Result</th></tr></thead><tbody>
+            <div className="scroll"><table className="matrix" data-row-details="off"><thead><tr><th>Permission</th><th className="c">Role</th><th className="c">This person</th><th className="c">Result</th></tr></thead><tbody>
               {groups.map(group => [
                 <tr key={group} className="matrix-group"><td colSpan={4}>{group}</td></tr>,
                 ...matrix.permissions.filter(permission => permission.group === group).map(permission => (

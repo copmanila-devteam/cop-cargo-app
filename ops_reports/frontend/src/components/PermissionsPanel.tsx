@@ -44,7 +44,7 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
         <div className="hd"><div><h2>Role matrix</h2><p className="sub">Tick what each role may do. A dot marks a cell changed from the default. Fare changes are limited to the campus each person is assigned to.</p></div>
           {savedText ? <span className="tag">{savedText}</span> : null}</div>
         {errorText ? <div className="note"><span>{errorText}</span></div> : null}
-        <div className="scroll"><table className="matrix"><thead><tr><th>Permission</th>{matrix.roles.map(role => <th key={role.code} className="c">{role.name}</th>)}</tr></thead><tbody>
+        <div className="scroll"><table className="matrix" data-row-details="off"><thead><tr><th>Permission</th>{matrix.roles.map(role => <th key={role.code} className="c">{role.name}</th>)}</tr></thead><tbody>
           {groups.map(group => (
             <GroupRows key={group} group={group} matrix={matrix} cellOf={cellOf} onToggle={(role, permission, allowed) => change({ role, permission, allowed })} />))}
         </tbody></table></div>
@@ -55,7 +55,7 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
           <span className="filters">
             <input type="search" aria-label="Search people" placeholder="Search name, email, role or campus" value={personSearch}
               onChange={event => { setPersonSearch(event.target.value); setShownPeopleCount(PEOPLE_PAGE_SIZE); }} /></span></div>
-        {people.length ? <div className="scroll"><table className="people-table"><thead><tr><th className="l">Name</th><th className="l">Email</th><th className="l">Role</th><th className="l">Campus</th><th className="l">Account</th><th className="l">Permissions</th><th></th></tr></thead><tbody>
+        {people.length ? <div className="scroll"><table className="people-table" data-row-details="off"><thead><tr><th className="l">Name</th><th className="l">Email</th><th className="l">Role</th><th className="l">Campus</th><th className="l">Account</th><th className="l">Permissions</th><th></th></tr></thead><tbody>
           {shownPeople.map(listedPerson => (
             <tr key={listedPerson.id} className={listedPerson.id === personId ? 'on' : undefined}>
               <td className="l"><b>{listedPerson.name}</b></td><td className="l">{listedPerson.email}</td><td className="l">{listedPerson.details.role_name}</td><td className="l">{listedPerson.campus || '–'}</td>

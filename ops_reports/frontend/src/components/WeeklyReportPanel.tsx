@@ -58,7 +58,7 @@ export function WeeklyReportPanel() {
         <button className="go up" onClick={() => go('records', {}, { d0: latestMonday, d1: addDays(latestMonday, 6) })}>Open records</button></div>
       <p style={{ margin: '0 0 12px', fontSize: 16 }}><b>{peso(thisWeek.released)}</b> released this week
         {usualWeekly ? <>, {Math.abs(gapToUsual)}% {gapToUsual < 0 ? 'under' : 'over'} the usual ~{peso(usualWeekly)} regular week</> : null}.</p>
-      <div className="scroll"><table><thead><tr><th>Metric</th>{mondays.map(monday => <th key={monday}>Week {isoWeek(monday)}</th>)}</tr></thead><tbody>
+      <div className="scroll"><table data-row-details="off"><thead><tr><th>Metric</th>{mondays.map(monday => <th key={monday}>Week {isoWeek(monday)}</th>)}</tr></thead><tbody>
         {rows.map(row => <tr key={row.label}><td><b>{row.label}</b></td>{row.cells.map((cell, index) => <td key={index}>{cell}</td>)}</tr>)}
       </tbody></table></div>
       <h3 style={{ margin: '16px 0 8px', fontSize: 14 }}>How much did special events cost? <span className="sub">Year to date, {peso(yearTotal)} released</span></h3>

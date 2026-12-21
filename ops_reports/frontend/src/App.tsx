@@ -2,6 +2,7 @@ import { DataNotice } from './components/DataNotice';
 import { Filters } from './components/Filters';
 import { RecordDrawer } from './components/RecordDrawer';
 import { PageErrorBoundary } from './components/PageErrorBoundary';
+import { RowDetails } from './components/RowDetails';
 import { Sidebar } from './components/Sidebar';
 import { AppFooter } from './components/AppFooter';
 import { ReauthHost } from './components/ReauthHost';
@@ -62,7 +63,7 @@ export function App() {
           {page.reportTools ? <Filters /> : null}
         </>}
         {/* The key gives every page its own boundary, so leaving a failed page clears the message. */}
-        <PageErrorBoundary key={value}><Page /></PageErrorBoundary>
+        <RowDetails><PageErrorBoundary key={value}><Page /></PageErrorBoundary></RowDetails>
         <AppFooter />
       </main>
       {liveUpdates.toastText ? (

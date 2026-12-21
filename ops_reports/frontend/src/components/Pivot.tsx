@@ -30,7 +30,7 @@ export function Pivot({ title, sub, cols, cell }: Props) {
   return (
     <div className="card flush">
       <div className="hd"><div><h2>{title}</h2><p className="sub">{sub}</p></div>{table.search}</div>
-      <div className="scroll"><table><thead><tr><Th k="__campus">Campus</Th>{cols.map(column => <Th key={column.label} k={column.label} first={-1}>{column.label}</Th>)}<Th k="__total" first={-1}>Total</Th></tr></thead><tbody>
+      <div className="scroll"><table data-row-details="off"><thead><tr><Th k="__campus">Campus</Th>{cols.map(column => <Th key={column.label} k={column.label} first={-1}>{column.label}</Th>)}<Th k="__total" first={-1}>Total</Th></tr></thead><tbody>
         {visibleCampuses.map(campus => {
           const trips = cur.filter(trip => trip.campus === campus);
           return <tr key={campus}><td><b>{campus}</b></td>

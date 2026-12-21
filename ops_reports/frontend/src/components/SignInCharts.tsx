@@ -40,7 +40,7 @@ function DailyChart({ graph, recentDays }: { graph: SignInGraph; recentDays: num
       </svg>
       <div className="chart-legend"><span><i className="swatch signed-in" />Signed in · {num(signedInTotal)}</span><span><i className="swatch failed" />Failed · {num(failedTotal)}</span></div>
       <details className="chart-numbers"><summary>Show the numbers</summary>
-        <div className="scroll"><table><thead><tr><th className="l">Day</th><th>Signed in</th><th>Failed</th></tr></thead><tbody>
+        <div className="scroll"><table data-row-details="off"><thead><tr><th className="l">Day</th><th>Signed in</th><th>Failed</th></tr></thead><tbody>
           {graph.daily.filter(day => day.signed_in || day.failed).map(day => <tr key={day.day}><td className="l">{shortDay(day.day)}</td><td>{num(day.signed_in)}</td><td>{num(day.failed)}</td></tr>)}
         </tbody></table></div></details>
     </>

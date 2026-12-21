@@ -1031,7 +1031,7 @@ def reject_cashier(request, id):
 
             cashier.save()
 
-            return JsonResponse({'success': True, 'message': 'Request rejected successfully'})
+            return JsonResponse({'success': True, 'message': 'Trip rejected successfully.'})
 
         else:
 
@@ -2088,7 +2088,7 @@ def approve_cashier(request, cashier_id):
 
             'approved_by': str(request.user),
 
-            'message': 'Cashier entry is already rejected.'
+            'message': 'This trip was already rejected.'
 
         })
 
@@ -2099,7 +2099,7 @@ def approve_cashier(request, cashier_id):
 
             'approved_by': str(request.user),
 
-            'message': 'Cashier entry approved successfully.'
+            'message': 'Trip approved successfully.'
 
         })
 
@@ -2551,7 +2551,7 @@ def approve_leader(request, leader_id):
         return JsonResponse({
             'success': True,
             'approved_by': str(request.user),
-            'message': 'Cashier entry approved successfully.'
+            'message': 'Leader account approved successfully.'
         })
 
     except UserType.DoesNotExist:
@@ -2577,7 +2577,7 @@ def reject_leader(request, id):
         account.is_active_leader = False
         account.save()
         record_account_decision(account, request.user, False, decision_remark)
-        return JsonResponse({'success': True, 'message': 'Request rejected successfully'})
+        return JsonResponse({'success': True, 'message': 'Leader account rejected successfully.'})
     except UserType.DoesNotExist:
         return JsonResponse({'success': False, 'message': 'Record not found'}, status=404)
     except Exception as e:

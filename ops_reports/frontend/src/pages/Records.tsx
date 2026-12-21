@@ -245,8 +245,8 @@ function PendingBookingsTab() {
 
   const bookings = (payload?.cashiers ?? []).filter(booking => `${booking.leader_first_name} ${booking.leader_last_name} ${booking.campus ?? ''}`.toLowerCase().includes(searchTerm.trim().toLowerCase()));
   const askToDecide = (booking: PendingBooking, isRejection: boolean) => setConfirmRequest({
-    title: isRejection ? 'Reject booking' : 'Approve booking', isRejection, confirmLabel: isRejection ? 'Reject' : 'Approve',
-    question: `${isRejection ? 'Reject' : 'Approve'} the booking of ${booking.leader_first_name} ${booking.leader_last_name} on ${booking.date}?`,
+    title: isRejection ? 'Trip rejection' : 'Trip approval', isRejection, confirmLabel: isRejection ? 'Reject' : 'Approve',
+    question: `${isRejection ? 'Reject' : 'Approve'} the trip of ${booking.leader_first_name} ${booking.leader_last_name} on ${booking.date}?`,
     run: remarks => (isRejection ? rejectBooking(booking.id, remarks) : approveBooking(booking.id, remarks)),
   });
 
@@ -304,13 +304,13 @@ function LeaderAccountsTab() {
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
   const leaders = payload?.leaders ?? [];
   const askToDecide = (leader: PendingLeader, isRejection: boolean) => setConfirmRequest({
-    title: isRejection ? 'Reject leader account' : 'Approve leader account', isRejection, confirmLabel: isRejection ? 'Reject' : 'Approve',
+    title: isRejection ? 'Leader rejection' : 'Leader approval', isRejection, confirmLabel: isRejection ? 'Reject' : 'Approve',
     question: `${isRejection ? 'Reject' : 'Approve'} the leader account of ${leader.first_name} ${leader.last_name}?`,
     run: remarks => (isRejection ? rejectLeader(leader.id, remarks) : approveLeader(leader.id, remarks)),
   });
   return (
     <div className="card flush">
-      <div className="hd"><div><h2 style={{ fontSize: 19 }}>Leader approvals</h2>
+      <div className="hd"><div><h2 style={{ fontSize: 19 }}>Account approvals</h2>
         <p className="sub">{payload ? `${payload.stats.pending} waiting · ${payload.stats.approved} approved · ${payload.stats.total} leaders in all` : 'Leader accounts waiting for your decision'}</p></div>
         <button className="btn ghost" onClick={reload} disabled={isLoading}>{isLoading ? 'Loading…' : 'Refresh'}</button></div>
       {errorMessage ? <div className="empty" role="alert">{errorMessage}</div> : leaders.length ? (

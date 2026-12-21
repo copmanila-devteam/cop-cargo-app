@@ -68,7 +68,7 @@ export const portalLinkFor = (viewer: ApiResponse['viewer'] | null | undefined) 
 /** Tabs of the records page. */
 export type RecordsTab = 'records' | 'pending' | 'leaders' | 'history' | 'desk';
 const RECORDS_TAB_LABEL: Record<RecordsTab, string> = {
-  records: 'Records', pending: 'Trip Approvals', leaders: 'Leader approvals', history: 'Approval history', desk: 'Cashier desk',
+  records: 'Records', pending: 'Trip Approvals', leaders: 'Account approvals', history: 'Approval history', desk: 'Cashier desk',
 };
 
 /**

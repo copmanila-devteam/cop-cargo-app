@@ -60,7 +60,7 @@ class TypeTheEmailToDeleteTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
 
     def test_delete_window_keeps_the_button_off_until_the_email_matches(self):
-        page = (FRONTEND_SOURCE / "pages" / "ManageData.tsx").read_text(encoding="utf-8")
+        page = (FRONTEND_SOURCE / "components" / "DeleteDialog.tsx").read_text(encoding="utf-8")  # moved in 1.24.52
         self.assertIn("disabled={isDeleting || !password || !hasTypedConfirmText}", page)
         self.assertIn("typedConfirmText.trim().toLowerCase() === textToType.toLowerCase()", page)
         self.assertIn("deleteManageRow(table.key, row.id, password, plan.related_total, typedConfirmText)", page)

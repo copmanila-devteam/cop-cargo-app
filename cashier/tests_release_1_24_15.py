@@ -166,7 +166,7 @@ class DeleteAccountsTests(ManageDeleteTestCase):
 
 class ManageDataPageTests(SimpleTestCase):
     def test_delete_window_shows_related_records_and_asks_for_the_password(self):
-        page = (FRONTEND_FOLDER / "src" / "pages" / "ManageData.tsx").read_text(encoding="utf-8")
+        page = "".join((FRONTEND_FOLDER / "src" / part).read_text(encoding="utf-8") for part in ("pages/ManageData.tsx", "components/DeleteDialog.tsx"))  # the window moved in 1.24.52
         for expected in ("function DeleteDialog(", 'type="password"', "Delete permanently", "will be deleted with it", "deleteManageRow(table.key, row.id, password, plan.related_total, typedConfirmText)", "Search every row"):
             self.assertIn(expected, page)
         self.assertNotIn("window.confirm", page)

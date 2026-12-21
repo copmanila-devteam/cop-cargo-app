@@ -28,8 +28,11 @@ export function FieldInput({ field, value, onChange }: { field: ManageField; val
   );
 }
 
-/** Add or change one row. The portal checks every value again and answers with a plain message. */
-export function RowForm({ table, row, onSaved, onCancel }: { table: ManageTable; row: ManageRow | null; onSaved: () => void; onCancel: () => void }) {
+/**
+ * Add, look at or change one row. The portal checks every value again and answers with a plain message.
+ * 1.24.52: `onDelete` puts a Delete button in the window; `readOnly` shows the values without Save.
+ */
+export function RowForm({ table, row, onSaved, onCancel, onDelete, readOnly = false }: { table: ManageTable; row: ManageRow | null; onSaved: () => void; onCancel: () => void; onDelete?: () => void; readOnly?: boolean }) {
   const [values, setValues] = useState<FormValues>(() => ({ ...(row?.values ?? {}) }));
   const [errorText, setErrorText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -43,15 +46,16 @@ export function RowForm({ table, row, onSaved, onCancel }: { table: ManageTable;
   return (
     <div className="modal-back" onClick={onCancel}>
       <div className="modal" style={{ width: 'min(640px,100%)' }} role="dialog" aria-modal="true" aria-label={row ? 'Change row' : 'Add row'} onClick={event => event.stopPropagation()}>
-        <header className="modal-head"><h3>{row ? 'Change' : 'Add'} · {table.label}</h3></header>
+        <header className="modal-head"><h3>{!row ? 'Add' : readOnly ? 'View' : 'View or change'} · {table.label}{row ? ` · #${row.id}` : ''}</h3></header>
         <div className="modal-body">
-          <div className="manage-form">
+          <fieldset className="manage-form" disabled={readOnly || isSaving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             {table.fields.map(field => <FieldInput key={field.name} field={field} value={values[field.name]} onChange={next => setValues(current => ({ ...current, [field.name]: next }))} />)}
-          </div>
+          </fieldset>
           {errorText ? <p className="w" style={{ margin: 0 }}>{errorText}</p> : null}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button className="btn ghost" onClick={onCancel} disabled={isSaving}>Cancel</button>
-            <button className="btn" onClick={save} disabled={isSaving}>{isSaving ? 'Saving…' : 'Save'}</button>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+            {onDelete ? <button type="button" className="btn ghost" style={{ marginRight: 'auto', color: '#c0392b', borderColor: '#c0392b' }} onClick={onDelete} disabled={isSaving}>Delete</button> : null}
+            <button type="button" className="btn ghost" onClick={onCancel} disabled={isSaving}>{readOnly ? 'Close' : 'Cancel'}</button>
+            {readOnly ? null : <button type="button" className="btn" onClick={save} disabled={isSaving}>{isSaving ? 'Saving…' : 'Save'}</button>}
           </div>
         </div>
       </div>

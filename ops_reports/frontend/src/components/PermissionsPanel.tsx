@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Loader } from './Skeleton';
 import { fetchPermissionMatrix, savePermission, type PermissionMatrix } from '../lib/api';
 import { PEOPLE_PAGE_SIZE, peopleMatching, personalChangeCount } from '../lib/people';
+import { DeleteDialog } from './DeleteDialog';
 import { PageNotLoaded } from './PageNotLoaded';
 import { PersonPanel } from './PersonPanel';
 import { useRowEditor } from './RowForm';
@@ -13,6 +14,7 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
   const [errorText, setErrorText] = useState('');
   const [savedText, setSavedText] = useState('');
   const [personId, setPersonId] = useState(0);
+  const [deletingPersonId, setDeletingPersonId] = useState(0);
   const [personSearch, setPersonSearch] = useState('');
   const [shownPeopleCount, setShownPeopleCount] = useState(PEOPLE_PAGE_SIZE);
   const closePersonPanel = useCallback(() => setPersonId(0), []);
@@ -53,24 +55,26 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
       </div>
 
       <div className="card flush">
-        <div className="hd"><div><h2>People</h2><p className="sub">Every account. Press View to open a person's details and their own permissions on the right.</p></div>
+        <div className="hd"><div><h2>People</h2><p className="sub">Every account. Press View to open a person's details and their own permissions on the right. Edit and Delete are inside.</p></div>
           <span className="filters">
             <input type="search" aria-label="Search people" placeholder="Search name, email, role or campus" value={personSearch}
               onChange={event => { setPersonSearch(event.target.value); setShownPeopleCount(PEOPLE_PAGE_SIZE); }} /></span></div>
-        {people.length ? <div className="scroll"><table className="people-table" data-row-details="off"><thead><tr><th className="l">Name</th><th className="l">Email</th><th className="l">Role</th><th className="l">Campus</th><th className="l">Account</th><th className="l">Permissions</th><th></th></tr></thead><tbody>
+        {people.length ? <div className="scroll"><table className="people-table" data-row-details="off"><thead><tr><th aria-label="Open" /><th className="l">Name</th><th className="l">Email</th><th className="l">Role</th><th className="l">Campus</th><th className="l">Account</th><th className="l">Permissions</th></tr></thead><tbody>
           {shownPeople.map(listedPerson => (
             <tr key={listedPerson.id} className={listedPerson.id === personId ? 'on' : undefined}>
+              <td><button type="button" className="btn ghost view-person" aria-label={`View ${listedPerson.name}`} onClick={() => setPersonId(listedPerson.id)}>View</button></td>
               <td className="l"><b>{listedPerson.name}</b></td><td className="l">{listedPerson.email}</td><td className="l">{listedPerson.details.role_name}</td><td className="l">{listedPerson.campus || '–'}</td>
               <td className="l">{listedPerson.details.is_active ? 'Active' : <span className="pill w">Turned off</span>}</td>
-              <td className="l">{personalChangeCount(listedPerson) ? <span className="pill">{personalChangeCount(listedPerson)} changed</span> : 'Follows the role'}</td>
-              <td><button type="button" className="btn ghost view-person" aria-label={`View ${listedPerson.name}`} onClick={() => setPersonId(listedPerson.id)}>View</button></td></tr>))}
+              <td className="l">{personalChangeCount(listedPerson) ? <span className="pill">{personalChangeCount(listedPerson)} changed</span> : 'Follows the role'}</td></tr>))}
         </tbody></table></div> : <div className="empty" style={{ padding: 16 }}>No one matches that search.</div>}
         <div className="people-foot"><span className="sub">Showing {shownPeople.length} of {people.length}{people.length !== matrix.people.length ? ` (${matrix.people.length} accounts in all)` : ''}</span>
           {shownPeople.length < people.length ? <button type="button" className="btn ghost" onClick={() => setShownPeopleCount(count => count + PEOPLE_PAGE_SIZE)}>Show {Math.min(PEOPLE_PAGE_SIZE, people.length - shownPeople.length)} more</button> : null}</div>
       </div>
       {person ? <PersonPanel person={person} matrix={matrix} roleAllows={permissionCode => !!cellOf.get(`${person.role}|${permissionCode}`)?.allowed}
         onChangePermission={(permissionCode, allowed) => change({ user_id: person.id, permission: permissionCode, allowed })}
-        onEditAccount={() => accountEditor.open(person.id)} onClose={closePersonPanel} /> : null}
+        onEditAccount={() => accountEditor.open(person.id)} onDeleteAccount={() => setDeletingPersonId(person.id)} onClose={closePersonPanel} /> : null}
+      {deletingPersonId ? <DeleteDialog table={{ key: 'users', label: 'User accounts' }} row={{ id: deletingPersonId }} onCancel={() => setDeletingPersonId(0)}
+        onDeleted={() => { setDeletingPersonId(0); closePersonPanel(); setSavedText('Deleted.'); load(); }} /> : null}
       {accountEditor.errorText ? <div className="note" role="alert"><span>{accountEditor.errorText}</span></div> : null}
       {accountEditor.form}
       {children}

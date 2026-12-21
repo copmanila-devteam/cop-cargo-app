@@ -14,6 +14,7 @@ interface PersonPanelProps {
   roleAllows: (permissionCode: string) => boolean;
   onChangePermission: (permissionCode: string, allowed: boolean | null) => void;
   onEditAccount: () => void;
+  onDeleteAccount: () => void;
   onClose: () => void;
 }
 
@@ -21,7 +22,7 @@ interface PersonPanelProps {
  * The right side panel of User permissions: one person's account details and their own permission matrix.
  * "Expand" makes it wide enough to read the whole matrix; Escape or a click outside closes it.
  */
-export function PersonPanel({ person, matrix, roleAllows, onChangePermission, onEditAccount, onClose }: PersonPanelProps) {
+export function PersonPanel({ person, matrix, roleAllows, onChangePermission, onEditAccount, onDeleteAccount, onClose }: PersonPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const panel = useRef<HTMLElement>(null);
 
@@ -47,7 +48,10 @@ export function PersonPanel({ person, matrix, roleAllows, onChangePermission, on
           <section aria-label="Account details">
             <h4>Account details</h4>
             <dl className="person-facts">{accountFacts(person).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-            <button type="button" className="btn ghost" style={{ marginTop: 12 }} onClick={onEditAccount}>Edit account details</button>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
+              <button type="button" className="btn ghost" onClick={onEditAccount}>Edit account details</button>
+              <button type="button" className="btn ghost" style={{ color: '#c0392b', borderColor: '#c0392b' }} onClick={onDeleteAccount}>Delete account</button>
+            </div>
           </section>
           <section aria-label="User matrix">
             <h4>User matrix</h4>

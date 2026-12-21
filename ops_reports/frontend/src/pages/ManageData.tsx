@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DeleteDialog } from '../components/DeleteDialog';
 import { PageNotLoaded } from '../components/PageNotLoaded';
 import { RowForm } from '../components/RowForm';
-import { fetchManageTable, fetchManageTables, type ManageRow, type ManageTable } from '../lib/api';
+import { fetchManageTable, fetchManageTables, setUnusedOriginsHidden, type ManageRow, type ManageTable } from '../lib/api';
 import { num } from '../lib/format';
 import { useTable } from '../lib/useTable';
 
@@ -16,6 +16,17 @@ function ManageList({ table, onChanged, onSearchAll }: { table: ManageTable; onC
   const isShortened = !!table.row_limit && (table.total_rows ?? 0) > table.rows.length;
   const [editing, setEditing] = useState<ManageRow | 'new' | null>(null);
   const [message, setMessage] = useState('');
+  const [isHidingOrigins, setIsHidingOrigins] = useState(false);
+  const unusedOrigins = table.unused_origins;
+  // 1.24.53: one tick hides (or shows again) every origin that no trip ever started from
+  const toggleUnusedOrigins = async (shouldHide: boolean) => {
+    setIsHidingOrigins(true); setMessage('');
+    try {
+      const answer = await setUnusedOriginsHidden(shouldHide);
+      setMessage(`${num(answer.changed)} origin${answer.changed === 1 ? '' : 's'} ${shouldHide ? 'hidden' : 'shown again'}.`);
+      onChanged();
+    } catch (error) { setMessage((error as Error).message); } finally { setIsHidingOrigins(false); }
+  };
   const tableView = useTable(table.rows, {
     pageSize: 10, text: row => Object.values(row.text).join(' '), placeholder: `Search ${table.label.toLowerCase()}`,
     get: (row, columnKey) => (columnKey === 'id' ? row.id : row.text[columnKey]),
@@ -26,6 +37,10 @@ function ManageList({ table, onChanged, onSearchAll }: { table: ManageTable; onC
     <div className="card flush">
       <div className="hd"><div><h2>{table.label}</h2><p className="sub">{isShortened ? `The newest ${num(table.rows.length)} of ${num(table.total_rows ?? 0)} rows.` : `${num(table.rows.length)} rows, newest first.`}{message ? ` ${message}` : ''}</p></div>
         <div className="hd-act">{tableView.search}{canChange ? <button className="btn" onClick={() => setEditing('new')}>Add</button> : null}</div></div>
+      {unusedOrigins && unusedOrigins.count > 0 ? <div className="chip-row">
+        <label className="check"><input type="checkbox" checked={unusedOrigins.all_hidden} disabled={isHidingOrigins} onChange={event => toggleUnusedOrigins(event.target.checked)} />
+          Hide the {num(unusedOrigins.count)} origin{unusedOrigins.count === 1 ? '' : 's'} never used in a trip from the dropdowns{unusedOrigins.hidden > 0 && !unusedOrigins.all_hidden ? ` (${num(unusedOrigins.hidden)} already hidden)` : ''}</label>
+      </div> : null}
       {table.row_limit ? <form className="chip-row" onSubmit={event => { event.preventDefault(); onSearchAll(searchAllText.trim()); }}>
         <label className="chip-label" htmlFor="manage-search-all">Search every row</label>
         <input id="manage-search-all" className="manage-search-all" value={searchAllText} onChange={event => setSearchAllText(event.target.value)} placeholder="Trip number, date (2026-12-20), leader or campus" />

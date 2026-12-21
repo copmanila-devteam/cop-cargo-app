@@ -19,6 +19,7 @@ urlpatterns = [
     path("api/reauth/", reauth.reauth_api, name="ops-reports-reauth-api"),
     path("api/permissions/", manage_views.permissions_api, name="ops-reports-permissions-api"),
     path("api/manage/", manage_views.manage_index_api, name="ops-reports-manage-index-api"),
+    path("api/manage/cities/hide-unused/", manage_views.hide_unused_origins_api, name="ops-reports-hide-unused-origins-api"),  # 1.24.53, before the list pattern
     path("api/manage/<slug:table_key>/", manage_views.manage_table_api, name="ops-reports-manage-table-api"),
     path("api/manage/<slug:table_key>/<int:row_id>/", manage_views.manage_row_api, name="ops-reports-manage-row-api"),
     path("api/manage/<slug:table_key>/<int:row_id>/delete-preview/", manage_views.delete_preview_api, name="ops-reports-manage-delete-preview-api"),

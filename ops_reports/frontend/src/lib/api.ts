@@ -259,6 +259,8 @@ export interface ManageTable {
   can_change?: boolean;
   /** Above 0 the portal sent only its newest rows; `total_rows` says how many match. */
   row_limit?: number; total_rows?: number;
+  /** Cities only: origins no trip ever started from, and how many of them are hidden from the dropdowns. */
+  unused_origins?: { count: number; hidden: number; all_hidden: boolean };
 }
 /** What deleting one row would also delete, and whether this person may delete it. */
 export interface DeletePlan { label: string; related: { name: string; count: number }[]; related_total: number; can_delete: boolean; reason: string;
@@ -267,6 +269,7 @@ export interface DeletePlan { label: string; related: { name: string; count: num
 export const fetchManageTables = () => sendPortalJson<{ tables: { key: string; label: string }[] }>(`${API_ROOT}manage/`);
 export const fetchManageTable = (tableKey: string, searchText = '') =>
   sendPortalJson<ManageTable>(`${API_ROOT}manage/${tableKey}/${searchText ? `?search=${encodeURIComponent(searchText)}` : ''}`);
+export const setUnusedOriginsHidden = (hidden: boolean) => sendPortalJson<{ ok: boolean; changed: number }>(`${API_ROOT}manage/cities/hide-unused/`, { hidden });
 export const fetchDeletePlan = (tableKey: string, rowId: number) => sendPortalJson<DeletePlan>(`${API_ROOT}manage/${tableKey}/${rowId}/delete-preview/`);
 export const createManageRow = (tableKey: string, values: Record<string, unknown>) => sendPortalJson<{ row: ManageRow }>(`${API_ROOT}manage/${tableKey}/`, values);
 export const updateManageRow = (tableKey: string, rowId: number, values: Record<string, unknown>) =>

@@ -325,7 +325,37 @@ def manage_table_api(request, table_key):
         "key": table.key, "label": table.label, "fields": schema_for(table), "rows": rows,
         "can_delete": table.can_delete or request.user.is_superuser, "can_change": table.can_change,
         "row_limit": table.row_limit, "total_rows": total_rows,
+        **({"unused_origins": unused_origins_summary()} if table.key == "cities" else {}),
     })
+
+
+# ---------- 1.24.53: origins never used in a trip ----------
+
+def unused_origins():
+    """Cities that no trip ever started from. A city with fares but no trips still counts as never used."""
+    return City.objects.filter(city_entries__isnull=True)
+
+
+def unused_origins_summary():
+    never_used = unused_origins()
+    count, hidden_count = never_used.count(), never_used.filter(is_hidden=True).count()
+    return {"count": count, "hidden": hidden_count, "all_hidden": count > 0 and hidden_count == count}
+
+
+@gated
+@require_http_methods(["POST"])
+def hide_unused_origins_api(request):
+    """Tick: hide every never-used origin from the dropdowns. Untick: show them again. Origins used in a trip are never touched."""
+    if allowed_table(request.user, "cities") is None:
+        return JsonResponse({"error": "You are not allowed to manage this list."}, status=403)
+    body = read_json_body(request)
+    if body is None or not isinstance(body.get("hidden"), bool):
+        return JsonResponse({"error": "Send hidden as true or false."}, status=400)
+    should_hide = body["hidden"]
+    changed_count = unused_origins().exclude(is_hidden=should_hide).update(is_hidden=should_hide)
+    if changed_count:
+        record_audit("update_data", "City", "", {"never_used_origins_hidden": not should_hide}, {"never_used_origins_hidden": should_hide, "origins_changed": changed_count}, actor=request.user)
+    return JsonResponse({"ok": True, "changed": changed_count, "unused_origins": unused_origins_summary()})
 
 
 def clean_password(password):

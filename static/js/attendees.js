@@ -208,6 +208,47 @@ class Attendees extends Controller{
 
     }
 
+    // 1.24.51: change the mobile number and email of a member already on the list
+    openContactEditor(e){
+        e.preventDefault();
+        const member = this.membersById ? this.membersById.get(String(e.currentTarget.dataset.id)) : null;
+        if (!member) return;
+        const form = document.getElementById('editContactForm');
+        form.dataset.memberId = member.id;
+        document.getElementById('editContactName').textContent = `${member.first_name} ${member.last_name}`;
+        form.elements.mobile.value = member.mobile || '';
+        form.elements.email.value = member.email || '';
+        document.getElementById('editContactError').textContent = '';
+        window.bootstrap.Modal.getOrCreateInstance(document.getElementById('editContactModal')).show();
+    }
+
+    async saveContact(e){
+        e.preventDefault();
+        const form = e.currentTarget;
+        const errorBox = document.getElementById('editContactError');
+        const saveButton = form.querySelector('button[type="submit"]');
+        errorBox.textContent = '';
+        saveButton.disabled = true;
+        try {
+            const response = await fetch(`/attendees/${form.dataset.memberId}/contact/`, {
+                method: 'PATCH',
+                headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': this._getCSRFToken()},
+                body: JSON.stringify({mobile: form.elements.mobile.value, email: form.elements.email.value}),
+            });
+            const answer = await response.json();
+            if (answer['Status'] === 'Success') {
+                window.bootstrap.Modal.getOrCreateInstance(document.getElementById('editContactModal')).hide();
+                this.getAttendees();
+            } else {
+                errorBox.textContent = answer['message'] || 'Could not save. Try again.';
+            }
+        } catch (error) {
+            errorBox.textContent = 'Could not reach the server. Check your connection and try again.';
+        } finally {
+            saveButton.disabled = false;
+        }
+    }
+
     async deleteAttendee(e){
 
         e.preventDefault()
@@ -686,6 +727,7 @@ class Attendees extends Controller{
 
                         $(this.tableTarget).css('display','table');
 
+                        this.membersById = new Map(data['data_entries'].map(member => [String(member.id), member]));
                         $(this.tableTarget).DataTable({
 
                             data: data['data_entries'],
@@ -712,7 +754,7 @@ class Attendees extends Controller{
 
                                 {data: 'id',
 
-                                render:(data) => `<a class="btn btn-danger" data-id=${data} data-action="click->attendees#deleteAttendee" href="#">Delete</a>`
+                                render:(data) => `<a class="btn btn-outline-success me-1" data-id=${data} data-action="click->attendees#openContactEditor" href="#">Edit</a><a class="btn btn-danger" data-id=${data} data-action="click->attendees#deleteAttendee" href="#">Delete</a>`
 
                                 }
 
@@ -772,6 +814,9 @@ class Attendees extends Controller{
 
                                             </button>-->
 
+                                            <button class="btn btn-sm btn-outline-success flex-grow-1" data-action="click->attendees#openContactEditor" data-id="${person.id}">
+                                                <i class="bi bi-pencil"></i> Edit
+                                            </button>
                                             <button class="btn btn-sm btn-outline-danger flex-grow-1" 
 
                                                     data-action="click->attendees#deleteAttendee" data-id="${person.id}">

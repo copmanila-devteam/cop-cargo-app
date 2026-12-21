@@ -445,3 +445,9 @@ class InviteClaimForm(forms.ModelForm):
             raise forms.ValidationError('You are already a member of this group.')
 
         return cleaned
+
+
+class MemberContactForm(forms.Form):
+    """1.24.51: the two contact details a leader may change on a member already on their list. Both may be left empty."""
+    mobile = forms.CharField(max_length=20, required=False, strip=True)
+    email = forms.EmailField(max_length=254, required=False)

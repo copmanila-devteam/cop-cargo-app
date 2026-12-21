@@ -332,6 +332,32 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
             form = PassengerForm()
             return render(request, self.template_name, {'form': form})
 
+    def patch(self, request, *args, **kwargs):
+        """1.24.51: change the mobile number and email of one of this leader's own members."""
+        from .forms import MemberContactForm
+        link = LeadersAttendees.objects.filter(attendee_id=self.kwargs.get('id'), leader=request.user).select_related('attendee').first()
+        if link is None:
+            return JsonResponse({'Status': 'Error', 'message': 'Member not found.'}, status=404)
+        try:
+            contact_details = json.loads(request.body or b'{}')
+        except ValueError:
+            contact_details = None
+        if not isinstance(contact_details, dict):
+            return JsonResponse({'Status': 'Error', 'message': 'The details could not be read. Try again.'}, status=400)
+        form = MemberContactForm({'mobile': str(contact_details.get('mobile') or ''), 'email': str(contact_details.get('email') or '')})
+        if not form.is_valid():
+            first_problem = next(iter(form.errors.values()))[0]
+            return JsonResponse({'Status': 'Error', 'message': first_problem}, status=400)
+        member = link.attendee
+        changed_fields = [field_name for field_name in ('mobile', 'email') if getattr(member, field_name) != form.cleaned_data[field_name]]
+        if changed_fields:
+            member.mobile, member.email = form.cleaned_data['mobile'], form.cleaned_data['email']
+            member.save(update_fields=['mobile', 'email'])
+            # The audit log says which details changed, never the number or the address itself
+            from ops_reports.audit import record_audit
+            record_audit('update_member_contact', 'Attendees', member.pk, None, {'member': str(member), 'changed': changed_fields}, actor=request.user)
+        return JsonResponse({'Status': 'Success', 'message': 'Saved.', 'mobile': member.mobile, 'email': member.email})
+
     def delete(self, request, *args, **kwargs):
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             try:

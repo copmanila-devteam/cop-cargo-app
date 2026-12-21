@@ -39,6 +39,7 @@ urlpatterns = [
     path('attendees/', AttendeeView.as_view(), name='manage-attendees'),
 
     path('attendees/<int:id>/delete/', AttendeeView.as_view(), name='delete-attendees'),
+    path('attendees/<int:id>/contact/', AttendeeView.as_view(), name='attendee-contact'),  # 1.24.51
 
     # Emmanuel Callado 2026-10-30: Go Group invite link (invite/<uuid>/ is public; the rest are leader-only)
     path('invite/<uuid:token>/', views.invite_view, name='invite'),

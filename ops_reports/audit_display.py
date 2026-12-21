@@ -27,7 +27,7 @@ ACTION_LABELS = {
     'delete_data': 'Deleted a list entry',
     # 1.24.42: plain wording for the trip, member, email and account entries
     'create_booking': 'Booked a trip', 'create_voucher': 'Voucher made', 'add_trip_member': 'Put a member on a trip',
-    'add_trip_photo': 'Uploaded a trip photo', 'add_remark': 'Wrote a remark', 'update_remark': 'Reworded a remark', 'add_member': 'Added a member', 'remove_member': 'Removed a member',
+    'add_trip_photo': 'Uploaded a trip photo', 'add_remark': 'Wrote a remark', 'update_remark': 'Reworded a remark', 'add_member': 'Added a member', 'update_member_contact': 'Changed a member mobile number or email', 'remove_member': 'Removed a member',
     'invite_sign_up': 'Signed up through an invite link', 'approve_invite_sign_up': 'Approved an invite sign-up',
     'decline_invite_sign_up': 'Declined an invite sign-up', 'send_email': 'Sent an email', 'export_download': 'Downloaded a file',
     'create_account': 'Created an account', 'sign_out': 'Signed out',

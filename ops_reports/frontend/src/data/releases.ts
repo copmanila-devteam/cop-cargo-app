@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.28', date: '2026-12-21', title: 'Browser and system versions on Sign-ins, with graphs',
+    changes: [
+      "Sign-ins: the Browser column now shows the version, such as Chrome 131, and a new System column shows the system and its version, such as Android 14.",
+      "Sign-ins: a new graph shows the sign-ins and the failed tries for each of the last 30 days. Show the numbers opens the same figures as a table.",
+      "Sign-ins: three new lists show which browsers, systems and devices people signed in with.",
+      "Windows 10 and Windows 11 show as Windows 10 or 11, because browsers describe both the same way.",
+    ],
+  },
+  {
     version: '1.24.27', date: '2026-12-21', title: 'People and their details inside User permissions',
     changes: [
       "User permissions: the page now lists every account under People, with a search for name, email, role or campus.",

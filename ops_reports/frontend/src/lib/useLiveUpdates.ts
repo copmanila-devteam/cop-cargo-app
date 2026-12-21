@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchLiveUpdates, VIEWER, type LiveUpdates } from './api';
+import { trackLiveRequest } from './liveActivity';
 
 /** How often the Live Board asks the portal whether anything new arrived. */
 export const LIVE_POLL_SECONDS = 30;
@@ -27,7 +28,7 @@ export function useLiveUpdates(isOnLiveBoard: boolean) {
     const poll = async () => {
       if (document.hidden) return;
       try {
-        const updates = await fetchLiveUpdates();
+        const updates = await trackLiveRequest(fetchLiveUpdates());
         if (!isActive) return;
         const before = previousUpdates.current;
         if (before) {

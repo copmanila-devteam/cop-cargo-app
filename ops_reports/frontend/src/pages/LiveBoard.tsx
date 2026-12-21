@@ -3,6 +3,7 @@ import { useReports } from '../state/ReportsContext';
 import { inScope } from '../lib/metrics';
 import { dateLabel, num } from '../lib/format';
 import { campusTotals, todayOf } from '../lib/liveBoard';
+import { useLiveActivity } from '../lib/liveActivity';
 import { Carousel } from '../components/Carousel';
 
 const ALL_CAMPUSES = 'All';
@@ -11,6 +12,8 @@ const ALL_CAMPUSES = 'All';
 export function LiveBoard() {
   const { dataset, scope, go } = useReports();
   const [selectedCampus, setSelectedCampus] = useState(ALL_CAMPUSES);
+  const { isChecking, lastCheckedAt } = useLiveActivity();
+  const lastCheckedTime = lastCheckedAt ? new Date(lastCheckedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
   const today = todayOf(dataset);
   const todaysTrips = dataset.rows.filter(trip => trip.date === today && inScope(trip, scope)).sort((trip, otherTrip) => (trip.timestamp < otherTrip.timestamp ? 1 : -1));
   const campusesInScope = scope.campus === ALL_CAMPUSES ? dataset.campuses : dataset.campuses.filter(campus => campus === scope.campus);
@@ -22,6 +25,11 @@ export function LiveBoard() {
   return (
     <section className="sec">
       <div className="hd"><div><h2>Live board</h2><p className="sub">Everything booked today, {dateLabel(today)}. The portal is checked every 30 seconds and the records refresh every minute. New arrivals show first.</p></div></div>
+      {/* The trips stay on screen while the portal is asked for new ones; only this bar moves. */}
+      <div className={'live-bar' + (isChecking ? ' on' : '')} role="status" aria-live="polite">
+        <div className="live-bar-track" aria-hidden="true"><i /></div>
+        <span className="live-bar-text">{isChecking ? 'Checking for new trips…' : lastCheckedTime ? `Up to date. Last checked ${lastCheckedTime}.` : 'Waiting for the first check.'}</span>
+      </div>
       <Carousel label="Campuses today">
         <button type="button" aria-pressed={shownCampus === ALL_CAMPUSES} className={'card kpi' + (shownCampus === ALL_CAMPUSES ? ' on' : '')} onClick={() => setSelectedCampus(ALL_CAMPUSES)}>
           <div className="l">All campuses</div><div className="n">{num(todaysTrips.length)}</div><div className="s">{summaryOf(todaysTrips.reduce((total, trip) => total + trip.memberCount, 0), lateToday)}</div></button>

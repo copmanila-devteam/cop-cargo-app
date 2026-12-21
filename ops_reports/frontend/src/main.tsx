@@ -6,6 +6,7 @@ import { AppSkeleton } from './components/Skeleton';
 import { ReportsProvider } from './state/ReportsContext';
 import { buildDataset, type Dataset } from './lib/dataset';
 import { fetchRecords, rememberViewer } from './lib/api';
+import { trackLiveRequest } from './lib/liveActivity';
 import { currentSignInToken, readCachedRecords, saveCachedRecords } from './lib/recordsCache';
 import { parseCashierExport } from './lib/xlsxio';
 
@@ -54,7 +55,7 @@ function Root() {
     const timer = window.setInterval(async () => {
       try {
         const range = { start: `${today().slice(0, 4)}-01-01`, end: today() };
-        const fresh = await fetchRecords(range);
+        const fresh = await trackLiveRequest(fetchRecords(range));
         if (!fresh.records.length) return;
         saveCachedRecords(range.start, range.end, fresh);
         setLoad({ s: 'ready', ds: buildDataset(fresh.records, fresh.exported_at || today(), fresh.approvals), source: 'api' });

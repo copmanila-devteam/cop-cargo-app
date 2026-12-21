@@ -320,6 +320,8 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
                         'first_name': item.attendee.first_name,
                         'middle_name': item.attendee.middle_name,
                         'last_name': item.attendee.last_name,
+                        'mobile': item.attendee.mobile,
+                        'email': item.attendee.email,
                     }
                 for item in data_items
                 ]
@@ -363,6 +365,8 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
                 'first_name': data.get('first_name').strip(),
                 'middle_name':data.get('middle_name').strip(),
                 'last_name':data.get('last_name').strip(),
+                'mobile': (data.get('mobile') or '').strip(),
+                'email': (data.get('email') or '').strip(),
             }
 
 
@@ -374,7 +378,8 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
                     middle_name = form.cleaned_data.get('middle_name')
                     last_name = form.cleaned_data.get('last_name')
 
-                    new_entry = Attendees(cop_id=cop_id, first_name=first_name, middle_name=middle_name, last_name=last_name)
+                    new_entry = Attendees(cop_id=cop_id, first_name=first_name, middle_name=middle_name, last_name=last_name,
+                                          mobile=form.cleaned_data.get('mobile') or '', email=form.cleaned_data.get('email') or '')
                     new_entry.save()
 
                     if LeadersAttendees.objects.filter(leader=self.request.user,attendee__first_name=new_entry.first_name, attendee__middle_name=new_entry.middle_name,attendee__last_name=new_entry.last_name).exists():
@@ -666,6 +671,8 @@ def _approve_claim(leader, claim):
                 first_name=claim.first_name,
                 middle_name=claim.middle_name,
                 last_name=claim.last_name,
+                mobile=claim.mobile,
+                email=claim.email,
             )
         if not LeadersAttendees.objects.filter(leader=leader, attendee=attendee).exists():
             LeadersAttendees.objects.create(leader=leader, attendee=attendee)

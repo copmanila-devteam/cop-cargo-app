@@ -116,6 +116,10 @@ class Attendees(models.Model):
     )
 
 
+    # 1.24.39: optional contact details, typed by the leader or carried over from the invite sign-up
+    mobile = models.CharField(max_length=20, blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+
     class Meta:
 
         db_table = 'user'
@@ -253,7 +257,7 @@ class InviteClaim(models.Model):
 
     last_name = models.CharField(max_length=250)
 
-    # Attendees has no mobile/email fields, so the contact details stay here for the leader to see
+    # What the person typed when signing up. Since 1.24.39 an approved sign-up also copies these to the member.
     mobile = models.CharField(max_length=20)
 
     email = models.EmailField()

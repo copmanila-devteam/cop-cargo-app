@@ -146,11 +146,16 @@
 
         }
 
-        /* Required fields glow softly until they hold a valid answer. */
-        .input-group input[required]:invalid,
-        .input-group select[required]:invalid {
+        /* With many campuses the dropdown becomes a search box (static/js/cargo-combobox.js); it takes the full width like the other fields. */
+        .input-group .cargo-combobox { flex: 1 1 100%; width: 100%; }
+        .input-group .cargo-combobox-input { width: 100%; padding: 12px 15px; font-size: 16px; border-radius: 6px !important; }
 
-            border-color: #0a7d5a;
+        /* Required fields glow softly until they hold a valid answer. !important: cargo-theme.css sets the dropdown border with !important. */
+        .input-group input[required]:invalid,
+        .input-group select[required]:invalid,
+        .input-group .cargo-combobox:has(select[required]:invalid) .cargo-combobox-input {
+
+            border-color: #0a7d5a !important;
 
             box-shadow: 0 0 0 3px rgba(10, 125, 90, 0.18), 0 0 10px rgba(10, 125, 90, 0.25);
 
@@ -354,7 +359,7 @@
 
         <div class="input-group">
 
-            {{form.campus.label_tag}}
+            {{form.campus.label}}
 
             {{form.campus}}
 

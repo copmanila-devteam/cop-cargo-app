@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.53', date: '2026-12-21', title: 'Hide origins that were never used',
+    changes: [
+      "Manage data, Cities: a new checkbox hides every origin that no trip ever started from. They leave the dropdowns in one step.",
+      "Untick it to show them again. Origins used in at least one trip are never touched.",
+      "A single origin is still hidden or shown from its own View window, with Hidden from dropdowns.",
+    ],
+  },
+  {
     version: '1.24.52', date: '2026-12-21', title: 'View first, Edit and Delete inside',
     changes: [
       "User permissions and Manage data: the View button is now the first thing in each row, so it is reached without scrolling sideways.",

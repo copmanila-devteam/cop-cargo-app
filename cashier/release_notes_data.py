@@ -3,6 +3,15 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.50',
+        'date': date(2026, 12, 21),
+        'title': 'Reworded remarks in the audit log',
+        'changes': [
+            "System Admin: the audit log now records when a remark on a trip is reworded, with the wording before and after.",
+            "Saving the same wording again adds no entry.",
+        ]
+    },
+    {
         'version': '1.24.49',
         'date': date(2026, 12, 21),
         'title': 'Enter password button on locked pages',

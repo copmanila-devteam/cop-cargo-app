@@ -18,6 +18,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.50', date: '2026-12-21', title: 'Reworded remarks in the audit log',
+    changes: [
+      "System Admin: the audit log now records when a remark on a trip is reworded, with the wording before and after.",
+      "Saving the same wording again adds no entry.",
+    ],
+  },
+  {
     version: '1.24.49', date: '2026-12-21', title: 'Enter password button on locked pages',
     changes: [
       "User permissions and Manage data: when the password window is closed without confirming, the page now shows an Enter password button. Before, the page had to be reloaded.",

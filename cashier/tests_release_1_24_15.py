@@ -121,7 +121,7 @@ class DeleteAccountsTests(ManageDeleteTestCase):
         related = {record["name"]: record["count"] for record in plan["related"]}
         self.assertEqual(related["Trips and bookings"], 1)
         self.assertEqual(related["Vouchers"], 1)
-        response = self.delete("users", self.leader.id, password=PASSWORD, confirmed_related=plan["related_total"])
+        response = self.delete("users", self.leader.id, password=PASSWORD, confirmed_related=plan["related_total"], confirm_text=self.leader.email)  # email typed since 1.24.45
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(get_user_model().objects.filter(pk=self.leader.pk).exists())
         self.assertEqual(Cashier.objects.count(), 0)
@@ -167,7 +167,7 @@ class DeleteAccountsTests(ManageDeleteTestCase):
 class ManageDataPageTests(SimpleTestCase):
     def test_delete_window_shows_related_records_and_asks_for_the_password(self):
         page = (FRONTEND_FOLDER / "src" / "pages" / "ManageData.tsx").read_text(encoding="utf-8")
-        for expected in ("function DeleteDialog(", 'type="password"', "Delete permanently", "will be deleted with it", "deleteManageRow(table.key, row.id, password, plan.related_total)", "Search every row"):
+        for expected in ("function DeleteDialog(", 'type="password"', "Delete permanently", "will be deleted with it", "deleteManageRow(table.key, row.id, password, plan.related_total, typedConfirmText)", "Search every row"):
             self.assertIn(expected, page)
         self.assertNotIn("window.confirm", page)
 

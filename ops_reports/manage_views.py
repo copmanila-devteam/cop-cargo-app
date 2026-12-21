@@ -410,7 +410,13 @@ def delete_plan(user, table, instance):
         return {"label": label, "related": [], "related_total": 0, "can_delete": False, "reason": "This is used by other records that must be kept, so it cannot be deleted."}
     related_total = sum(record["count"] for record in related)
     reason = delete_refusal(user, table, instance, related_total)
-    return {"label": label, "related": related, "related_total": related_total, "can_delete": not reason, "reason": reason}
+    return {"label": label, "related": related, "related_total": related_total, "can_delete": not reason, "reason": reason,
+            "confirm_text": text_to_type_before_delete(table, instance)}
+
+
+def text_to_type_before_delete(table, instance):
+    """1.24.45: an account is deleted only after its email is typed, so the wrong row is never deleted by a slip. "" for other lists."""
+    return (instance.email or "") if table.model is UserType else ""
 
 
 def find_row(request, table_key, row_id):
@@ -495,6 +501,8 @@ def delete_row(request, table, instance):
     refusal = wrong_password_response(request, str(body.get("password") or ""))
     if refusal:
         return refusal
+    if plan["confirm_text"] and str(body.get("confirm_text") or "").strip().lower() != plan["confirm_text"].lower():
+        return JsonResponse({"error": f"Type {plan['confirm_text']} exactly to delete this account."}, status=400)
     if plan["related_total"] > 0 and body.get("confirmed_related") != plan["related_total"]:
         return JsonResponse({"error": "The records that would be deleted with this one have changed. Review them and confirm again.", **plan}, status=409)
     object_id = str(instance.pk)

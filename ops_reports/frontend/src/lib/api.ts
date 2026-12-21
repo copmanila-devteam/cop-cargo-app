@@ -259,7 +259,9 @@ export interface ManageTable {
   row_limit?: number; total_rows?: number;
 }
 /** What deleting one row would also delete, and whether this person may delete it. */
-export interface DeletePlan { label: string; related: { name: string; count: number }[]; related_total: number; can_delete: boolean; reason: string }
+export interface DeletePlan { label: string; related: { name: string; count: number }[]; related_total: number; can_delete: boolean; reason: string;
+  /** Not empty for an account: its email, which must be typed before the delete. */
+  confirm_text?: string }
 export const fetchManageTables = () => sendPortalJson<{ tables: { key: string; label: string }[] }>(`${API_ROOT}manage/`);
 export const fetchManageTable = (tableKey: string, searchText = '') =>
   sendPortalJson<ManageTable>(`${API_ROOT}manage/${tableKey}/${searchText ? `?search=${encodeURIComponent(searchText)}` : ''}`);
@@ -268,8 +270,8 @@ export const createManageRow = (tableKey: string, values: Record<string, unknown
 export const updateManageRow = (tableKey: string, rowId: number, values: Record<string, unknown>) =>
   sendPortalJson<{ row: ManageRow }>(`${API_ROOT}manage/${tableKey}/${rowId}/`, values, 'PATCH');
 /** The portal checks the password on every delete, and that `confirmedRelated` is still the number of records that go with the row. */
-export const deleteManageRow = (tableKey: string, rowId: number, password: string, confirmedRelated: number) =>
-  sendPortalJson<{ ok: boolean }>(`${API_ROOT}manage/${tableKey}/${rowId}/`, { password, confirmed_related: confirmedRelated }, 'DELETE');
+export const deleteManageRow = (tableKey: string, rowId: number, password: string, confirmedRelated: number, confirmText = '') =>
+  sendPortalJson<{ ok: boolean }>(`${API_ROOT}manage/${tableKey}/${rowId}/`, { password, confirmed_related: confirmedRelated, confirm_text: confirmText }, 'DELETE');
 
 /* ---------- Notifications: alert feed, own email opt-in, live updates ---------- */
 

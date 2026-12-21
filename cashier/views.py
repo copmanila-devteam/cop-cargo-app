@@ -45,7 +45,7 @@ import secrets
 from .remarks_views import REMARK_EXPORT_HEADERS, get_role_remarks, latest_role_remarks_for, remark_export_cells
 from .remarks_views import read_decision_remark, record_account_decision, save_decision_remark
 from ops_reports.permissions import has_permission
-from .utils import schedules_for_campus, event_for_campus, event_day_codes, days_until, WEEKDAY_CODES
+from .utils import schedules_for_campus, event_for_campus, days_until, WEEKDAY_CODES
 import logging
 
 logger = logging.getLogger(__name__)
@@ -104,6 +104,11 @@ def release_notes(request):
     return render(request, 'release_notes.html', context)
 
 
+def special_event_label(event):
+    """The event's name with "Special Event: " in front, unless it already starts that way."""
+    return event.name if event.name.lower().startswith('special event') else f"Special Event: {event.name}"
+
+
 @login_required
 def get_schedules(request):
     try:
@@ -111,27 +116,24 @@ def get_schedules(request):
     except (TypeError, ValueError):
         return JsonResponse([], safe=False)
 
-    # If an Event runs on this campus today, the schedules on its remaining days are labelled with it and listed first
-    today = timezone.localdate()
-    event = event_for_campus(campus_id, today)
-    event_days = event_day_codes(event, today) if event else set()
-    # Don't double the prefix for events already named "Special Event: ..."
-    event_label = event and (event.name if event.name.lower().startswith('special event') else f"Special Event: {event.name}")
-
     # Chronological from today: today's schedules first, then the next days', each by time.
-    # The event's remaining days start today, so its schedules come first.
+    today = timezone.localdate()
     schedules = sorted(
         schedules_for_campus(campus_id),
         key=lambda schedule: (days_until(schedule.days, today), schedule.time),
     )
 
+    # 1.24.35: each schedule is labelled with the Event running on the date it next falls on, so an event later this
+    # week (e.g. a Thursday service seen on Monday) shows before its day. Before, only an event running today was shown.
     data = []
     for schedule in schedules:
-        is_special = schedule.days in event_days
+        next_service_day = today + timedelta(days=days_until(schedule.days, today))
+        event = event_for_campus(campus_id, next_service_day)
         data.append({
             'id': schedule.id,
-            'name': f"{event_label} | {schedule}" if is_special else str(schedule),
-            'is_special': is_special,
+            'name': f"{special_event_label(event)} | {schedule}" if event else str(schedule),
+            'is_special': bool(event),
+            'date': next_service_day.isoformat(),
         })
 
     return JsonResponse(data, safe=False)

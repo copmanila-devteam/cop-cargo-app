@@ -29,6 +29,7 @@
                         <th>First Name</th>
                         <th>Last Name</th>
                         <th>Email</th>
+                        <th>Remarks</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -113,6 +114,13 @@
     <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 
     <script type="module">
+        // 1.24.43: the earlier decision on this account, filed under the role of who decided (for example "Pastor Remarks").
+        function decisionRemarkHtml(decision) {
+            if (!decision) return '<span class="text-muted">None</span>';
+            const escapeHtml = text => String(text ?? '').replace(/[&<>"']/g, character => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[character]));
+            return `<span class="small"><strong>${escapeHtml(decision.role || 'Decision')} Remarks</strong><br>${escapeHtml(decision.decision)}: ${escapeHtml(decision.remarks || 'No remarks written')}<br><span class="text-muted">${escapeHtml(decision.decided_by)}, ${escapeHtml(decision.decided_at)}</span></span>`;
+        }
+
         import { Application, Controller } from "https://unpkg.com/@hotwired/stimulus/dist/stimulus.js";
         window.Stimulus = Application.start();
 
@@ -164,6 +172,7 @@
                         <td><strong>${leader.first_name}</strong></td>
                         <td>${leader.last_name}</td>
                         <td>${leader.email}</td>
+                        <td>${decisionRemarkHtml(leader.decision)}</td>
                         <td>
                             <div class="action-buttons">
                                 <button class="btn-approve" onclick="showApprovalConfirmation(${leader.id})">

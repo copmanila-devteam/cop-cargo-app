@@ -29,6 +29,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from Account.models import UserType
 from cashier.models import Campus, Cashier, City, Event, Matrix, ServiceSchedule, SubsidyType, Vehicle
 
+from cashier.remarks_views import latest_account_decisions
 from .audit import record_audit
 from .models import RolePermission, UserPermission
 from .permissions import MATRIX_ROLES, PERMISSION_BY_CODE, can_edit_fare_for_campus, has_permission, permission_matrix
@@ -218,7 +219,7 @@ def gated(view):
 
 # ---------- permissions matrix ----------
 
-def account_details(person):
+def account_details(person, decision=None):
     """What the side panel in User permissions shows about an account: the Manage data fields plus the sign-in facts."""
     return {
         "first_name": person.first_name or "", "last_name": person.last_name or "", "role_name": person.get_type_display(),
@@ -226,6 +227,8 @@ def account_details(person):
         "go_group_id": person.go_group_id, "date_joined": local_time_text(person.date_joined)[:10],
         "date_approved": person.date_approved.isoformat() if person.date_approved else "",
         "last_sign_in": local_time_text(person.last_login),
+        # 1.24.43: the latest approve or reject of a leader account, with its remark and the role of who decided
+        "decision": decision,
     }
 
 
@@ -240,12 +243,14 @@ def permissions_api(request):
     own_changes = {}
     for change in UserPermission.objects.all():
         own_changes.setdefault(change.user_id, {})[change.permission] = change.allowed
-    for person in UserType.objects.select_related("campus").order_by("type", "first_name", "last_name", "email"):
+    all_people = list(UserType.objects.select_related("campus").order_by("type", "first_name", "last_name", "email"))
+    account_decisions = latest_account_decisions([person.pk for person in all_people if person.type == "LE"])
+    for person in all_people:
         people.append({
             "id": person.pk, "name": f"{person.first_name or ''} {person.last_name or ''}".strip() or person.email,
             "email": person.email, "role": person.type, "campus": person.campus.name if person.campus else "",
             "changes": own_changes.get(person.pk, {}),
-            "details": account_details(person),
+            "details": account_details(person, account_decisions.get(person.pk)),
             "effective": {code: has_permission(person, code) for code in PERMISSION_BY_CODE},
         })
     return JsonResponse({**permission_matrix(), "people": people})

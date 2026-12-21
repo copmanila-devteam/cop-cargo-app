@@ -43,7 +43,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 import openpyxl
 import secrets
 from .remarks_views import REMARK_EXPORT_HEADERS, get_role_remarks, latest_role_remarks_for, remark_export_cells
-from .remarks_views import read_decision_remark, record_account_decision, save_decision_remark
+from .remarks_views import latest_account_decisions, read_decision_remark, record_account_decision, save_decision_remark
 from ops_reports.permissions import has_permission
 from .utils import schedules_for_campus, event_for_campus, days_until, WEEKDAY_CODES
 import logging
@@ -2476,6 +2476,8 @@ def leaders_api_list(request):
         pending_leaders = campus_leaders.filter(is_active_leader=False,is_active=True)
 
 
+        # 1.24.43: why each account was approved or rejected before, if it ever was
+        earlier_decisions = latest_account_decisions([leader.id for leader in pending_leaders])
         leaders_data = []
 
         for leader in pending_leaders:
@@ -2492,6 +2494,7 @@ def leaders_api_list(request):
                 'last_name': leader.last_name,
 
                 'email': leader.email,
+                'decision': earlier_decisions.get(leader.id),
 
             })
 

@@ -232,7 +232,10 @@ export interface PersonDetails {
   first_name: string; last_name: string; role_name: string;
   is_active: boolean; is_active_leader: boolean; is_system_admin: boolean;
   go_group_id: number | null; date_joined: string; date_approved: string; last_sign_in: string;
+  decision?: AccountDecision | null;
 }
+/** The latest approve or reject of a leader account; role is the role of the person who decided. */
+export interface AccountDecision { decision: string; remarks: string; role: string; decided_by: string; decided_at: string }
 export interface MatrixPerson {
   id: number; name: string; email: string; role: string; campus: string;
   details: PersonDetails;

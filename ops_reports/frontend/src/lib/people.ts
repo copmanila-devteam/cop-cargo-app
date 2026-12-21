@@ -19,6 +19,7 @@ export const personalChangeCount = (person: MatrixPerson) => Object.keys(person.
 /** Label and value pairs for the side panel, in reading order. */
 export function accountFacts(person: MatrixPerson): [label: string, value: string][] {
   const details = person.details;
+  const decision = details.decision;
   return [
     ['First name', details.first_name || 'Not set'],
     ['Last name', details.last_name || 'Not set'],
@@ -30,6 +31,7 @@ export function accountFacts(person: MatrixPerson): [label: string, value: strin
     ['Go Group ID', details.go_group_id == null ? 'Not set' : String(details.go_group_id)],
     ['Joined', details.date_joined || 'Not recorded'],
     ['Approved on', details.date_approved || 'Not recorded'],
+    ...(decision ? [[`${decision.role || 'Decision'} Remarks`, `${decision.decision}: ${decision.remarks || 'No remarks written'} (${decision.decided_by}, ${decision.decided_at})`] as [string, string]] : []),
     ['Last sign-in', details.last_sign_in || 'Never signed in'],
     ['Personal permissions', personalChangeCount(person) ? `${personalChangeCount(person)} changed from the role` : 'Follows the role'],
   ];

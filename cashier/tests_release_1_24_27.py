@@ -43,7 +43,7 @@ class PeopleDetailsApiTests(TestCase):
         self.assertEqual(leader["details"], {
             "first_name": "Paul", "last_name": "Reyes", "role_name": self.leader.get_type_display(), "is_active": True, "is_active_leader": True,
             "is_system_admin": False, "go_group_id": 4321, "date_joined": timezone.localtime(self.leader.date_joined).strftime("%Y-%m-%d"),
-            "date_approved": "2026-03-09", "last_sign_in": "",
+            "date_approved": "2026-03-09", "last_sign_in": "", "decision": None,  # decision added in 1.24.43
         })
 
     def test_missing_facts_are_empty_not_errors(self):

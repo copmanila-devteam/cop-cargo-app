@@ -76,6 +76,41 @@ def record_account_decision(leader_account, decided_by, was_approved, remark):
                  new_value={'leader': leader_account.email, 'remarks': remark}, actor=decided_by)
 
 
+ACCOUNT_DECISION_WORDS = {'leader_account_approved': 'Approved', 'leader_account_rejected': 'Rejected'}
+
+
+def role_name_of(user):
+    """The role a remark is filed under: the person's account type, or System Admin for an administrator."""
+    if user is None:
+        return ''
+    return 'System Admin' if user.is_superuser else user.get_type_display()
+
+
+def latest_account_decisions(account_ids):
+    """
+    1.24.43: the latest approve or reject decision of each leader account, read from the audit log where
+    record_account_decision keeps it: {account id: {decision, remarks, role, decided_by, decided_at}}.
+    The role is the role of the person who was signed in when deciding, so the page can say "Pastor Remarks".
+    """
+    from ops_reports.models import AuditLog
+    decisions = {}
+    entries = (AuditLog.objects
+               .filter(action__in=list(ACCOUNT_DECISION_WORDS), model='UserType', object_id__in=[str(account_id) for account_id in account_ids])
+               .select_related('actor')
+               .order_by('created_at', 'id'))
+    for entry in entries:  # ascending, so the latest decision of each account wins
+        decided_by = entry.actor
+        full_name = f'{decided_by.first_name or ""} {decided_by.last_name or ""}'.strip() if decided_by else ''
+        decisions[int(entry.object_id)] = {
+            'decision': ACCOUNT_DECISION_WORDS[entry.action],
+            'remarks': str((entry.new_value or {}).get('remarks') or ''),
+            'role': role_name_of(decided_by),
+            'decided_by': full_name or entry.actor_email,
+            'decided_at': timezone.localtime(entry.created_at).strftime('%Y-%m-%d %H:%M'),
+        }
+    return decisions
+
+
 def serialize_remark(remark):
     user = remark.user
     return {

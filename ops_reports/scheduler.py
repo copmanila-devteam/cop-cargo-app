@@ -16,7 +16,7 @@ import time
 from django.conf import settings
 from django.db import close_old_connections
 
-from .backup_tools import BACKUP_FOLDER, BackupError, make_database_backup, record_backup_file, sync_backup_records
+from .backup_tools import BACKUP_FOLDER, BackupError, make_database_backup, record_backup_file, screenshot_archive_for, sync_backup_records
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +51,10 @@ def prune_automatic_backups():
     for old_file in files[keep:]:
         try:
             old_file.unlink()
+            # 1.24.46: the screenshots saved with that backup go with it
+            old_screenshots = screenshot_archive_for(old_file)
+            if old_screenshots is not None:
+                old_screenshots.unlink(missing_ok=True)
         except OSError:
             logger.warning("Could not remove the old backup %s", old_file.name)
 

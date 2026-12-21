@@ -28,7 +28,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from .audit import record_audit
 from .audit_display import AuditDescriber
-from .backup_tools import STATUS_MISSING, BackupError, BACKUP_FOLDER, backup_kind_of, backup_path_for, make_database_backup, restore_sqlite_backup, sync_backup_records
+from .backup_tools import STATUS_MISSING, BackupError, BACKUP_FOLDER, backup_kind_of, backup_path_for, make_database_backup, restore_sqlite_backup, sync_backup_records, screenshot_archive_for
 from .issues_views import local_time_text, person_name
 from .models import AuditLog, Backup, LoginAttempt, MaintenanceSetting
 from .maintenance import current_maintenance_state
@@ -240,7 +240,9 @@ def backups_api(request):
         except BackupError as problem:
             return JsonResponse({"error": str(problem)}, status=400)
         record_audit("backup_now", "Backup", backup_file.name, None, {"file": backup_file.name})
-        return JsonResponse({**backups_payload(), "message": f"Backup {backup_file.name} created."})
+        screenshots_file = screenshot_archive_for(backup_file)
+        screenshots_note = f" Issue screenshots saved as {screenshots_file.name}." if screenshots_file is not None and screenshots_file.is_file() else ""
+        return JsonResponse({**backups_payload(), "message": f"Backup {backup_file.name} created.{screenshots_note}"})
     return JsonResponse(backups_payload())
 
 

@@ -183,6 +183,7 @@ def to_record(cashier, attendees, request, role_remarks=None):
         key=lambda passenger: passenger["name"].lower(),
     )
     return {
+        "cashier_id": getattr(cashier, "id", 0) or 0,
         "leader_name": name,
         "origin": cashier.start_location.name if cashier.start_location else "",
         "campus": campus.removeprefix("Campus ").strip(),

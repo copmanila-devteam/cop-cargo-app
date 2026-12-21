@@ -1,5 +1,6 @@
 /** One cashier record as the API (or the .xlsx import) delivers it. */
 export interface ApiRecord {
+  cashier_id?: number;     // the portal record, needed to release an amount
   leader_name: string;     // "" when blank → shown as "(No name)"
   origin: string;          // e.g. "Main (Pasay)"
   campus: string;          // without the leading "Campus ", e.g. "Main"
@@ -60,6 +61,7 @@ export interface Passenger { name: string; cop_id: number | null }
 /** Normalised record used by every report. */
 export interface Trip {
   id: number;
+  cashierId: number;        // 0 when the source has no portal id (an uploaded export)
   driverName: string;
   origin: string;
   campus: string;

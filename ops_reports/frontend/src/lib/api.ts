@@ -145,6 +145,21 @@ async function postPortalAction(url: string, remarks = ''): Promise<ActionResult
   }
 }
 
+/** Finance only: sets the amount released for one approved trip. The remark is optional and says why the amount changed. */
+export async function releaseAmount(cashierId: number, amountReleased: number, remarks = ''): Promise<ActionResult> {
+  try {
+    const response = await fetch(`/update_amount/${cashierId}/`, {
+      method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': VIEWER?.csrf || '', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount_released: amountReleased, remarks }),
+    });
+    const body = await response.json().catch(() => ({}));
+    const succeeded = response.ok && body.status === 'success';
+    return { ok: succeeded, message: body.message || (succeeded ? 'Amount saved.' : `The portal returned ${response.status}.`) };
+  } catch {
+    return { ok: false, message: 'Could not reach the portal. Check your connection and try again.' };
+  }
+}
+
 export interface PendingBooking {
   id: number; leader_first_name: string; leader_last_name: string; date: string; time_arrived: string | null;
   start_location: string | null; campus: string | null; vehicle: string | null; plate_num: string; subsidy_type: string | null;

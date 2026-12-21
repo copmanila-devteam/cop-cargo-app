@@ -92,7 +92,8 @@ export function wowRows(dataset: Dataset, period: Period, scope: Scope, rule: Un
 }
 
 /** One role's remark for a spreadsheet cell: the text, then who wrote it. Empty when that role left none. */
-const roleRemarkCell = (remark: RoleRemark | null) => (remark ? `${remark.text} (${remark.by})` : '');
+/** Only the remark itself: the sheet does not name who wrote it, so no account name or email leaves the app. */
+const roleRemarkCell = (remark: RoleRemark | null) => (remark ? remark.text : '');
 
 /** Build and download an .xlsx: records, by-campus summary, and the last 3 weeks' WoW comparisons. */
 export function downloadXlsx(trips: Trip[], dataset: Dataset, period: Period, scope: Scope, rule: UnpaidRule, filename: string) {

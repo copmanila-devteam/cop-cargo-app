@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.60', date: '2026-12-21', title: 'Finance can change an amount with a remark, exports without usernames',
+    changes: [
+      "Finance: an Amount button in the Records drawer changes the amount released for an approved trip whose voucher is not verified, with an optional remark that says why",
+      "Only people allowed to release vouchers can change an amount, and the server now checks it",
+      "Excel exports show the remark text only, without the name or email of who wrote it",
+    ],
+  },
+  {
     version: '1.24.59', date: '2026-12-21', title: 'View button on the right in Manage data and User permissions',
     changes: [
       "The View button is now in the last column, on the right, and text in these tables is left-aligned",

@@ -1,4 +1,5 @@
 import json
+import math
 import uuid
 import threading
 from bson import ObjectId
@@ -1864,17 +1865,30 @@ def update_remarks(request, pk):
 @login_required
 @require_POST
 def update_amount(request, pk):
+    # 1.24.60: releasing or changing an amount is the same duty as verifying a voucher
+    if not has_permission(request.user, 'release_vouchers'):
+        return JsonResponse({'status': 'error', 'message': 'You are not allowed to release amounts.'}, status=403)
     try:
         # 1. Get the entry
         entry = get_object_or_404(Cashier, pk=pk)
+        if entry.rejected or entry.approved_by is None:
+            return JsonResponse({'status': 'error', 'message': 'Only approved trips can have an amount released.'}, status=400)
+        if entry.completed:
+            return JsonResponse({'status': 'error', 'message': 'The voucher is already verified, so the amount can no longer change.'}, status=400)
 
-        # 2. Parse JSON data
+        # 2. Parse JSON data. Remarks are optional and explain why the amount changed.
         data = json.loads(request.body)
         new_amount = data.get('amount_released')
+        amount_remark, remark_error = read_decision_remark(request, is_required=False)
+        if remark_error:
+            return JsonResponse({'status': 'error', 'message': remark_error}, status=400)
 
         if new_amount is not None:
             # 3. Update fields
-            entry.amount_released = float(new_amount)
+            amount_as_number = float(new_amount)
+            if not math.isfinite(amount_as_number) or amount_as_number < 0:
+                return JsonResponse({'status': 'error', 'message': 'The amount must be zero or more.'}, status=400)
+            entry.amount_released = amount_as_number
 
             # Automatically set the cashier who approved this release
             # Assuming request.user is linked to your UserType model
@@ -1886,6 +1900,7 @@ def update_amount(request, pk):
                 entry.subsidy_amount = entry.vehicle.peso_price
 
             entry.save()
+            save_decision_remark(entry, request.user, amount_remark)
 
             return JsonResponse({
                 'status': 'success',

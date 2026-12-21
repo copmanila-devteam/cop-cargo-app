@@ -4,14 +4,15 @@ import { ProofModal } from './ProofModal';
 import { useReports } from '../state/ReportsContext';
 import { dateLabel, peso, peso2, timeLabel } from '../lib/format';
 import { VIEWER } from '../lib/api';
-import { canSeeAmounts } from '../lib/roles';
+import { canSeeAmounts, roleFromViewer } from '../lib/roles';
+import { AmountEditor } from './AmountEditor';
 import { remarkCountOf } from '../lib/metrics';
 import type { RoleRemark, RoleRemarks } from '../lib/types';
 
 const NOT_RECORDED = <span className="na">Not recorded</span>;
 
 export function RecordDrawer() {
-  const { dataset, ui, setUi, go } = useReports();
+  const { dataset, ui, setUi, go, reload } = useReports();
   const openTrip = ui.open != null ? dataset.rows.find(trip => trip.id === ui.open) : undefined;
   const closeRef = useRef<HTMLButtonElement>(null);
   const [proofOpen, setProofOpen] = useState(false);
@@ -32,6 +33,8 @@ export function RecordDrawer() {
     { who: 'Pastor', code: 'PTR' }, { who: 'Cashier', code: 'FI' }, { who: 'Accounting', code: 'ACNT' },
   ];
   const remarkCount = remarkCountOf(openTrip);
+  // Finance only, and only until the voucher is verified. The server checks the same rules.
+  const canAdjustAmount = roleFromViewer(VIEWER) === 'cashier' && (VIEWER?.permissions ?? []).includes('release_vouchers') && !openTrip.isCompleted && openTrip.cashierId > 0;
   const Box = ({ who, remark }: { who: string; remark: RoleRemark | null }) => (
     <div className="rmk"><div className="rh"><b>{who}</b>{remark ? <span className="sub">{remark.by} · {dateLabel(remark.at.slice(0, 10))} {timeLabel(remark.at)}</span> : null}</div>
       {remark ? <p>{remark.text}</p> : <p className="na">No {who} remark yet</p>}</div>
@@ -93,6 +96,7 @@ export function RecordDrawer() {
               <dt>Vehicle</dt><dd>{openTrip.vehicle}</dd><dt>Plate number</dt><dd>{openTrip.plate || NOT_RECORDED}</dd><dt>Subsidy type</dt><dd>{openTrip.subsidyType || NOT_RECORDED}</dd>
               {canSeeAmounts(VIEWER) ? <><dt>Subsidy amount</dt><dd>{peso2(openTrip.subsidyAmount)}</dd><dt>Amount released</dt><dd>{peso2(openTrip.releasedAmount)}</dd></> : null}
             </dl>
+            {canAdjustAmount ? <AmountEditor key={openTrip.cashierId} trip={openTrip} onSaved={reload} /> : null}
           </>
         )}
         <button className="go" style={{ alignSelf: 'flex-start' }} onClick={() => go('records', { leader: openTrip.driverName })}>All records for {openTrip.driverName}</button>

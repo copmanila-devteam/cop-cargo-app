@@ -55,12 +55,12 @@ class RemarkExportColumnTests(SimpleTestCase):
     def test_each_owner_has_a_column(self):
         self.assertEqual(REMARK_EXPORT_HEADERS, ["System Remarks", "Pastor Remarks", "Cashier Remarks", "Accounting Remarks"])
 
-    def test_cells_follow_the_header_order_and_name_the_author(self):
+    def test_cells_follow_the_header_order_and_never_name_the_author(self):
         trip = SimpleNamespace(pk=7, remarks="(LATE - 12 mins)")
         remarks_by_trip = {7: {"PTR": {"description": "Approved late arrival", "user_name": "Daniel Cruz"},
                                "ACNT": {"description": "Checked", "user_name": "Noel Aquino"}}}
         self.assertEqual(remark_export_cells(trip, remarks_by_trip),
-                         ["(LATE - 12 mins)", "Approved late arrival (Daniel Cruz)", "", "Checked (Noel Aquino)"])
+                         ["(LATE - 12 mins)", "Approved late arrival", "", "Checked"])
 
     def test_a_trip_without_any_remark_has_four_empty_cells(self):
         self.assertEqual(remark_export_cells(SimpleNamespace(pk=1, remarks=None), {}), ["", "", "", ""])

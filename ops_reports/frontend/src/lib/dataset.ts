@@ -17,6 +17,7 @@ export function toTrip(record: ApiRecord, index: number): Trip {
   const eventName = record.event || (campus === SPECIAL_EVENT_CAMPUS ? SPECIAL_EVENT_CAMPUS : '');
   return {
     id: index + 1,
+    cashierId: record.cashier_id ?? 0,
     driverName: record.leader_name?.trim() || '(No name)',
     origin: record.origin,
     campus,

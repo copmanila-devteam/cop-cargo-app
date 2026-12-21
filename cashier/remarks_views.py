@@ -29,12 +29,12 @@ def latest_role_remarks_for(cashiers):
 
 
 def remark_export_cells(cashier, remarks_by_cashier):
-    """The four remark cells of one export row, in REMARK_EXPORT_HEADERS order. A role remark ends with who wrote it."""
+    """The four remark cells of one export row, in REMARK_EXPORT_HEADERS order. A role remark is the text alone: no author name or email."""
     role_remarks = remarks_by_cashier.get(cashier.pk, {})
     cells = [cashier.remarks or '']
     for role in REMARK_ROLES:
         remark = role_remarks.get(role)
-        cells.append(f"{remark['description']} ({remark['user_name']})" if remark else '')
+        cells.append(remark['description'] if remark else '')
     return cells
 
 

@@ -10,7 +10,7 @@ from django.utils import timezone
 from .insights import build_insights
 
 FIELDS = {
-    "leader_name", "origin", "campus", "service_day", "service_time", "arrived_at",
+    "cashier_id", "leader_name", "origin", "campus", "service_day", "service_time", "arrived_at",
     "vehicle_type", "members", "subsidy_amount", "amount_released", "remarks",
     "images", "passengers", "plate_num", "subsidy_type", "role_remarks",
     "event", "capacity", "voucher", "completed",

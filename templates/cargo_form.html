@@ -63,15 +63,16 @@
                             </div>
                             <!-- 1.24.19: saved members are listed in this card, so the old Add window is no longer opened from here -->
                             <div class="d-flex flex-wrap justify-content-end gap-2">
-                                <a class="btn btn-outline-success py-2 px-3 small fw-bold" href="{% url 'manage-attendees' %}#invite">Invite Members</a>
-                                <a class="btn btn-emerald py-2 px-3 small fw-bold" href="{% url 'manage-attendees' %}">Add Members</a>
+                                {# 1.24.34: both open a window on this page, so the trip being filled in is not left behind #}
+                                <button type="button" class="btn btn-outline-success py-2 px-3 small fw-bold" data-bs-toggle="modal" data-bs-target="#trip-invite-modal">Invite Members</button>
+                                <button type="button" class="btn btn-emerald py-2 px-3 small fw-bold" data-bs-toggle="modal" data-bs-target="#new-member-modal">Add Members</button>
                             </div>
                         </div>
 
                         <div class="flex-grow-1">
                             <div class="member-picker mb-4">
                                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                                    <h3 class="member-picker-heading mb-0">Select Members Who Will Join an Upcoming Service</h3>
+                                    <h3 class="member-picker-heading mb-0">Select Members Who Will Join<span class="required-mark" aria-hidden="true">*</span></h3>
                                     <span class="small text-muted" data-passengers-target="pickerSummary" aria-live="polite"></span>
                                 </div>
                                 <input type="search" class="form-control mb-2 d-none" placeholder="Search your members" aria-label="Search your members"
@@ -109,6 +110,7 @@
                             </div>
                             <h2 class="h5 mb-0 fw-bold">Trip Details</h2>
                         </div>
+                        <p class="required-note">Fields marked <span class="required-mark" aria-hidden="true">*</span> are required.</p>
 
                         <div class="mb-4 p-3 bg-white border rounded-4 d-flex align-items-center gap-3 shadow-sm animate-slide-in">
                             <div class="section-header-icon" style="background-color: #f1f5f9;">
@@ -126,42 +128,42 @@
 
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label">{{ form.start_location.label }}</label>
+                                <label class="form-label">{{ form.start_location.label }}<span class="required-mark" aria-hidden="true">*</span></label>
                                 <div data-action="change->trip-form#handleStartLocationChange">
                                     {{ form.start_location }}
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">{{ form.campus.label }}</label>
+                                <label class="form-label">{{ form.campus.label }}<span class="required-mark" aria-hidden="true">*</span></label>
                                 <div data-action="change->trip-form#handleCampusChange">
                                     {{ form.campus }}
                                 </div>
                             </div>
                             <div class="col-12">
-                                <label class="form-label">{{ form.service_schedule.label }}</label>
+                                <label class="form-label">{{ form.service_schedule.label }}<span class="required-mark" aria-hidden="true">*</span></label>
                                 {{ form.service_schedule }}
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label">Subsidy Type*</label>
+                                <label class="form-label">Subsidy Type<span class="required-mark" aria-hidden="true">*</span></label>
                                {{ form.subsidy_type }}
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label">Plate Number{% if form.plate_num.field.required %}*{% else %} <span class="text-muted fw-normal">(Optional)</span>{% endif %}</label>
+                                <label class="form-label">Plate Number{% if form.plate_num.field.required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}</label>
                                 {{ form.plate_num }}
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label">{{ form.vehicle.label }}</label>
+                                <label class="form-label">{{ form.vehicle.label }}<span class="required-mark" aria-hidden="true">*</span></label>
                                 <div data-action="change->trip-form#handleVehicleChange">
                                     {{ form.vehicle }}
                                 </div>
                             </div>
                             <div class="col-md-3">
-                                <label class="form-label">{{ form.capacity.label }}</label>
+                                <label class="form-label">{{ form.capacity.label }}<span class="required-mark" aria-hidden="true">*</span></label>
                                 {{ form.capacity }}
                             </div>
                             <div class="col-12 mt-4">
                                 <div class="card border-dashed p-3 bg-light bg-opacity-50">
-                                    <label class="form-label">{{ form.photos.label }}</label>
+                                    <label class="form-label">{{ form.photos.label }}<span class="required-mark" aria-hidden="true">*</span></label>
                                     <div data-action="change->trip-form#handlePhotoPreview">{{ form.photos }}</div>
                                     <div id="image-previews" class="mt-3 d-flex flex-column gap-2"></div>
                                 </div>
@@ -600,7 +602,12 @@
             /** Red outline and a message on each field; optionally scroll to the first one. */
             showFieldErrors(fieldErrors, scrollToFirst) {
                 this.clearFieldErrors();
-                fieldErrors.forEach(({ element, message }) => {
+                fieldErrors.forEach(fieldError => {
+                    // A dropdown with search hides the real select behind a text box; mark and scroll to the box people see.
+                    const searchBox = fieldError.element.classList && fieldError.element.classList.contains('cargo-combobox-source')
+                        ? fieldError.element.closest('.cargo-combobox').querySelector('.cargo-combobox-input') : null;
+                    if (searchBox) fieldError.element = searchBox;
+                    const { element, message } = fieldError;
                     element.classList.add('trip-field-error');
                     const errorText = document.createElement('div');
                     errorText.className = 'trip-field-error-text';
@@ -1426,4 +1433,69 @@ Stimulus.register("passenger-form", class extends Controller {
             }
         });
     </script>
+    {# 1.24.34: Invite Members and Add Members windows (static/js/trip-members.js) #}
+    <div class="modal fade" id="trip-invite-modal" tabindex="-1" aria-labelledby="trip-invite-title" aria-hidden="true" data-invite-url="{% url 'my-invite-link' %}" data-logo-url="{% static 'img/cargo_logo.png' %}">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-0 px-4 pt-4 pb-0">
+                    <h3 class="h5 fw-bold mb-0" id="trip-invite-title">Invite members to your Go Group</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body px-4 pb-4">
+                    <p class="small text-muted">Send this link, or let them scan the code. Their sign-up waits for you on the CarGO Members page.</p>
+                    <label class="form-label" for="trip-invite-link">Your invite link</label>
+                    <input type="text" class="form-control mb-2" id="trip-invite-link" readonly value="Loading your link...">
+                    <p class="small text-danger d-none" id="trip-invite-error" role="alert"></p>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="btn btn-emerald" id="trip-invite-copy" disabled>Copy link</button>
+                        <button type="button" class="btn btn-outline-success d-none" id="trip-invite-share">Share link</button>
+                        <button type="button" class="btn btn-outline-success" id="trip-invite-save" disabled>Save QR picture</button>
+                    </div>
+                    <div class="text-center"><canvas id="trip-invite-qr" width="480" height="480" class="trip-invite-qr" aria-label="QR code of your invite link" role="img"></canvas></div>
+                    <p class="small text-muted mb-0 mt-2" aria-live="polite" id="trip-invite-status"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="new-member-modal" tabindex="-1" aria-labelledby="new-member-title" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" data-save-url="{% url 'manage-attendees' %}">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <form id="new-member-form" novalidate>
+                    <div class="modal-header border-0 px-4 pt-4 pb-0">
+                        <h3 class="h5 fw-bold mb-0" id="new-member-title">Add a new member</h3>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body px-4">
+                        <p class="small text-muted">The member is saved to your list and selected for this trip. What you type is kept if you close this window. Fields marked <span class="required-mark" aria-hidden="true">*</span> are required.</p>
+                        <label class="form-label" for="new-member-cop-id">COP ID</label>
+                        <input type="text" inputmode="numeric" maxlength="6" class="form-control mb-1" id="new-member-cop-id" name="cop_id" placeholder="Leave blank if the member has no COP ID">
+                        <div class="small text-danger mb-2" data-error-for="cop_id"></div>
+                        <label class="form-label" for="new-member-first-name">First name<span class="required-mark" aria-hidden="true">*</span></label>
+                        <input type="text" class="form-control mb-1" id="new-member-first-name" name="first_name" maxlength="150" required autocomplete="off">
+                        <div class="small text-danger mb-2" data-error-for="first_name"></div>
+                        <label class="form-label" for="new-member-middle-name">Middle name</label>
+                        <input type="text" class="form-control mb-1" id="new-member-middle-name" name="middle_name" maxlength="150" autocomplete="off">
+                        <div class="small text-danger mb-2" data-error-for="middle_name"></div>
+                        <label class="form-label" for="new-member-last-name">Last name<span class="required-mark" aria-hidden="true">*</span></label>
+                        <input type="text" class="form-control mb-1" id="new-member-last-name" name="last_name" maxlength="150" required autocomplete="off">
+                        <div class="small text-danger mb-2" data-error-for="last_name"></div>
+                        <label class="form-label" for="new-member-mobile">Mobile number</label>
+                        <input type="tel" class="form-control mb-1" id="new-member-mobile" name="mobile" maxlength="20" placeholder="Ex. 0917 123 4567" autocomplete="off">
+                        <div class="small text-danger mb-2" data-error-for="mobile"></div>
+                        <label class="form-label" for="new-member-email">Email</label>
+                        <input type="email" class="form-control mb-1" id="new-member-email" name="email" maxlength="254" placeholder="Ex. juandelacruz@gmail.com" autocomplete="off">
+                        <div class="small text-danger mb-2" data-error-for="email"></div>
+                        <p class="small text-danger mb-0" id="new-member-error" role="alert"></p>
+                    </div>
+                    <div class="modal-footer border-0 px-4 pb-4">
+                        <button type="button" class="btn btn-link text-muted text-decoration-none" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-emerald" id="new-member-save">Save and select</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'js/vendor/qrcode-generator.js' %}"></script>
+    <script src="{% static 'js/trip-members.js' %}" type="module"></script>
 {% endblock %}

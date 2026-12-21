@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { PageNotLoaded } from '../components/PageNotLoaded';
 import { RowForm } from '../components/RowForm';
 import { deleteManageRow, fetchDeletePlan, fetchManageTable, fetchManageTables, type DeletePlan, type ManageRow, type ManageTable } from '../lib/api';
 import { num } from '../lib/format';
@@ -112,10 +113,11 @@ export function ManageData() {
   const [table, setTable] = useState<ManageTable | null>(null);
   const [errorText, setErrorText] = useState('');
 
-  useEffect(() => {
-    fetchManageTables().then(list => { setTables(list.tables); setActiveKey(current => (list.tables.some(item => item.key === current) ? current : list.tables[0]?.key ?? '')); })
+  const loadTables = useCallback(() => {
+    fetchManageTables().then(list => { setErrorText(''); setTables(list.tables); setActiveKey(current => (list.tables.some(item => item.key === current) ? current : list.tables[0]?.key ?? '')); })
       .catch(error => setErrorText((error as Error).message));
   }, []);
+  useEffect(() => { loadTables(); }, [loadTables]);
 
   const [searchAllText, setSearchAllText] = useState('');
   const loadTable = useCallback(() => {
@@ -131,7 +133,8 @@ export function ManageData() {
       <div className="chip-row" role="tablist" aria-label="Lists">
         {tables.map(item => <button key={item.key} role="tab" aria-selected={item.key === activeKey} className={'chip' + (item.key === activeKey ? ' on' : '')} onClick={() => setActiveKey(item.key)}>{item.label}</button>)}
       </div>
-      {errorText ? <div className="note"><span>{errorText}</span></div> : null}
+      {errorText && table ? <div className="note"><span>{errorText}</span></div> : null}
+      {errorText && !table ? <PageNotLoaded text={errorText} onRetry={() => { loadTables(); loadTable(); }} /> : null}
       {table ? <ManageList key={table.key} table={table} onChanged={loadTable} onSearchAll={setSearchAllText} /> : !errorText ? <div className="card empty">Loading…</div> : null}
     </section>
   );

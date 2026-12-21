@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Loader } from './Skeleton';
 import { fetchPermissionMatrix, savePermission, type PermissionMatrix } from '../lib/api';
 import { PEOPLE_PAGE_SIZE, peopleMatching, personalChangeCount } from '../lib/people';
+import { PageNotLoaded } from './PageNotLoaded';
 import { PersonPanel } from './PersonPanel';
 import { useRowEditor } from './RowForm';
 
@@ -32,7 +33,7 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
     try { await savePermission(change); setSavedText('Saved.'); await load(); } catch (error) { setErrorText((error as Error).message); }
   };
 
-  if (!matrix) return errorText ? <><div className="card empty">{errorText}</div>{children}</> : <div className="card"><Loader message="Loading user permissions…" /></div>;
+  if (!matrix) return errorText ? <><PageNotLoaded text={errorText} onRetry={load} />{children}</> : <div className="card"><Loader message="Loading user permissions…" /></div>;
 
   const groups = [...new Set(matrix.permissions.map(permission => permission.group))];
   const people = peopleMatching(matrix.people, personSearch);

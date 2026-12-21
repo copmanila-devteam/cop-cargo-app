@@ -27,14 +27,14 @@
     {% include 'partials/report_problem.html' with labelled=True %}
 </span>
 <style>
-    .cargo-page-actions { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+    .cargo-page-actions { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; vertical-align: middle; margin-left: auto; }
     .cargo-page-actions > .report-problem-open { display: none; }
     .cargo-menu-open { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px; border-radius: 6px; border: 1.5px solid #0a7d5a; background: #ffffff; color: #0a7d5a; font: 600 14px/1 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; }
     .cargo-menu-open:hover, .cargo-menu-open:focus-visible, .cargo-menu-open[aria-expanded="true"] { background: #e6f3ed; color: #075c42; }
     .cargo-menu-open:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
     .cargo-menu-bars { display: inline-flex; flex-direction: column; gap: 3px; }
     .cargo-menu-bars i { display: block; width: 16px; height: 2px; border-radius: 2px; background: currentColor; }
-    .cargo-menu-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1050; display: flex; flex-direction: column; gap: 6px; width: min(280px, calc(100vw - 24px)); padding: 12px; border: 1px solid #d5ddd8; border-radius: 10px; background: #ffffff; box-shadow: 0 12px 32px rgba(21, 33, 28, .18); text-align: left; }
+    .cargo-menu-panel { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1050; display: flex; flex-direction: column; gap: 6px; width: min(280px, calc(100vw - 24px)); padding: 12px; border: 1px solid #d5ddd8; border-radius: 10px; background: #ffffff; box-shadow: 0 12px 32px rgba(21, 33, 28, .18); text-align: left; }
     .cargo-menu-panel[hidden] { display: none; }
     .cargo-menu-who { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 10px; margin-bottom: 4px; border-bottom: 1px solid #e2e8e4; color: #15211c; font: 400 13px/1.35 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
     .cargo-menu-who b { font-size: 14px; overflow-wrap: anywhere; }
@@ -54,14 +54,14 @@
         var panel = document.getElementById('cargo-menu-panel');
         if (!openButton || !panel) return;
         var SCREEN_EDGE_GAP = 8;
-        // The list opens under the button, then slides sideways just enough to stay fully on the screen.
+        // The list opens under the button with its right edge on the button's right edge, then slides sideways just enough to stay fully on the screen.
         function keepPanelOnScreen() {
-            panel.style.left = '0px';
+            panel.style.right = '0px';
             var box = panel.getBoundingClientRect();
+            var pastLeftEdge = SCREEN_EDGE_GAP - box.left;
             var pastRightEdge = box.right - (document.documentElement.clientWidth - SCREEN_EDGE_GAP);
-            var shift = pastRightEdge > 0 ? -pastRightEdge : 0;
-            if (box.left + shift < SCREEN_EDGE_GAP) shift = SCREEN_EDGE_GAP - box.left;
-            panel.style.left = shift + 'px';
+            if (pastLeftEdge > 0) panel.style.right = -pastLeftEdge + 'px';
+            else if (pastRightEdge > 0) panel.style.right = pastRightEdge + 'px';
         }
         function setMenuOpen(isOpen) {
             panel.hidden = !isOpen;

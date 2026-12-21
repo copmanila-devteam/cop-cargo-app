@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.45', date: '2026-12-21', title: 'Type the email to delete an account',
+    changes: [
+      "System Admin: deleting an account now shows a warning and asks you to type the account's email, then your password. The Delete button stays off until the email matches.",
+      "The warning lists every record that goes with the account, such as its trips. To keep them, untick Active instead.",
+      "The portal checks the typed email again before anything is deleted.",
+    ],
+  },
+  {
     version: '1.24.44', date: '2026-12-21', title: 'Edit accounts and fares on their own pages',
     changes: [
       "System Admin: User permissions, Edit account details now opens the form right there. Name, role, campus, Go Group ID and the active switches are changed without leaving the page.",

@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.51', date: '2026-12-21', title: 'Edit member mobile number and email',
+    changes: [
+      "CarGO Members: each member has an Edit button. It opens a small window to change the mobile number and email. Both stay optional.",
+      "You can only change members on your own list.",
+      "System Admin: the audit log records that a member's contact details changed, without the number or the address.",
+    ],
+  },
+  {
     version: '1.24.50', date: '2026-12-21', title: 'Reworded remarks in the audit log',
     changes: [
       "System Admin: the audit log now records when a remark on a trip is reworded, with the wording before and after.",

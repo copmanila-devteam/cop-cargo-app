@@ -59,13 +59,13 @@ def weekly_table(records):
 
 def _series(weeks, key, ordered):
     """Value of `key` for each week in `ordered` (0 where the campus had no trips)."""
-    def val(week):
+    def weekly_value(week):
         row = weeks.get(week)
         if not row or not row["trips"]:
             return 0.0
         return {"unpaid_rate": row["unpaid"] / row["trips"], "late_rate": row["late"] / row["trips"],
                 "trips": row["trips"], "att": row["att"]}[key]
-    return [val(week) for week in ordered]
+    return [weekly_value(week) for week in ordered]
 
 
 def _robust_z(history, value):

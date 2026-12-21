@@ -36,9 +36,9 @@ class OpsReportsApiTests(TestCase):
 
     def test_accountant_gets_contract(self):
         self.client.force_login(self.make_user("acnt@example.org", "ACNT"))
-        res = self.client.get(URL + "?start_date=2026-01-01&end_date=2026-12-31")
-        self.assertEqual(res.status_code, 200)
-        body = res.json()
+        response = self.client.get(URL + "?start_date=2026-01-01&end_date=2026-12-31")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
         self.assertIn("exported_at", body)
         self.assertIsInstance(body["approvals"], list)
         for rec in body["records"]:
@@ -75,9 +75,9 @@ class OpsReportsUsersApiTests(TestCase):
 
     def test_management_reads_reports_not_settings(self):
         self.client.force_login(self.make_user("mgmt@example.org", "MGMT", campus_id=2))
-        res = self.client.get(URL)
-        self.assertEqual(res.status_code, 200)
-        self.assertFalse(res.json()["viewer"]["can_settings"])
+        response = self.client.get(URL)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["viewer"]["can_settings"])
         self.assertEqual(self.client.get("/reports/api/users/").status_code, 403)
 
     def test_leader_forbidden(self):

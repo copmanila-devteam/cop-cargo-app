@@ -433,7 +433,7 @@ def extra_insights(history_records, today, last_full_week, subsidy_budget=None):
     """(cards, notes, demand forecasts by campus). A model that fails is reported in the notes and never breaks the others."""
     cards, notes, demand = [], [], {}
 
-    def run(label, step):
+    def run_model_step(label, step):
         try:
             return step()
         except Exception:  # noqa: BLE001 - one model failing must not take the whole overview down
@@ -441,11 +441,11 @@ def extra_insights(history_records, today, last_full_week, subsidy_budget=None):
             notes.append(f"{label} is unavailable right now.")
             return None
 
-    demand = run("Demand forecast", lambda: demand_forecasts(history_records, last_full_week)) or {}
+    demand = run_model_step("Demand forecast", lambda: demand_forecasts(history_records, last_full_week)) or {}
     members = member_weeks(history_records, last_full_week)
     ordered_weeks = _all_weeks(history_records, last_full_week)
 
-    outlook = run("Attendance model", lambda: attendance_outlook(members, ordered_weeks))
+    outlook = run_model_step("Attendance model", lambda: attendance_outlook(members, ordered_weeks))
     if outlook:
         summary, note = outlook
         notes.extend([note] if note else [])
@@ -460,7 +460,7 @@ def extra_insights(history_records, today, last_full_week, subsidy_budget=None):
                 "action": {"label": "Open leader attendance", "view": "leaders", "filter": {"campus": row["campus"]}},
             })
 
-    membership = run("Membership groups", lambda: membership_outlook(members, ordered_weeks))
+    membership = run_model_step("Membership groups", lambda: membership_outlook(members, ordered_weeks))
     if membership:
         summary, note = membership
         notes.extend([note] if note else [])
@@ -475,7 +475,7 @@ def extra_insights(history_records, today, last_full_week, subsidy_budget=None):
                 "action": {"label": "Open leader attendance", "view": "leaders", "filter": {"campus": row["campus"]}},
             })
 
-    allocation = run("Subsidy allocation", lambda: subsidy_allocation(history_records, last_full_week, subsidy_budget))
+    allocation = run_model_step("Subsidy allocation", lambda: subsidy_allocation(history_records, last_full_week, subsidy_budget))
     if allocation:
         campus_text = "; ".join(f"{campus_row['campus']}: {campus_row['bookings']} bookings, {_peso(campus_row['amount'])}" for campus_row in allocation["campuses"][:3])
         title = (f"{_peso(allocation['budget'])} covers all {allocation['backlog_bookings']} unpaid bookings" if allocation["covers_all"]
@@ -490,7 +490,7 @@ def extra_insights(history_records, today, last_full_week, subsidy_budget=None):
         })
 
     quality_range = {"d0": (_week_start(today) - timedelta(weeks=QUALITY_WINDOW_WEEKS)).isoformat(), "d1": today.isoformat()}
-    quality = run("Data quality checks", lambda: quality_review(history_records, today))
+    quality = run_model_step("Data quality checks", lambda: quality_review(history_records, today))
     if quality:
         problems, outliers, drift, note = quality
         notes.extend([note] if note else [])

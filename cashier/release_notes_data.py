@@ -3,6 +3,14 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.55',
+        'date': date(2026, 12, 21),
+        'title': 'Clearer names in the code (no change for users)',
+        'changes': [
+            "Clearer names inside the code: no change to what the app does or shows",
+        ]
+    },
+    {
         'version': '1.24.54',
         'date': date(2026, 12, 21),
         'title': 'Endpoint health check',

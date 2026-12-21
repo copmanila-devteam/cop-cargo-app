@@ -245,12 +245,12 @@ def build_insights_for_viewer(request, today):
 
 def start_in_background(work):
     """Runs work on its own thread so the person is not kept waiting; it gives its database connection back at the end."""
-    def run():
+    def run_in_thread():
         try:
             work()
         finally:
             connection.close()
-    threading.Thread(target=run, daemon=True).start()
+    threading.Thread(target=run_in_thread, daemon=True).start()
 
 
 def insights_for_viewer(request, today):

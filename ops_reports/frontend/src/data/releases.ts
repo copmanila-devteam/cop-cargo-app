@@ -18,6 +18,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.55', date: '2026-12-21', title: 'Clearer names in the code (no change for users)',
+    changes: [
+      "Clearer names inside the code: no change to what the app does or shows",
+    ],
+  },
+  {
     version: '1.24.54', date: '2026-12-21', title: 'Endpoint health check',
     changes: [
       "System Admin: CarGO now opens a list of web addresses every 5 minutes and records whether each one answered and how fast.",

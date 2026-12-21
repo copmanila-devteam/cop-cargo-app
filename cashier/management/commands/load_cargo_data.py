@@ -39,11 +39,11 @@ class Command(BaseCommand):
         vehicles = build_index(Vehicle.objects.all())
 
         def get_or_create(index, model, name, stat, **extra):
-            obj = index.get(norm(name))
-            if obj is None:
-                obj = index[norm(name)] = model.objects.create(name=name, **extra)
+            found_or_created_row = index.get(norm(name))
+            if found_or_created_row is None:
+                found_or_created_row = index[norm(name)] = model.objects.create(name=name, **extra)
                 stats[stat] += 1
-            return obj
+            return found_or_created_row
 
         with transaction.atomic():
             # "Student" lives in its own table; Matrix does not reference it.

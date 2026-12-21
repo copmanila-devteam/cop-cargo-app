@@ -81,7 +81,7 @@ class AuditDescriber:
                 self.records[('UserType', key)] = f'Account: {_person_name(self.people[key])} ({self.people[key].email})'
         self.account_types = dict(user_model._meta.get_field('type').choices or [])
 
-    def who(self, entry):
+    def actor_label(self, entry):
         person = self.people.get(entry.actor_id)
         return _person_name(person) if person else entry.actor_email or 'System'
 

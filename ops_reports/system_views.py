@@ -88,7 +88,7 @@ def read_json_body(request) -> dict:
 
 def audit_entry_to_dict(entry, describer) -> dict:
     return {
-        "id": entry.id, "when": local_time_text(entry.created_at), "who": describer.who(entry),
+        "id": entry.id, "when": local_time_text(entry.created_at), "who": describer.actor_label(entry),
         "action": describer.action(entry), "record": describer.record(entry),
         "old_value": describer.values(entry.old_value), "new_value": describer.values(entry.new_value),
     }

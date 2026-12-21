@@ -5,6 +5,7 @@
 <html lang="en">
 
 <head>
+    {% include 'partials/pwa_head.html' %}
 
     <meta charset="UTF-8">
 
@@ -211,6 +212,7 @@
                 {# 1.24.23: a short guide that asks one question and gives the next step #}
                 {% include 'partials/login_help.html' %}
                 {% include 'partials/report_problem.html' with anonymous=True %}
+                {% include 'partials/install_app.html' %}
             </div>
 
             <div class="text-center mt-4">

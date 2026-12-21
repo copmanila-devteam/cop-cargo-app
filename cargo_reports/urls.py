@@ -20,11 +20,16 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib.auth import views as auth_views
 import cashier
+from cashier import pwa_views
 from Account.password_reset_views import AuditedPasswordResetConfirmView, ThrottledPasswordResetView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('reports/', include('ops_reports.urls')),  # CarGo Operations Reports
+    # 1.24.38: installable app (served from the root so the app covers every page)
+    path('manifest.webmanifest', pwa_views.web_app_manifest, name='web-app-manifest'),
+    path('service-worker.js', pwa_views.service_worker, name='service-worker'),
+    path('offline/', pwa_views.offline_page, name='offline'),
     path('', include('cashier.urls')),
     # Password reset URLs
     path('password-reset/', ThrottledPasswordResetView.as_view(

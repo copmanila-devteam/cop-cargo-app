@@ -1,0 +1,12 @@
+{% load static %}{# 1.24.38: lets CarGO be installed as an app. Put inside <head>. #}
+<link rel="manifest" href="{% url 'web-app-manifest' %}">
+<meta name="theme-color" content="#0a7d5a">
+<link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CarGO">
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () { navigator.serviceWorker.register('{% url "service-worker" %}', {scope: '/'}).catch(function () { /* the site still works without it */ }); });
+    }
+</script>

@@ -18,6 +18,7 @@ PAGES_WITHOUT_LOADER = {
     "error_pages/403_page.html", "error_pages/404_page.html", "error_pages/500_page.html", "error_pages/503_page.html",  # shown when the app is down
     "Accountant/index.html",  # not used by any view
     "ops_reports/index.html",  # built from ops_reports/frontend/index.html, which holds its own copy of the loader
+    "offline.html",  # 1.24.38: shown by the installed app with no connection, so it loads nothing else
 }
 
 

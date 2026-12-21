@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.39',
+        'date': date(2026, 12, 21),
+        'title': 'Member mobile number and email are kept',
+        'changes': [
+            "CarGO Members and the Add Members window on the Trip page: the mobile number and email you type are now saved with the member. Both stay optional.",
+            "CarGO Members list: new Mobile and Email columns.",
+            "Approving an invite sign-up copies the person's mobile number and email to the member. Members approved before this update get theirs filled in.",
+        ]
+    },
+    {
         'version': '1.24.38',
         'date': date(2026, 12, 21),
         'title': 'Download the CarGO app',

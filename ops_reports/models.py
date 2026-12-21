@@ -286,3 +286,27 @@ class AlertDelivery(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["key", "recipient", "channel"], name="opsrep_delivery_unique")]
         ordering = ["-sent_at"]
+
+
+class EndpointCheck(models.Model):
+    """
+    1.24.54: a web address the portal opens every few minutes to see that it still answers.
+    The System Admin keeps the list under Manage data; System health shows the last result of each.
+    """
+    STATUSES = [("", "Not checked yet"), ("ok", "OK"), ("warn", "Slow"), ("fail", "Not answering")]
+
+    name = models.CharField(max_length=100, unique=True, help_text="What this address is, for example CarGO sign-in page.")
+    url = models.URLField(max_length=300, help_text="The full address, starting with https://")
+    is_enabled = models.BooleanField(default=True, verbose_name="Check this address")
+    last_status = models.CharField(max_length=4, blank=True, choices=STATUSES, editable=False)
+    last_checked_at = models.DateTimeField(null=True, blank=True, editable=False)
+    last_response_ms = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    last_detail = models.CharField(max_length=200, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "Endpoint check"
+        verbose_name_plural = "Endpoint checks"
+
+    def __str__(self):
+        return self.name

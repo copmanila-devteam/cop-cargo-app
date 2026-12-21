@@ -102,6 +102,18 @@ def run_alert_delivery():
     return deliver_alerts()
 
 
+def run_endpoint_checks_job():
+    """1.24.54: open the addresses that are due. A missing table (database update not run yet) is not an error here."""
+    from django.db import OperationalError, ProgrammingError
+
+    from .endpoint_checks import run_endpoint_checks
+
+    try:
+        return run_endpoint_checks()
+    except (OperationalError, ProgrammingError):
+        return 0
+
+
 def run_jobs_forever(stop_event=None):
     alert_every = max(1, int(getattr(settings, "ALERT_CHECK_MINUTES", 5))) * 60
     last_alert_run = 0.0
@@ -111,6 +123,7 @@ def run_jobs_forever(stop_event=None):
             run_backup_if_due()
             if time.time() - last_alert_run >= alert_every:
                 last_alert_run = time.time()
+                run_endpoint_checks_job()  # before the alerts, so an address that just stopped answering is in them
                 run_alert_delivery()
         except Exception:  # keep the loop alive; the next minute tries again
             logger.exception("A scheduled job failed")

@@ -4,6 +4,7 @@ Sign-in analytics for the System Admin: who signed in last, on what device and b
 Every sign-in try is one LoginAttempt row (written in audit.py). Rows are kept for SIGN_INS_KEPT_DAYS and then deleted.
 The page shows addresses and devices, which is personal data, so it follows the "view_audit" permission like the audit log.
 """
+import re
 from collections import Counter
 from datetime import timedelta
 
@@ -25,11 +26,36 @@ BROWSER_MARKS = (("Edg", "Edge"), ("OPR/", "Opera"), ("SamsungBrowser", "Samsung
 SYSTEM_MARKS = (("Windows", "Windows"), ("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"), ("Mac OS X", "Mac"), ("CrOS", "Chromebook"), ("Linux", "Linux"))
 
 
+# Where each browser writes its own version number. Only the major number is kept: "Chrome 131".
+BROWSER_VERSION_PATTERNS = {
+    "Edge": r"Edg(?:e|A|iOS)?/(\d+)", "Opera": r"OPR/(\d+)", "Samsung Internet": r"SamsungBrowser/(\d+)", "Firefox": r"(?:Firefox|FxiOS)/(\d+)",
+    "Chrome": r"(?:Chrome|CriOS)/(\d+)", "Safari": r"Version/(\d+(?:\.\d+)?)",
+}
+# Windows 10 and 11 both call themselves "NT 10.0", so the two cannot be told apart from the browser's description.
+WINDOWS_VERSION_NAMES = {"10.0": "10 or 11", "6.3": "8.1", "6.2": "8", "6.1": "7"}
+SYSTEM_VERSION_PATTERNS = {"Android": r"Android (\d+(?:\.\d+)?)", "iPhone": r"OS (\d+(?:_\d+)?)", "iPad": r"OS (\d+(?:_\d+)?)", "Mac": r"Mac OS X (\d+(?:[_.]\d+)?)"}
+BREAKDOWN_ROWS_SHOWN = 6
+OTHER_ROW_NAME = "Other"
+
+
+def browser_version_of(user_agent, browser):
+    found = re.search(BROWSER_VERSION_PATTERNS.get(browser, r"$^"), user_agent)
+    return found.group(1) if found else ""
+
+
+def system_version_of(user_agent, system):
+    if system == "Windows":
+        found = re.search(r"Windows NT (\d+\.\d+)", user_agent)
+        return WINDOWS_VERSION_NAMES.get(found.group(1), "") if found else ""
+    found = re.search(SYSTEM_VERSION_PATTERNS.get(system, r"$^"), user_agent)
+    return found.group(1).replace("_", ".") if found else ""
+
+
 def describe_browser(user_agent):
     """{"browser": "Chrome", "system": "Android", "device": "Phone", "label": "Chrome on Android"} from the browser's own description."""
     user_agent = user_agent or ""
     if not user_agent:
-        return {"browser": "", "system": "", "device": "", "label": "Not recorded"}
+        return {"browser": "", "system": "", "device": "", "label": "Not recorded", "browser_version": "", "system_version": "", "browser_detail": "", "system_detail": ""}
     browser = next((name for mark, name in BROWSER_MARKS if mark in user_agent), "Other browser")
     system = next((name for mark, name in SYSTEM_MARKS if mark in user_agent), "Other system")
     if "iPad" in user_agent or "Tablet" in user_agent or ("Android" in user_agent and "Mobile" not in user_agent):
@@ -38,7 +64,11 @@ def describe_browser(user_agent):
         device = "Phone"
     else:
         device = "Computer"
-    return {"browser": browser, "system": system, "device": device, "label": f"{browser} on {system}"}
+    browser_version, system_version = browser_version_of(user_agent, browser), system_version_of(user_agent, system)
+    return {"browser": browser, "system": system, "device": device, "label": f"{browser} on {system}",
+            "browser_version": browser_version, "system_version": system_version,
+            # "Chrome 131" and "Android 14"; the name alone when the version is not in the description.
+            "browser_detail": f"{browser} {browser_version}".strip(), "system_detail": f"{system} {system_version}".strip()}
 
 
 def method_name(method_code):
@@ -94,6 +124,7 @@ def people_rows(now=None):
             # Accounts that signed in before this release have only Django's own last sign-in time.
             "last_sign_in": local_time_text(latest["at"] if latest else user.last_login),
             "device": described["device"], "browser": described["label"] if latest else "Not recorded",
+            "browser_detail": described["browser_detail"], "system_detail": described["system_detail"],
             "method": method_name(latest["method"]) if latest else "",
             "sign_ins_30_days": successes_by_email[email], "failed_30_days": failures_by_email[email],
             "last_failed": local_time_text(last_failure_by_email.get(email)),
@@ -109,5 +140,41 @@ def latest_tries():
         tries.append({
             "id": one_try.pk, "when": local_time_text(one_try.at), "email": one_try.email, "succeeded": one_try.success,
             "device": described["device"], "browser": described["label"], "address": one_try.ip or "", "method": method_name(one_try.method),
+            "browser_detail": described["browser_detail"], "system_detail": described["system_detail"],
         })
     return tries
+
+
+def breakdown_rows(counts):
+    """[{"name", "count"}] biggest first. Past BREAKDOWN_ROWS_SHOWN names, the rest are added up as "Other"."""
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    rows = [{"name": name, "count": count} for name, count in ranked[:BREAKDOWN_ROWS_SHOWN]]
+    left_over = sum(count for _name, count in ranked[BREAKDOWN_ROWS_SHOWN:])
+    return rows + ([{"name": OTHER_ROW_NAME, "count": left_over}] if left_over else [])
+
+
+def sign_in_graph(now=None):
+    """
+    Figures for the graphs on the Sign-ins page, over the last RECENT_DAYS days in portal time:
+    sign-ins and failed tries for each day, and which browsers, systems and devices the successful sign-ins came from.
+    """
+    now = now or timezone.now()
+    today = timezone.localtime(now).date()
+    days = [today - timedelta(days=days_ago) for days_ago in range(RECENT_DAYS - 1, -1, -1)]
+    signed_in_by_day, failed_by_day = Counter(), Counter()
+    browsers, systems, devices = Counter(), Counter(), Counter()
+    tries = LoginAttempt.objects.filter(at__gte=now - timedelta(days=RECENT_DAYS)).values("at", "success", "browser")
+    for one_try in tries.iterator():
+        day = timezone.localtime(one_try["at"]).date()
+        if not one_try["success"]:
+            failed_by_day[day] += 1
+            continue
+        signed_in_by_day[day] += 1
+        described = describe_browser(one_try["browser"])
+        browsers[described["browser_detail"] or "Not recorded"] += 1
+        systems[described["system_detail"] or "Not recorded"] += 1
+        devices[described["device"] or "Not recorded"] += 1
+    return {
+        "daily": [{"day": day.isoformat(), "signed_in": signed_in_by_day[day], "failed": failed_by_day[day]} for day in days],
+        "browsers": breakdown_rows(browsers), "systems": breakdown_rows(systems), "devices": breakdown_rows(devices),
+    }

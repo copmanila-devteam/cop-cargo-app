@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Mous
 import { createPortal } from 'react-dom';
 
 /**
- * The standard for every table of Operations Intelligence (1.25.1): a row keeps its first few columns and its buttons;
+ * The standard for every table of Operations Intelligence (1.24.32): a row keeps its first few columns and its buttons;
  * the other columns move into a details panel that opens when the row is pressed. The panel is a side panel on a
  * computer and a pop-up window on a phone (rules under "Row details" in styles.css).
  *

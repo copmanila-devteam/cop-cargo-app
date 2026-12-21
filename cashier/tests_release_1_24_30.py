@@ -77,7 +77,7 @@ class OneWayToAskForHelpTests(TestCase):
         leader_step = guide[guide.index('data-login-help-step="leader"'):].split("</div>")[0]
         self.assertIn("Raise a Ticket to IT</a>", staff_step)
         self.assertNotIn("Report a problem", staff_step)
-        self.assertIn("data-login-help-report>Report a problem</button>", leader_step)
+        self.assertIn("data-login-help-report>Report an issue</button>", leader_step)  # renamed in 1.24.33
         self.assertNotIn("Raise a Ticket", leader_step)
 
     def test_reports_app_names_the_link_for_what_it_does(self):
@@ -89,7 +89,7 @@ class OneWayToAskForHelpTests(TestCase):
 
 class VersionMilestoneTests(SimpleTestCase):
     def test_version_is_the_same_in_every_place(self):
-        # The exact version is checked by the newest release test file (tests_release_1_25_1.py).
+        # The exact version is checked by the newest release test file (tests_release_1_24_32.py).
         self.assertEqual(RELEASES[0]["version"], settings.APP_VERSION)
         reports_release_notes = (FRONTEND_FOLDER / "src" / "data" / "releases.ts").read_text(encoding="utf-8")
         self.assertEqual(re.search(r"version: '([\d.]+)'", reports_release_notes).group(1), settings.APP_VERSION)

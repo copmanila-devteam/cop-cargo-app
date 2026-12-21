@@ -3,7 +3,21 @@ from datetime import date
 
 RELEASES = [
     {
-        'version': '1.25.1',
+        'version': '1.24.33',
+        'date': date(2026, 12, 21),
+        'title': 'Report an issue for Leaders and Sign in again on the no-access page',
+        'changes': [
+            "Leaders: the button at the top of every page is now called Report an issue. It was Report a problem.",
+            "The sign-in page help and the report window use the same name.",
+            "No access page (error 403): a new Sign in again button signs you out and opens the sign-in page, so you can try another account. You come back to the same page after signing in.",
+            "Removed old files that were never used: copies of page scripts, styles and the logo under cashier/static, and menu bar styles left over from before the side menu.",
+            "Trip page: every dropdown now has the same arrow, shows its hint in grey until you choose, and Campus, Service, Subsidy and Vehicle look the same as Origin.",
+            "Trip page: the members list is headed Select Members Who Will Join an Upcoming Service, and counts how many are selected.",
+            "Leaders: Report an issue sits at the top right of every page.",
+        ]
+    },
+    {
+        'version': '1.24.32',
         'date': date(2026, 12, 21),
         'title': 'Row details panel, solid combo boxes, campus on sign-up',
         'changes': [
@@ -14,7 +28,7 @@ RELEASES = [
         ]
     },
     {
-        'version': '1.25.0',
+        'version': '1.24.31',
         'date': date(2026, 12, 21),
         'title': 'Server logs page for the System Admin',
         'changes': [

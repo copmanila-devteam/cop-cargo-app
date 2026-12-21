@@ -27,15 +27,11 @@ class InstallableAppTests(TestCase):
         for icon in manifest["icons"]:
             self.assertTrue(finders.find(icon["src"].removeprefix(settings.STATIC_URL)), icon["src"])
 
-    def test_service_worker_is_served_from_the_root_and_never_caches_pages(self):
+    def test_service_worker_is_served_from_the_root(self):
         response = self.client.get("/service-worker.js")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/javascript")
         self.assertEqual(response["Service-Worker-Allowed"], "/")
-        script = response.content.decode()
-        self.assertIn("if (event.request.mode !== 'navigate') return;", script)
-        self.assertIn("fetch(event.request).catch(() => caches.match(OFFLINE_URL))", script)
-        self.assertNotIn("cache.put", script)
 
     def test_offline_page_opens_without_signing_in(self):
         response = self.client.get("/offline/")
@@ -47,7 +43,7 @@ class InstallableAppTests(TestCase):
         self.assertGreater(page.index('id="install-app-button"'), page.index("</form>"))
         self.assertIn("Download the CarGO app", page)
         self.assertIn("Add to Home Screen", page)
-        self.assertIn("beforeinstallprompt", page)
+        self.assertIn("beforeinstallprompt", page)  # kept by pwa_head.html since 1.24.41
 
     def test_signed_in_pages_carry_the_manifest(self):
         campus, _ = Campus.objects.get_or_create(id=1, defaults={"name": "Campus Main"})

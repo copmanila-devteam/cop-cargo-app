@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.41',
+        'date': date(2026, 12, 21),
+        'title': 'CarGO opens without internet',
+        'changes': [
+            "The CarGO app now opens without an internet connection. Pages you opened before are shown again from a copy kept on your device.",
+            "A dark bar at the bottom tells you when there is no connection. The page may be out of date, and changes cannot be saved until you are back online.",
+            "Signing out erases the kept pages from the device, so the next person on the same phone does not see them.",
+            "Download the CarGO app: on Android and on computers with Chrome or Edge, one press opens the install window on any page of the site.",
+        ]
+    },
+    {
         'version': '1.24.40',
         'date': date(2026, 12, 21),
         'title': 'Simpler sign-in page',

@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.27', date: '2026-12-21', title: 'People and their details inside User permissions',
+    changes: [
+      "User permissions: the page now lists every account under People, with a search for name, email, role or campus.",
+      "User permissions: press View on a person to open a panel on the right with their account details and their own permission matrix. Expand makes the panel wide. Close, Escape or a click outside closes it.",
+      "The panel shows first and last name, email, role, campus, whether the account is active, Go Group ID, the date joined, the date approved and the last sign-in.",
+      "Edit this account in Manage data opens the User accounts list, where names, roles and campuses are changed.",
+    ],
+  },
+  {
     version: '1.24.26', date: '2026-12-21', title: 'Recommendations cover every campus',
     changes: [
       "Recommended for you: every campus with enough history now gets its own forecast. Before, only the two biggest campuses did.",

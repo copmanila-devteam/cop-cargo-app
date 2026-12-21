@@ -16,6 +16,8 @@ class Vehicle(models.Model):
     name = models.CharField(max_length=100, null=True, blank=True)
 
     peso_price = models.DecimalField(max_digits=10, decimal_places=2)
+    # 1.24.37: hidden choices stay in the database and in old records, but are left out of the dropdowns for new entries.
+    is_hidden = models.BooleanField('Hidden from dropdowns', default=False)
 
 
     class Meta:
@@ -33,6 +35,8 @@ class Campus(models.Model):
     """Campus model for locations"""
 
     name = models.CharField(max_length=255, unique=True)
+    # 1.24.37: hidden choices stay in the database and in old records, but are left out of the dropdowns for new entries.
+    is_hidden = models.BooleanField('Hidden from dropdowns', default=False)
 
 
     class Meta:
@@ -52,6 +56,8 @@ class Event(models.Model):
     description = models.TextField(max_length=200, null=True, blank=True) # FIX 10/19/2026: Updated the field type for description from Char to Texts
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
+    # 1.24.37: hidden choices stay in the database and in old records, but are left out of the dropdowns for new entries.
+    is_hidden = models.BooleanField('Hidden from dropdowns', default=False)
     # 20261023: No campus = every campus. Trips to the campus between Start Date and End Date
     # (or on Start Date only if there's no End Date) are tagged with this Event.
     campus = models.ForeignKey(
@@ -129,6 +135,8 @@ class Attendees(models.Model):
 
 class City(models.Model):
     name = models.CharField(max_length=300)
+    # 1.24.37: hidden choices stay in the database and in old records, but are left out of the dropdowns for new entries.
+    is_hidden = models.BooleanField('Hidden from dropdowns', default=False)
 
     def __str__(self):
         return f"{self.name}"
@@ -140,6 +148,8 @@ class City(models.Model):
 class SubsidyType(models.Model):
 
     name = models.CharField(max_length=200)
+    # 1.24.37: hidden choices stay in the database and in old records, but are left out of the dropdowns for new entries.
+    is_hidden = models.BooleanField('Hidden from dropdowns', default=False)
 
 
     def __str__(self):
@@ -173,6 +183,8 @@ class ServiceSchedule(models.Model):
     time = models.TimeField()
 
     days = models.CharField(max_length=50, choices=DAY_CHOICES)
+    # 1.24.37: hidden choices stay in the database and in old records, but are left out of the dropdowns for new entries.
+    is_hidden = models.BooleanField('Hidden from dropdowns', default=False)
 
 
     def __str__(self):

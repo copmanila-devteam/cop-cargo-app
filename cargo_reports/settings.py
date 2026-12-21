@@ -374,7 +374,9 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # Screenshots sent with "Report a problem". Kept outside MEDIA_ROOT on purpose: they can show member names and amounts,
 # so only ops_reports.issues_views.issue_screenshot serves them, after checking who asks.
-ISSUE_SCREENSHOT_ROOT = BASE_DIR / 'private' / 'issue_screenshots'
+# 1.24.46: a plain text path, so it can point anywhere on the server (another drive, a mounted folder).
+# Set ISSUE_SCREENSHOT_ROOT in the .env file to move it. Backups include this folder.
+ISSUE_SCREENSHOT_ROOT = os.environ.get('ISSUE_SCREENSHOT_ROOT') or str(BASE_DIR / 'private' / 'issue_screenshots')
 
 
 
@@ -440,7 +442,7 @@ ALERT_CHECK_MINUTES = int(os.environ.get('ALERT_CHECK_MINUTES', '5'))
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://cop-cargo.com')
 
 # Shown in the footer of every page. Keep in step with the newest entry in Release Notes (ops_reports/frontend/src/data/releases.ts).
-APP_VERSION = '1.24.45'
+APP_VERSION = '1.24.46'
 # Apache logs shown read only on the Server logs page. Paths come from the server's environment.
 APACHE_LOG_FILES = {
     'access': os.environ.get('APACHE_ACCESS_LOG', '/opt/bitnami/apache/logs/access_log'),

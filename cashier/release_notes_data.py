@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.46',
+        'date': date(2026, 12, 21),
+        'title': 'Screenshot folder setting and screenshots in backups',
+        'changes': [
+            "System Admin: the folder for the pictures sent with Report an issue is now a plain path. Set ISSUE_SCREENSHOT_ROOT in the .env file to move it; without it the folder stays where it was.",
+            "Every database backup now saves those pictures too, in a file named screenshots.<kind>.<date-time>.zip beside the backup.",
+            "Restoring a backup puts its pictures back. Pictures added after that backup are kept.",
+            "Old hourly backups are removed together with their pictures file.",
+        ]
+    },
+    {
         'version': '1.24.45',
         'date': date(2026, 12, 21),
         'title': 'Type the email to delete an account',

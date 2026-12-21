@@ -18,6 +18,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.46', date: '2026-12-21', title: 'Screenshot folder setting and screenshots in backups',
+    changes: [
+      "System Admin: the folder for the pictures sent with Report an issue is now a plain path. Set ISSUE_SCREENSHOT_ROOT in the .env file to move it; without it the folder stays where it was.",
+      "Every database backup now saves those pictures too, in a file named screenshots.<kind>.<date-time>.zip beside the backup.",
+      "Restoring a backup puts its pictures back. Pictures added after that backup are kept.",
+      "Old hourly backups are removed together with their pictures file.",
+    ],
+  },
+  {
     version: '1.24.45', date: '2026-12-21', title: 'Type the email to delete an account',
     changes: [
       "System Admin: deleting an account now shows a warning and asks you to type the account's email, then your password. The Delete button stays off until the email matches.",

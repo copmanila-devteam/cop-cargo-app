@@ -3,6 +3,15 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.30',
+        'date': date(2026, 12, 21),
+        'title': 'Menu button moved to the right',
+        'changes': [
+            "Original Pastor, Cashier and Accounting pages: the Menu button now sits at the right end of the header, where Logout used to be. Before, it sat next to Refresh.",
+            "The Menu list opens under the button, lined up with its right edge.",
+        ]
+    },
+    {
         'version': '1.24.29',
         'date': date(2026, 12, 21),
         'title': 'Clearer approval wording, one Menu button, and your account on the small side menu',

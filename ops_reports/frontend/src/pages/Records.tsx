@@ -96,7 +96,7 @@ function RecordsTable() {
           <em>{approvalTotals.known ? `${num(approvalTotals.pending)} pending · ${num(approvalTotals.rejected)} rejected` : 'pending and rejected not in this export'}</em></div>
       </div>
       <div className="card flush">
-        <div className="hd"><div><h2 style={{ fontSize: 19 }}>{recordsLabel(VIEWER)}</h2><p className="sub">{pageTrips.length} visible source records · Original values retained · All amounts in PHP</p></div>
+        <div className="hd"><div><h2>{recordsLabel(VIEWER)}</h2><p className="sub">{pageTrips.length} visible source records · Original values retained · All amounts in PHP</p></div>
           <span className="sub">Arrival · {ui.sort.k === 'timestamp' && ui.sort.d < 0 ? 'Newest first' : 'Custom sort'}</span></div>
         {roleFromViewer(VIEWER) === 'pastor' ? <WeekExportForm /> : null}
         <div className="filters" style={{ padding: '0 22px 16px' }}>
@@ -252,7 +252,7 @@ function PendingBookingsTab() {
 
   return (
     <div className="card flush">
-      <div className="hd"><div><h2 style={{ fontSize: 19 }}>Trip Approvals</h2>
+      <div className="hd"><div><h2>Trip Approvals</h2>
         <p className="sub">{payload ? `${payload.stats.pending} waiting · ${payload.stats.approved} approved · ${payload.stats.total} bookings in all` : 'Bookings waiting for your decision'}</p></div>
         <button className="btn ghost" onClick={reload} disabled={isLoading}>{isLoading ? 'Loading…' : 'Refresh'}</button></div>
       <div className="filters" style={{ padding: '0 22px 16px' }}>
@@ -310,7 +310,7 @@ function LeaderAccountsTab() {
   });
   return (
     <div className="card flush">
-      <div className="hd"><div><h2 style={{ fontSize: 19 }}>Account approvals</h2>
+      <div className="hd"><div><h2>Account approvals</h2>
         <p className="sub">{payload ? `${payload.stats.pending} waiting · ${payload.stats.approved} approved · ${payload.stats.total} leaders in all` : 'Leader accounts waiting for your decision'}</p></div>
         <button className="btn ghost" onClick={reload} disabled={isLoading}>{isLoading ? 'Loading…' : 'Refresh'}</button></div>
       {errorMessage ? <div className="empty" role="alert">{errorMessage}</div> : leaders.length ? (

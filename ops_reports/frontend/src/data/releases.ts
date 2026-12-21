@@ -18,6 +18,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.61', date: '2026-12-21', title: 'Same heading, search box and filter field sizes on every page',
+    changes: [
+      "Records, Trip Approvals and Account approvals use the same heading size as every other page",
+      "Search boxes and table filters share one corner radius, padding and text weight",
+    ],
+  },
+  {
     version: '1.24.60', date: '2026-12-21', title: 'Finance can change an amount with a remark, exports without usernames',
     changes: [
       "Finance: an Amount button in the Records drawer changes the amount released for an approved trip whose voucher is not verified, with an optional remark that says why",

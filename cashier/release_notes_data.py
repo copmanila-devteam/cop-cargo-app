@@ -3,6 +3,15 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.61',
+        'date': date(2026, 12, 21),
+        'title': 'Same heading, search box and filter field sizes on every page',
+        'changes': [
+            "Records, Trip Approvals and Account approvals use the same heading size as every other page",
+            "Search boxes and table filters share one corner radius, padding and text weight",
+        ]
+    },
+    {
         'version': '1.24.60',
         'date': date(2026, 12, 21),
         'title': 'Finance can change an amount with a remark, exports without usernames',

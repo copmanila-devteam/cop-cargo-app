@@ -33,6 +33,7 @@ main{padding:22px 28px 40px;display:flex;flex-direction:column;gap:18px;min-widt
 .tag{background:var(--warn-soft);color:var(--warn);font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px}
 h1{font-size:26px;margin:6px 0 2px;font-weight:600;text-wrap:balance}
 h2{font-size:17px;margin:0;font-weight:600;text-wrap:balance}
+h3{font-size:15px;margin:0 0 6px;font-weight:600}
 .sub{color:var(--muted);font-size:12px;margin:2px 0 0}
 .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 20px;font-weight:600;cursor:pointer}
 .btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
@@ -418,7 +419,7 @@ main{gap:20px}
 .alert-open .alert-when{font-size:12px}
 .nav .badge{margin-left:8px;min-width:18px;padding:0 6px;border-radius:99px;background:#c0392b;color:#fff;font-size:11px;line-height:18px;display:inline-block;text-align:center}
 .card.stat.on{border-color:var(--accent);background:var(--accent-soft)}
-.search{padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;max-width:360px}
+.search{padding:9px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;max-width:360px}
 .filters{display:flex;gap:8px}.filters select,.filters .combobox>input[role=combobox]{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
 
 /* feedback inside the recommendation cards */
@@ -489,7 +490,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
 .tbl-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .tbl-filters .search{margin:0;min-width:200px}
 .tf{display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.tf select,.tf input,.tf .combobox>input[role=combobox]{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);max-width:200px;background:var(--surface)}
+.tf select,.tf input,.tf .combobox>input[role=combobox]{padding:9px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink);max-width:200px;background:var(--surface)}
 .filters .pill.cw{align-self:flex-end;margin-bottom:8px;padding:5px 11px;font-size:12px;white-space:nowrap}
 
 /* Where a recommendation's button leads. */

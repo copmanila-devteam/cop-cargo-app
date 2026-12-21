@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.37',
+        'date': date(2026, 12, 21),
+        'title': 'Hide dropdown choices from Manage data',
+        'changes': [
+            "Manage data: campuses, cities (origins), vehicles, service schedules, special events and subsidy types have a Hidden from dropdowns tick box.",
+            "A hidden choice is left out of the Trip page dropdowns and of Create an Account. It stays in the database, in old trips and in the reports.",
+            "A hidden special event is not shown on the Service Schedule and is not recorded on new trips.",
+            "Needs the database update (migrate) when deployed.",
+        ]
+    },
+    {
         'version': '1.24.36',
         'date': date(2026, 12, 21),
         'title': 'Leader page icons and the sign-up Campus field fixed',

@@ -1,5 +1,5 @@
 {% load static %}{# "Need help signing in?" on the sign-in page: one question, then the right next step for that person. Opens the Report a problem dialog of partials/report_problem.html when asked. #}
-<button type="button" class="login-help-open" id="login-help-open" aria-haspopup="dialog">Need help signing in?</button>
+<button type="button" class="btn btn-link text-success w-100 py-2 fw-semibold login-help-open" id="login-help-open" aria-haspopup="dialog">Need help signing in?</button>
 <dialog class="login-help-dialog" id="login-help-dialog" aria-labelledby="login-help-title">
     <h2 class="h5 fw-bold mb-1" id="login-help-title">Need help signing in?</h2>
 
@@ -10,6 +10,7 @@
             <button type="button" class="login-help-choice" data-login-help-go="leader">I am a Leader and I cannot sign in</button>
             <button type="button" class="login-help-choice" data-login-help-go="staff">I am a Pastor, Cashier or staff and I cannot sign in</button>
             <button type="button" class="login-help-choice" data-login-help-go="new">I do not have an account yet</button>
+            <button type="button" class="login-help-choice" data-login-help-report>Something else is wrong (Report an issue)</button>
         </div>
     </div>
 
@@ -60,9 +61,7 @@
     </div>
 </dialog>
 <style>
-    .login-help-open { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: #0a7d5a; font: 600 15px/1.2 Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
-    .login-help-open:hover, .login-help-open:focus-visible { color: #075c42; background: #e6f3ed; }
-    .login-help-open:focus-visible, .login-help-choice:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+    .login-help-choice:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
     .login-help-dialog { width: calc(100% - 2rem); max-width: 32rem; max-height: calc(100vh - 2rem); overflow-y: auto; padding: 1.25rem; border: 0; border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); color: #15211c; font-size: 16px; }
     .login-help-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
     .login-help-choices { display: flex; flex-direction: column; gap: 10px; }

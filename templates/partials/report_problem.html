@@ -1,7 +1,7 @@
 {% load static %}{# "Report an issue" button (called Report a problem before 1.24.33) for the top of a page, with its dialog. The report goes to the System Admin's Issues page under the name of the person who sent it. Script: static/js/report-problem.js #}
 {# With anonymous=True (sign-in page) it also asks who the person is and sends to the address that needs no sign-in. With labelled=True the name of the button stays visible on a phone. #}
 {% if user.is_authenticated or anonymous %}
-<button type="button" class="report-problem-open{% if anonymous or labelled %} report-problem-open--labelled{% endif %}" id="report-problem-open" aria-haspopup="dialog" title="Report an issue">
+<button type="button" class="report-problem-open{% if anonymous or labelled %} report-problem-open--labelled{% endif %}" id="report-problem-open" aria-haspopup="dialog" title="Report an issue"{% if opener_hidden %} hidden{% endif %}>
     <span class="report-problem-icon" aria-hidden="true">?</span><span class="report-problem-label">Report an issue</span>
 </button>
 <dialog class="report-problem-dialog" id="report-problem-dialog" aria-labelledby="report-problem-title">
@@ -60,6 +60,7 @@
     .report-problem-open:hover, .report-problem-open:focus-visible { background: #e6f3ed; color: #075c42; }
     .report-problem-open:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
     .report-problem-open:disabled { opacity: 0.7; cursor: progress; }
+    .report-problem-open[hidden] { display: none; }
     .report-problem-icon { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0a7d5a; color: #ffffff; font-weight: 700; }
     .report-problem-dialog { width: calc(100% - 2rem); max-width: 34rem; max-height: calc(100vh - 2rem); padding: 1.25rem; border: 0; border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); color: #15211c; }
     .report-problem-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }

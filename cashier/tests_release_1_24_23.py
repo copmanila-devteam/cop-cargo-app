@@ -20,7 +20,7 @@ class SignInHelpTests(TestCase):
     def test_link_is_on_the_sign_in_page_outside_the_sign_in_form(self):
         self.assertIn("Need help signing in?", self.page)
         self.assertGreater(self.page.index('id="login-help-open"'), self.page.index("</form>"))
-        self.assertIn('type="button" class="login-help-open"', self.page)
+        self.assertIn('fw-semibold login-help-open" id="login-help-open"', self.page)  # standard button classes since 1.24.40
 
     def test_guide_asks_one_question_with_four_choices(self):
         choices = re.findall(r'data-login-help-go="([a-z]+)">([^<]+)<', self.guide)

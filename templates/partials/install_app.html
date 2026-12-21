@@ -13,7 +13,7 @@
         <li>Tap <strong>Add</strong>. CarGO now opens from its icon like any app.</li>
     </ol>
     <ol id="install-app-steps-other" hidden>
-        <li>Open this page in <strong>Chrome</strong> or <strong>Microsoft Edge</strong>.</li>
+        <li>Open this page in <strong>Chrome</strong> or <strong>Microsoft Edge</strong>. The address must start with <strong>https://</strong>.</li>
         <li>Open the browser menu (the three dots at the top right).</li>
         <li>Choose <strong>Install CarGO</strong> or <strong>Add to Home screen</strong>.</li>
         <li>Press <strong>Install</strong>. CarGO now opens from its icon like any app.</li>
@@ -36,14 +36,14 @@
         var isAlreadyInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         if (!button || isAlreadyInstalled) return;
         var isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        var browserInstallPrompt = null;
-        window.addEventListener('beforeinstallprompt', function (event) { event.preventDefault(); browserInstallPrompt = event; });
         window.addEventListener('appinstalled', function () { button.hidden = true; });
         button.hidden = false;
         button.addEventListener('click', function () {
+            // The install window kept by partials/pwa_head.html: one press installs, no steps to read.
+            var browserInstallPrompt = window.cargoInstallPrompt;
             if (browserInstallPrompt) {
+                window.cargoInstallPrompt = null;
                 browserInstallPrompt.prompt();
-                browserInstallPrompt.userChoice.finally(function () { browserInstallPrompt = null; });
                 return;
             }
             document.getElementById('install-app-steps-iphone').hidden = !isAppleMobile;

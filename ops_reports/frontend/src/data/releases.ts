@@ -18,6 +18,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.44', date: '2026-12-21', title: 'Edit accounts and fares on their own pages',
+    changes: [
+      "System Admin: User permissions, Edit account details now opens the form right there. Name, role, campus, Go Group ID and the active switches are changed without leaving the page.",
+      "Fare matrix: people who may edit fares get an Edit button on each fare of their own campus. Fares of another campus say Other campus.",
+      "Adding and deleting fares stays in Manage data. The button on Fare matrix now says Add or delete fares.",
+    ],
+  },
+  {
     version: '1.24.43', date: '2026-12-21', title: 'Leader account decision reason in Remarks',
     changes: [
       "The reason typed when approving or rejecting a leader account now shows in Remarks. It is filed under the role of the person who was signed in, for example Pastor Remarks.",

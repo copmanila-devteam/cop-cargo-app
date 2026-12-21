@@ -33,6 +33,7 @@ from .audit import record_audit
 from .models import RolePermission, UserPermission
 from .permissions import MATRIX_ROLES, PERMISSION_BY_CODE, can_edit_fare_for_campus, has_permission, permission_matrix
 from .reauth import require_recent_reauth, wrong_password_response
+from .sign_in_analytics import local_time_text
 
 MAX_PASSWORD_LENGTH = 128
 MIN_PASSWORD_LENGTH = 8
@@ -215,6 +216,17 @@ def gated(view):
 
 # ---------- permissions matrix ----------
 
+def account_details(person):
+    """What the side panel in User permissions shows about an account: the Manage data fields plus the sign-in facts."""
+    return {
+        "first_name": person.first_name or "", "last_name": person.last_name or "", "role_name": person.get_type_display(),
+        "is_active": person.is_active, "is_active_leader": person.is_active_leader, "is_system_admin": person.is_superuser,
+        "go_group_id": person.go_group_id, "date_joined": local_time_text(person.date_joined)[:10],
+        "date_approved": person.date_approved.isoformat() if person.date_approved else "",
+        "last_sign_in": local_time_text(person.last_login),
+    }
+
+
 @gated
 @require_http_methods(["GET", "POST"])
 def permissions_api(request):
@@ -231,6 +243,7 @@ def permissions_api(request):
             "id": person.pk, "name": f"{person.first_name or ''} {person.last_name or ''}".strip() or person.email,
             "email": person.email, "role": person.type, "campus": person.campus.name if person.campus else "",
             "changes": own_changes.get(person.pk, {}),
+            "details": account_details(person),
             "effective": {code: has_permission(person, code) for code in PERMISSION_BY_CODE},
         })
     return JsonResponse({**permission_matrix(), "people": people})

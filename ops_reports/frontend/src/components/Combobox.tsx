@@ -68,6 +68,8 @@ export function Combobox({ value, defaultValue, onChange, children, disabled, na
 
   const [isOpen, setIsOpen] = useState(false);
   const [typedText, setTypedText] = useState('');
+  /** Opening shows the chosen value as real text, selected; the list filters only once the person types over it. */
+  const [hasTyped, setHasTyped] = useState(false);
   const [appliedFilter, setAppliedFilter] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
   const filterTimer = useRef<number>();
@@ -79,7 +81,7 @@ export function Combobox({ value, defaultValue, onChange, children, disabled, na
     const needle = appliedFilter.trim().toLowerCase();
     return needle ? options.filter(option => option.label.toLowerCase().includes(needle) || option.group.toLowerCase().includes(needle)) : options;
   }, [options, appliedFilter]);
-  const isFilterPending = typedText !== appliedFilter;
+  const isFilterPending = hasTyped && typedText !== appliedFilter;
 
   useEffect(() => () => window.clearTimeout(filterTimer.current), []);
   useEffect(() => {
@@ -91,10 +93,12 @@ export function Combobox({ value, defaultValue, onChange, children, disabled, na
 
   const open = () => {
     if (disabled) return;
-    setIsOpen(true); setTypedText(''); setAppliedFilter('');
+    setIsOpen(true); setTypedText(selectedLabel); setHasTyped(false); setAppliedFilter('');
     setActiveIndex(Math.max(0, options.findIndex(option => option.value === selectedValue)));
+    // Select the shown value, so typing replaces it at once.
+    window.requestAnimationFrame(() => inputRef.current?.select());
   };
-  const close = () => { setIsOpen(false); setTypedText(''); setAppliedFilter(''); window.clearTimeout(filterTimer.current); };
+  const close = () => { setIsOpen(false); setTypedText(''); setHasTyped(false); setAppliedFilter(''); window.clearTimeout(filterTimer.current); };
   const pick = (option: ComboboxOption) => {
     if (option.disabled) return;
     if (!isControlled) setOwnValue(option.value);
@@ -103,7 +107,7 @@ export function Combobox({ value, defaultValue, onChange, children, disabled, na
   };
   const onTyping = (text: string) => {
     if (!isOpen) setIsOpen(true);
-    setTypedText(text);
+    setTypedText(text); setHasTyped(true);
     window.clearTimeout(filterTimer.current);
     filterTimer.current = window.setTimeout(() => { setAppliedFilter(text); setActiveIndex(0); }, COMBOBOX_FILTER_DEBOUNCE_MS);
   };
@@ -131,7 +135,7 @@ export function Combobox({ value, defaultValue, onChange, children, disabled, na
       <input
         ref={inputRef} type="text" role="combobox" aria-label={rest['aria-label']} aria-expanded={isOpen} aria-controls={listId} aria-autocomplete="list"
         aria-activedescendant={isOpen && shownOptions[activeIndex] ? `${listId}-${activeIndex}` : undefined}
-        style={inputStyle} disabled={disabled} placeholder={isOpen ? `Type to filter · ${selectedLabel}` : placeholder}
+        style={inputStyle} disabled={disabled} placeholder={isOpen ? 'Type to filter' : placeholder}
         value={isOpen ? typedText : selectedLabel}
         onFocus={open} onClick={() => { if (!isOpen) open(); }} onChange={event => onTyping(event.target.value)} onKeyDown={onKeyDown}
       />

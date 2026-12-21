@@ -755,3 +755,29 @@ div.combobox>input[role=combobox]{padding-right:28px !important}
 /* The side menu is lifted above the page while the window is open; otherwise the cards of the page cover it. */
 .app .side:has(.account-window){z-index:70}
 @media (max-width:780px){.account-window{left:66px}}
+/* Row details (1.25.1): the standard for every table. The row keeps a few columns; the rest open in a side panel (computer) or a pop-up (phone). */
+table[data-rd="on"] [data-rd-hidden]{display:none}
+table[data-rd="on"] tr[data-rd-row]{cursor:pointer}
+table[data-rd="on"] tr[data-rd-row]:hover td{background:var(--accent-soft)}
+table[data-rd="on"] tr[data-rd-row]:focus-visible{outline:3px solid #f5a623;outline-offset:-3px}
+table[data-rd="on"] td[data-rd-last]::after{content:"View \203A";margin-left:10px;color:var(--accent);font-weight:600;font-size:12px;white-space:nowrap}
+.row-details{display:contents}
+.detail-panel-back{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;background:rgba(21,33,28,.28)}
+.detail-panel{display:flex;flex-direction:column;width:min(440px,100%);height:100%;overflow:auto;background:var(--surface);box-shadow:-12px 0 40px rgba(21,33,28,.18);outline:none}
+.detail-panel-head{position:sticky;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.detail-panel-head h3{margin:0;font-size:17px;overflow-wrap:anywhere}
+.detail-panel-head .btn{padding:8px 14px;flex-shrink:0}
+.detail-panel-facts{margin:0;padding:8px 20px 24px}
+.detail-panel-facts>div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.detail-panel-facts dt{color:var(--muted);font-size:13px}
+.detail-panel-facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.detail-panel-facts dd br+span,.detail-panel-facts dd .sub{font-weight:400}
+/* On a phone both the row details and the User permissions panel open as a pop-up window in the middle of the screen. */
+@media (max-width:600px){
+  .detail-panel-back,.side-panel-back{justify-content:center;align-items:center;padding:16px}
+  .detail-panel,.side-panel,.side-panel.wide{width:100%;height:auto;max-height:calc(100dvh - 32px);border-radius:14px;box-shadow:0 20px 50px rgba(21,33,28,.3)}
+  .detail-panel-facts>div{grid-template-columns:110px minmax(0,1fr)}
+}
+/* A chosen value is solid text wherever the combo box sits (some labels around it are grey); only the empty hint is grey. */
+.combobox>input[role=combobox],label .combobox>input[role=combobox]{color:var(--ink)}
+.combobox>input[role=combobox]::placeholder{color:var(--muted);opacity:1}

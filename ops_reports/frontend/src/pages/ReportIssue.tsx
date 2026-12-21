@@ -39,10 +39,10 @@ export function ReportIssue({ embedded = false }: { embedded?: boolean }) {
           <label>What kind of problem?<Combobox value={category} onChange={event => setCategory(event.target.value)}>{categories.map(name => <option key={name}>{name}</option>)}</Combobox></label>
           <label>Short title *<input style={inputStyle} value={subject} maxLength={160} onChange={event => setSubject(event.target.value)} /></label>
         </div>
-        <label style={{ display: 'block', marginTop: 12, fontSize: 12, fontWeight: 600 }}>Details *
+        <label style={{ display: 'block', marginTop: 12, fontSize: 12, fontWeight: 600 }}>Details (optional)
           <textarea style={{ ...inputStyle, minHeight: 110, marginTop: 4 }} value={message} maxLength={4000} onChange={event => setMessage(event.target.value)} /></label>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 12 }}>
-          <button className="btn" onClick={send} disabled={isSending || !subject.trim() || !message.trim()}>{isSending ? 'Sending…' : 'Send report'}</button>
+          <button className="btn" onClick={send} disabled={isSending || !subject.trim()}>{isSending ? 'Sending…' : 'Send report'}</button>
           {statusText ? <span className="sub">{statusText}</span> : null}
         </div>
       </div>

@@ -264,10 +264,9 @@ class ReportIssueTests(BaseCase):
         self.client.force_login(pastor)
         self.assertEqual(self.client.get("/reports/api/issues/report/").json()["issues"], [])
 
-    def test_report_needs_a_title_and_a_description(self):
+    def test_report_needs_a_title(self):  # the description became optional in 1.24.48
         self.client.force_login(make_user("p@x.org", "PTR"))
         self.assertEqual(post_json(self.client, "/reports/api/issues/report/", {"subject": "", "message": "x"}).status_code, 400)
-        self.assertEqual(post_json(self.client, "/reports/api/issues/report/", {"subject": "x", "message": ""}).status_code, 400)
 
     def test_system_admin_receives_but_pastor_cannot_read_the_list(self):
         self.client.force_login(make_user("l@x.org", "LE"))

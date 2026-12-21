@@ -247,8 +247,8 @@ def read_report(request):
     message = str(body.get("message") or "").strip()
     if not subject:
         return None, JsonResponse({"error": "Write a short title for the problem."}, status=400)
-    if not message:
-        return None, JsonResponse({"error": "Describe what happened so the System Admin can look into it."}, status=400)
+    # 1.24.48: the description is optional. The title, the page and the picture are enough to start looking,
+    # and not everyone can put the problem into more words.
     if len(message) > MAX_MESSAGE_LENGTH:
         return None, JsonResponse({"error": f"The description can be at most {MAX_MESSAGE_LENGTH} characters."}, status=400)
     screenshot_file, screenshot_extension, screenshot_error = read_screenshot(body.get("screenshot"))

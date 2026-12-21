@@ -103,9 +103,8 @@ class ReportWithoutSigningInTests(AnonymousReportTestCase):
         response = self.send(email="leader@example.org", website="https://spam.example")
         self.assertEqual((response.status_code, Issue.objects.count()), (201, 0))
 
-    def test_title_and_description_are_still_required_and_a_bad_picture_refused(self):
+    def test_title_is_still_required_and_a_bad_picture_refused(self):  # the description became optional in 1.24.48
         self.assertEqual(self.send(email="a@b.org", subject="").status_code, 400)
-        self.assertEqual(self.send(email="a@b.org", message="").status_code, 400)
         self.assertEqual(self.send(email="a@b.org", screenshot="data:image/jpeg;base64," + base64.b64encode(b"not a picture").decode()).status_code, 400)
         self.assertEqual(Issue.objects.count(), 0)
 

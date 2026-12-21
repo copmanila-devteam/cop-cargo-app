@@ -13,8 +13,8 @@ SOURCE = Path(settings.BASE_DIR) / "ops_reports" / "frontend" / "src"
 class ManageDataTableTests(SimpleTestCase):
     def test_table_opts_out_of_row_details_and_has_an_action_heading(self):
         page = (SOURCE / "pages" / "ManageData.tsx").read_text(encoding="utf-8")
-        self.assertIn('<table data-row-details="off">', page)
-        self.assertIn('<th className="l">Action</th>', page)
+        self.assertIn('<table data-row-details="off" className="named-table">', page)
+        self.assertIn('<th className="l end">Action</th>', page)
         self.assertIn("View ${rowNameOf(table, row)}", page)
 
     def test_window_title_names_the_row(self):
@@ -27,7 +27,7 @@ class ManageDataTableTests(SimpleTestCase):
 class VersionMilestoneTests(SimpleTestCase):
     def test_version_is_the_same_in_every_place(self):
         frontend = Path(settings.BASE_DIR) / "ops_reports" / "frontend"
-        self.assertEqual(settings.APP_VERSION, "1.24.58")
+        # The exact version is checked by the newest release test file (tests_release_1_24_59.py).
         self.assertEqual(RELEASES[0]["version"], settings.APP_VERSION)
         self.assertEqual(re.search(r"version: '([\d.]+)'", (frontend / "src" / "data" / "releases.ts").read_text(encoding="utf-8")).group(1), settings.APP_VERSION)
         self.assertIn(f'"version": "{settings.APP_VERSION}"', (frontend / "package.json").read_text(encoding="utf-8"))

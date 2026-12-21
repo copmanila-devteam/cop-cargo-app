@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { createIssue, fetchIssue, fetchIssues, updateIssue, type IssueDetail, type IssueList, type IssueStatus, type IssueSummary } from '../lib/api';
 import { useTable } from '../lib/useTable';
 import { IT_REQUEST_FORM_URL } from '../lib/url';
+import { Loader } from '../components/Skeleton';
 
-const inputStyle = { width: '100%', padding: '6px 8px', font: 'inherit', border: '1px solid var(--line,#ddd)', borderRadius: 6 } as const;
+const inputStyle = { width: '100%' } as const;
 
 const statusLabelOf = (list: IssueList | null, status: IssueStatus) => list?.statuses.find(choice => choice.code === status)?.label ?? status;
 
@@ -141,7 +142,7 @@ function IssuesInbox() {
             </tr>))}
         </tbody></table></div>
         {list && !list.issues.length ? <div className="empty">No issues yet. Use “Log an issue” to add the first one.</div> : null}
-        {!list && !errorText ? <div className="empty">Loading issues…</div> : null}
+        {!list && !errorText ? <Loader message="Loading issues…" /> : null}
         {table.pager}
       </div>
       {isLogging && list ? <NewIssueForm campuses={list.campuses} onCancel={() => setIsLogging(false)} onCreated={() => { setIsLogging(false); load(); }} /> : null}

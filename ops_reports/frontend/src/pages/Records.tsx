@@ -116,7 +116,7 @@ function RecordsTable() {
             <input type="date" aria-label="Start date" min={dataset.dmin} max={dataset.dmax} value={ui.d0} onChange={event => setUi({ d0: event.target.value, page: 1 })} /> →{' '}
             <input type="date" aria-label="End date" min={dataset.dmin} max={dataset.dmax} value={ui.d1} onChange={event => setUi({ d1: event.target.value, page: 1 })} />
           </span></label>
-          <button className="go plain" style={{ paddingBottom: 11 }} onClick={reset}>Reset filters</button>
+          <button className="go plain" onClick={reset}>Reset filters</button>
         </div>
         {chips.length ? <div className="chips" style={{ padding: '0 22px 14px' }}>Also filtered by {chips.map(filterKey => {
           const chipText = CHIP_LABEL[filterKey](String(ui.f[filterKey]));
@@ -226,7 +226,7 @@ function ConfirmDialog({ request, onDone, onCancel }: { request: ConfirmRequest;
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
             {result?.ok ? <button className="btn" onClick={onDone}>Done</button> : <>
               <button className="btn ghost" onClick={onCancel} disabled={isWorking}>{result ? 'Close' : 'Cancel'}</button>
-              <button className="btn" style={request.isRejection ? { background: '#c0392b' } : undefined} onClick={confirm} disabled={isWorking || isReasonMissing}>{isWorking ? 'Working…' : result ? 'Try again' : request.confirmLabel}</button></>}
+              <button className={request.isRejection ? 'btn danger' : 'btn'} onClick={confirm} disabled={isWorking || isReasonMissing}>{isWorking ? 'Working…' : result ? 'Try again' : request.confirmLabel}</button></>}
           </div>
         </div>
       </div>
@@ -274,7 +274,7 @@ function PendingBookingsTab() {
               <td className="l"><span className="acts">
                 <button className="a-view" onClick={() => setViewedBooking(booking)}>View</button>
                 <button className="a-rem" onClick={() => askToDecide(booking, false)}>Approve</button>
-                <button className="a-rem" style={{ color: '#c0392b' }} onClick={() => askToDecide(booking, true)}>Reject</button>
+                <button className="a-rem danger" onClick={() => askToDecide(booking, true)}>Reject</button>
               </span></td>
             </tr>))}
         </tbody></table></div>
@@ -323,7 +323,7 @@ function LeaderAccountsTab() {
               <td className="l">{leader.go_group_id ?? '–'}</td>
               <td className="l"><span className="acts">
                 <button className="a-view" onClick={() => askToDecide(leader, false)}>Approve</button>
-                <button className="a-rem" style={{ color: '#c0392b' }} onClick={() => askToDecide(leader, true)}>Reject</button>
+                <button className="a-rem danger" onClick={() => askToDecide(leader, true)}>Reject</button>
               </span></td>
             </tr>))}
         </tbody></table></div>

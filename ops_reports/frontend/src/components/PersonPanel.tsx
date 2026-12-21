@@ -50,7 +50,7 @@ export function PersonPanel({ person, matrix, roleAllows, onChangePermission, on
             <dl className="person-facts">{accountFacts(person).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
               <button type="button" className="btn ghost" onClick={onEditAccount}>Edit account details</button>
-              <button type="button" className="btn ghost" style={{ color: '#c0392b', borderColor: '#c0392b' }} onClick={onDeleteAccount}>Delete account</button>
+              <button type="button" className="btn ghost danger" onClick={onDeleteAccount}>Delete account</button>
             </div>
           </section>
           <section aria-label="User matrix">

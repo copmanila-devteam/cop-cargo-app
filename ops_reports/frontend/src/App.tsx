@@ -50,13 +50,13 @@ export function App() {
         {value === 'records' ? <>
           <div className="top"><div>{crumb}<p className="sub">Source records · {pLabel(dataset, ui.period)}</p></div></div>
           <div className="top">
-            <div><h1 style={{ fontSize: 30 }}>{value === 'records' ? recordsLabel(VIEWER).replace('records', 'dashboard') : page.title}</h1><p className="sub" style={{ fontSize: 13 }}>Review arrivals, release amounts and keep each record's documentation in reach.</p></div>
+            <div><h1>{value === 'records' ? recordsLabel(VIEWER).replace('records', 'dashboard') : page.title}</h1><p className="sub">Review arrivals, release amounts and keep each record's documentation in reach.</p></div>
             <div style={{ display: 'flex', gap: 10 }}><button className="btn ghost" onClick={() => go('overview')}>← Operations overview</button>{oldView ? <a className="btn ghost" href={oldView.url}>{oldView.label}</a> : null}{canSeeAmounts(VIEWER) ? <button className="btn" onClick={exportXlsx}>Export records</button> : null}</div>
           </div>
         </> : <>
           <div className="top">{crumb}<span className="tag">{source === 'api' ? 'Live' : 'Cashier export'} · {dShort(dataset.dmin)}–{dateLabel(dataset.dmax)}</span></div>
           <div className="top">
-            <div><h1 style={{ fontSize: 30 }}>{page.title}</h1>
+            <div><h1>{page.title}</h1>
               <p className="sub">{pLabel(dataset, ui.period)} snapshot · {source === 'api' ? 'Loaded' : 'Exported'} {dateLabel(dataset.exported)} · {reporting} reporting</p></div>
             {page.reportTools && canSeeAmounts(VIEWER) ? <button className="btn big" onClick={exportXlsx}>Export</button> : null}
           </div>

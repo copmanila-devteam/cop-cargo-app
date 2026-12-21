@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { confirmPassword } from '../lib/api';
 import { REAUTH_EVENT, type ReauthRequest } from '../lib/reauth';
 
-const inputStyle = { width: '100%', padding: '6px 8px', font: 'inherit', border: '1px solid var(--line,#ddd)', borderRadius: 6 } as const;
+const inputStyle = { width: '100%' } as const;
 
 /** Listens for "password needed" requests from the API layer and asks the person to confirm their password. Mounted once in App. */
 export function ReauthHost() {

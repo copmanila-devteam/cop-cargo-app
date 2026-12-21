@@ -15,10 +15,11 @@ def source_of(relative_path):
 
 
 class ViewFirstTests(SimpleTestCase):
-    def test_manage_data_rows_start_with_view_and_have_no_other_buttons(self):
+    def test_manage_data_rows_have_one_view_button(self):
         page = source_of("pages/ManageData.tsx")
         row = page[page.index("<tr key={row.id}>"):page.index("</tr>))}")]
-        self.assertLess(row.index(">View</button>"), row.index("<td>#{row.id}</td>"))
+        # 1.24.59: the View button moved to the last column, on the right.
+        self.assertLess(row.index("<td className=\"l\">#{row.id}</td>"), row.index(">View</button>"))
         self.assertEqual(row.count("<button"), 1)
         self.assertNotIn(">Change</button>", page)
 
@@ -29,10 +30,10 @@ class ViewFirstTests(SimpleTestCase):
         self.assertIn("{readOnly ? null : <button", form)
         self.assertIn("onDelete={table.can_delete && editing !== 'new' ? () => { setDeleting(editing); setEditing(null); } : undefined}", source_of("pages/ManageData.tsx"))
 
-    def test_people_rows_start_with_view(self):
+    def test_people_rows_have_view_last(self):
         panel = source_of("components/PermissionsPanel.tsx")
         row = panel[panel.index("<tr key={listedPerson.id}"):panel.index("</tr>))}")]
-        self.assertLess(row.index(">View</button>"), row.index("{listedPerson.name}</b>"))
+        self.assertLess(row.index("{listedPerson.name}</b>"), row.index(">View</button>"))
 
     def test_side_panel_has_edit_and_delete(self):
         side_panel = source_of("components/PersonPanel.tsx")

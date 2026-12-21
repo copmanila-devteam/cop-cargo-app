@@ -48,7 +48,7 @@ export function DeleteDialog({ table, row, onDeleted, onCancel }: { table: { key
           </>}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
             <button type="button" className="btn ghost" onClick={onCancel} disabled={isDeleting}>Cancel</button>
-            {plan?.can_delete ? <button type="submit" className="btn" style={{ background: '#c0392b' }} disabled={isDeleting || !password || !hasTypedConfirmText}>{isDeleting ? 'Deleting…' : textToType ? 'Delete this account' : 'Delete permanently'}</button> : null}
+            {plan?.can_delete ? <button type="submit" className="btn danger" disabled={isDeleting || !password || !hasTypedConfirmText}>{isDeleting ? 'Deleting…' : textToType ? 'Delete this account' : 'Delete permanently'}</button> : null}
           </div>
         </div>
       </form>

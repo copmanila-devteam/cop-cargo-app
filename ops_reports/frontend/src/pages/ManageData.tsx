@@ -5,6 +5,7 @@ import { RowForm } from '../components/RowForm';
 import { fetchManageTable, fetchManageTables, rowNameOf, setUnusedOriginsHidden, type ManageRow, type ManageTable } from '../lib/api';
 import { num } from '../lib/format';
 import { useTable } from '../lib/useTable';
+import { Loader } from '../components/Skeleton';
 
 const initialTableKey = () => new URLSearchParams(window.location.search).get('table') ?? '';
 
@@ -33,6 +34,7 @@ function ManageList({ table, onChanged, onSearchAll }: { table: ManageTable; onC
     initial: { k: 'id', d: -1 },
   });
   const Th = tableView.Th;
+  const shownFields = table.fields.filter(field => field.kind !== 'password');
   return (
     <div className="card flush">
       <div className="hd"><div><h2>{table.label}</h2><p className="sub">{isShortened ? `The newest ${num(table.rows.length)} of ${num(table.total_rows ?? 0)} rows.` : `${num(table.rows.length)} rows, newest first.`}{message ? ` ${message}` : ''}</p></div>
@@ -46,18 +48,25 @@ function ManageList({ table, onChanged, onSearchAll }: { table: ManageTable; onC
         <input id="manage-search-all" className="manage-search-all" value={searchAllText} onChange={event => setSearchAllText(event.target.value)} placeholder="Trip number, date (2026-12-20), leader or campus" />
         <button type="submit" className="btn ghost">Search</button>
       </form> : null}
-      <div className="scroll"><table data-row-details="off"><thead><tr>
-        <th className="l">Action</th>
-        <Th k="id" first={-1}>Added</Th>
-        {table.fields.filter(field => field.kind !== 'password').map(field => <Th key={field.name} k={field.name}>{field.label}</Th>)}
+      <div className="scroll named-table-wrap"><table data-row-details="off" className="named-table"><thead><tr>
+        <Th k="id" first={-1} className="l">Added</Th>
+        {shownFields.map(field => <Th key={field.name} k={field.name} className="l">{field.label}</Th>)}
+        <th className="l end">Action</th>
       </tr></thead><tbody>
         {tableView.items.map(row => (
           <tr key={row.id}>
-            <td><button type="button" className="btn ghost" aria-label={`View ${rowNameOf(table, row)}`} onClick={() => setEditing(row)}>View</button></td>
-            <td>#{row.id}</td>
-            {table.fields.filter(field => field.kind !== 'password').map(field => <td key={field.name}>{field.kind === 'bool' ? (row.values[field.name] ? 'Yes' : 'No') : row.text[field.name]}</td>)}
+            <td className="l">#{row.id}</td>
+            {shownFields.map((field, fieldIndex) => <td key={field.name} className="l">{field.kind === 'bool' ? (row.values[field.name] ? 'Yes' : 'No') : fieldIndex === 0 ? <b>{row.text[field.name]}</b> : row.text[field.name]}</td>)}
+            <td className="l end"><button type="button" className="btn ghost" aria-label={`View ${rowNameOf(table, row)}`} onClick={() => setEditing(row)}>View</button></td>
           </tr>))}
       </tbody></table></div>
+      <ul className="named-cards" aria-label={table.label}>
+        {tableView.items.map(row => (
+          <li key={row.id}>
+            <div><b>{rowNameOf(table, row)}</b><small>{shownFields.slice(1, 4).map(field => (field.kind === 'bool' ? (row.values[field.name] ? 'Yes' : 'No') : row.text[field.name])).filter(Boolean).join(' · ')}</small></div>
+            <button type="button" className="btn ghost" aria-label={`View ${rowNameOf(table, row)}`} onClick={() => setEditing(row)}>View</button>
+          </li>))}
+      </ul>
       {tableView.pager}
       {deleting ? <DeleteDialog table={table} row={deleting} onCancel={() => setDeleting(null)} onDeleted={() => { setDeleting(null); setMessage('Deleted.'); onChanged(); }} /> : null}
       {editing ? <RowForm table={table} row={editing === 'new' ? null : editing} readOnly={!canChange} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); setMessage('Saved.'); onChanged(); }}
@@ -95,7 +104,7 @@ export function ManageData() {
       </div>
       {errorText && table ? <div className="note"><span>{errorText}</span></div> : null}
       {errorText && !table ? <PageNotLoaded text={errorText} onRetry={() => { loadTables(); loadTable(); }} /> : null}
-      {table ? <ManageList key={table.key} table={table} onChanged={loadTable} onSearchAll={setSearchAllText} /> : !errorText ? <div className="card empty">Loading…</div> : null}
+      {table ? <ManageList key={table.key} table={table} onChanged={loadTable} onSearchAll={setSearchAllText} /> : !errorText ? <div className="card"><Loader message="Loading the table…" /></div> : null}
     </section>
   );
 }

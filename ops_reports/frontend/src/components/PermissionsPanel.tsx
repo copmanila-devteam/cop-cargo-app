@@ -59,13 +59,13 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
           <span className="filters">
             <input type="search" aria-label="Search people" placeholder="Search name, email, role or campus" value={personSearch}
               onChange={event => { setPersonSearch(event.target.value); setShownPeopleCount(PEOPLE_PAGE_SIZE); }} /></span></div>
-        {people.length ? <div className="scroll"><table className="people-table" data-row-details="off"><thead><tr><th aria-label="Open" /><th className="l">Name</th><th className="l">Email</th><th className="l">Role</th><th className="l">Campus</th><th className="l">Account</th><th className="l">Permissions</th></tr></thead><tbody>
+        {people.length ? <div className="scroll"><table className="people-table named-table" data-row-details="off"><thead><tr><th className="l">Name</th><th className="l">Email</th><th className="l">Role</th><th className="l">Campus</th><th className="l">Account</th><th className="l">Permissions</th><th className="l end">Action</th></tr></thead><tbody>
           {shownPeople.map(listedPerson => (
             <tr key={listedPerson.id} className={listedPerson.id === personId ? 'on' : undefined}>
-              <td><button type="button" className="btn ghost view-person" aria-label={`View ${listedPerson.name}`} onClick={() => setPersonId(listedPerson.id)}>View</button></td>
               <td className="l"><b>{listedPerson.name}</b></td><td className="l">{listedPerson.email}</td><td className="l">{listedPerson.details.role_name}</td><td className="l">{listedPerson.campus || '–'}</td>
               <td className="l">{listedPerson.details.is_active ? 'Active' : <span className="pill w">Turned off</span>}</td>
-              <td className="l">{personalChangeCount(listedPerson) ? <span className="pill">{personalChangeCount(listedPerson)} changed</span> : 'Follows the role'}</td></tr>))}
+              <td className="l">{personalChangeCount(listedPerson) ? <span className="pill">{personalChangeCount(listedPerson)} changed</span> : 'Follows the role'}</td>
+              <td className="l end"><button type="button" className="btn ghost view-person" aria-label={`View ${listedPerson.name}`} onClick={() => setPersonId(listedPerson.id)}>View</button></td></tr>))}
         </tbody></table></div> : <div className="empty" style={{ padding: 16 }}>No one matches that search.</div>}
         <div className="people-foot"><span className="sub">Showing {shownPeople.length} of {people.length}{people.length !== matrix.people.length ? ` (${matrix.people.length} accounts in all)` : ''}</span>
           {shownPeople.length < people.length ? <button type="button" className="btn ghost" onClick={() => setShownPeopleCount(count => count + PEOPLE_PAGE_SIZE)}>Show {Math.min(PEOPLE_PAGE_SIZE, people.length - shownPeople.length)} more</button> : null}</div>

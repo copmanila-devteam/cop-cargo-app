@@ -4,6 +4,7 @@ import { SignInCharts } from '../components/SignInCharts';
 import { fetchSignIns, needsSetup, type SignInAnalytics, type SignInPerson } from '../lib/api';
 import { num } from '../lib/format';
 import { useTable } from '../lib/useTable';
+import { Loader } from '../components/Skeleton';
 
 /** Sign-ins: who signed in last, on what device and browser, how, and who keeps failing. Kept one year. Follows the audit log permission. */
 export function SignIns() {
@@ -59,7 +60,7 @@ export function SignIns() {
                 <td>{person.failed_30_days ? <span className="pill w">{num(person.failed_30_days)}</span> : '0'}</td><td>{person.last_failed || '–'}</td>
               </tr>))}
           </tbody></table></div>
-          {analytics === null && !notice ? <div className="empty">Loading the sign-ins…</div> : null}
+          {analytics === null && !notice ? <Loader message="Loading the sign-ins…" /> : null}
           {table.pager}
         </div>
         <div className="card flush">

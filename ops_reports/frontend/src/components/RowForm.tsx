@@ -53,7 +53,7 @@ export function RowForm({ table, row, onSaved, onCancel, onDelete, readOnly = fa
           </fieldset>
           {errorText ? <p className="w" style={{ margin: 0 }}>{errorText}</p> : null}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-            {onDelete ? <button type="button" className="btn ghost" style={{ marginRight: 'auto', color: '#c0392b', borderColor: '#c0392b' }} onClick={onDelete} disabled={isSaving}>Delete</button> : null}
+            {onDelete ? <button type="button" className="btn ghost danger" style={{ marginRight: 'auto' }} onClick={onDelete} disabled={isSaving}>Delete</button> : null}
             <button type="button" className="btn ghost" onClick={onCancel} disabled={isSaving}>{readOnly ? 'Close' : 'Cancel'}</button>
             {readOnly ? null : <button type="button" className="btn" onClick={save} disabled={isSaving}>{isSaving ? 'Saving…' : 'Save'}</button>}
           </div>

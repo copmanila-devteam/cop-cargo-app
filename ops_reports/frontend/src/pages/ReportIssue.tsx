@@ -2,7 +2,7 @@ import { Combobox } from '../components/Combobox';
 import { useEffect, useState } from 'react';
 import { fetchReportedIssues, reportIssue, type ReportedIssue } from '../lib/api';
 
-const inputStyle = { width: '100%', padding: '6px 8px', font: 'inherit', border: '1px solid var(--line,#ddd)', borderRadius: 6 } as const;
+const inputStyle = { width: '100%' } as const;
 
 /**
  * Report an issue: any signed-in person tells the System Admin what went wrong. Reports arrive on the Issues page.

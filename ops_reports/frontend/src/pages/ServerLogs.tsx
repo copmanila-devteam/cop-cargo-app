@@ -39,13 +39,13 @@ export function ServerLogs() {
 
   return (
     <section className="sec">
-      <div className="hd"><div><h2>Server logs</h2><p className="sub">Newest lines of the Apache logs on the server. Read only; refreshes every {REFRESH_SECONDS} seconds while open.</p></div>
+      <div className="hd"><div><h2>Apache logs</h2><p className="sub">Newest lines of the Apache logs on the server. Read only; refreshes every {REFRESH_SECONDS} seconds while open.</p></div>
         <button className="btn reload" onClick={() => setReloadCount(count => count + 1)}>Refresh now</button></div>
-      <div>{LOG_CHOICES.map(choice => <button key={choice.key} className="btn" aria-pressed={choice.key === logName} onClick={() => chooseLog(choice.key)}>{choice.label}</button>)}</div>
+      <div role="group" aria-label="Which log" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', margin: '12px 0' }}>{LOG_CHOICES.map(choice => <button key={choice.key} className="btn" aria-pressed={choice.key === logName} onClick={() => chooseLog(choice.key)}>{choice.label}</button>)}</div>
       {notice ? <div className="note"><span>{notice}</span></div> : null}
       <div className="card flush">
-        <p className="sub">{answer ? `${answer.file}, last changed ${answer.updated}` : 'Loading…'}</p>
-        <pre ref={outputRef} style={{ maxHeight: '70vh', overflow: 'auto', margin: 0, padding: '12px', fontSize: '12px', whiteSpace: 'pre-wrap' }}>{(answer?.lines ?? []).join('\n')}</pre>
+        <p className="sub" style={{ margin: 0, padding: '12px 16px', borderBottom: '1px solid var(--line)' }}>{answer ? `${answer.file}, last changed ${answer.updated}` : 'Loading…'}</p>
+        <pre ref={outputRef} style={{ maxHeight: '70vh', overflow: 'auto', margin: 0, padding: '16px', fontSize: '12px', whiteSpace: 'pre-wrap' }}>{(answer?.lines ?? []).join('\n')}</pre>
         {answer && answer.lines.length === 0 && !notice ? <div className="empty">The log is empty.</div> : null}
       </div>
     </section>

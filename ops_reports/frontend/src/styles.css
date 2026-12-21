@@ -36,9 +36,12 @@ h2{font-size:17px;margin:0;font-weight:600;text-wrap:balance}
 .sub{color:var(--muted);font-size:12px;margin:2px 0 0}
 .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 20px;font-weight:600;cursor:pointer}
 .btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:#c0392b;color:#fff}
+.btn.ghost.danger{background:var(--surface);color:#c0392b;border:1px solid #c0392b}
+.btn:disabled{opacity:.55;cursor:default}
 .filters{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
 .filters label{display:flex;flex-direction:column;gap:5px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
-select,input[type=search],input[type=url],.combobox>input[role=combobox]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:170px;font-size:13px;text-transform:none;letter-spacing:0;font-weight:400}
+select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]),.combobox>input[role=combobox]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:170px;font-size:13px;text-transform:none;letter-spacing:0;font-weight:400}
 .vs{color:var(--muted);font-size:12px;padding-bottom:10px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;min-width:0}
 .card.flush{padding:0}
@@ -174,7 +177,7 @@ svg .bar{cursor:pointer} svg .bar rect.h{fill:transparent} svg .bar:hover rect.h
 .a-view{background:var(--accent);color:#fff;border:1px solid var(--accent)}
 .a-rem{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 .a-rem i{font-style:normal;display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:99px;background:var(--warn-soft);color:var(--warn);font-size:11px}
-.a-rem.none{color:var(--muted)} .a-rem.none i{background:var(--bg);color:var(--muted)}
+.a-rem.danger{color:#c0392b}.a-rem.none{color:var(--muted)} .a-rem.none i{background:var(--bg);color:var(--muted)}
 .a-rem:hover{border-color:var(--warn)}
 .route{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0;font-size:13px;font-weight:600}
 .route span{background:var(--bg);border-radius:6px;padding:3px 9px} .route b{color:var(--accent)}
@@ -686,6 +689,13 @@ div.combobox>input[role=combobox]{padding-right:28px !important}
   .card-tables td button,.card-tables td .btn{min-height:44px;padding-inline:14px}
   .card-tables .tabs{overflow-x:auto}.card-tables .tabs button{min-height:44px;white-space:nowrap}
 }
+/* Tables that open a row with a View button (1.24.59): text on the left, the button in the last column on the right. On a phone each row is a card with the button on the right. */
+.named-table th.end,.named-table td.end{text-align:right;width:1%}
+.named-cards{display:none;list-style:none;margin:0;padding:0 12px 12px}
+.named-cards li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.named-cards li>div{min-width:0}.named-cards b{display:block;overflow-wrap:anywhere;font-weight:600}.named-cards small{display:block;color:var(--muted);font-size:12px}
+.named-cards .btn{min-height:44px;padding-inline:16px;flex:0 0 auto}
+@media (max-width:780px){.named-table-wrap{display:none}.named-cards{display:block}}
 /* Live board: a thin bar that moves only while the portal is being asked for new trips. */
 .live-bar{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
 .live-bar-track{height:4px;border-radius:999px;background:var(--line);overflow:hidden}
@@ -781,3 +791,13 @@ table[data-rd="on"] td[data-rd-last]::after{content:"View \203A";margin-left:10p
 /* A chosen value is solid text wherever the combo box sits (some labels around it are grey); only the empty hint is grey. */
 .combobox>input[role=combobox],label .combobox>input[role=combobox]{color:var(--ink)}
 .combobox>input[role=combobox]::placeholder{color:var(--muted);opacity:1}
+/* Button rows in dialogs and cards: always spaced, wrap on phones */
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.amount-editor{display:flex;flex-direction:column;gap:12px}
+.amount-editor .actions{margin-top:0}
+/* Filter rows on every page: all controls share one height, text size and corner radius, so the labels line up and nothing sticks out */
+.filters{align-items:flex-end;gap:12px 14px}
+.filters select,.filters input:not([type=checkbox]):not([type=radio]),.filters .combobox>input[role=combobox]{box-sizing:border-box;height:38px;padding:0 12px;font-size:13px;font-weight:400;border-radius:8px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.filters .dr{box-sizing:border-box;height:38px;padding:0 10px}
+.filters .dr input{height:auto;padding:0;border:0;background:none;font-size:13px;min-width:0}
+.filters>.go.plain{display:inline-flex;align-items:center;height:38px;padding:0 4px}

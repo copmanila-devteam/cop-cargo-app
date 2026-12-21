@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.59',
+        'date': date(2026, 12, 21),
+        'title': 'View button on the right in Manage data and User permissions',
+        'changes': [
+            "The View button is now in the last column, on the right, and text in these tables is left-aligned",
+            "The first column (the email of an account) is bold so each row is easy to name",
+            "On a phone each row is a card with its name on the left and the View button on the right",
+        ]
+    },
+    {
         'version': '1.24.58',
         'date': date(2026, 12, 21),
         'title': 'Manage data: one View button, an Action column, rows named by email',

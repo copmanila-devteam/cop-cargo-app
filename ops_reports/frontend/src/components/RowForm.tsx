@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Combobox } from './Combobox';
-import { createManageRow, fetchManageTable, updateManageRow, type ManageField, type ManageRow, type ManageTable } from '../lib/api';
+import { createManageRow, fetchManageTable, rowNameOf, updateManageRow, type ManageField, type ManageRow, type ManageTable } from '../lib/api';
 
 type FormValues = Record<string, unknown>;
 
@@ -46,7 +46,7 @@ export function RowForm({ table, row, onSaved, onCancel, onDelete, readOnly = fa
   return (
     <div className="modal-back" onClick={onCancel}>
       <div className="modal" style={{ width: 'min(640px,100%)' }} role="dialog" aria-modal="true" aria-label={row ? 'Change row' : 'Add row'} onClick={event => event.stopPropagation()}>
-        <header className="modal-head"><h3>{!row ? 'Add' : readOnly ? 'View' : 'View or change'} · {table.label}{row ? ` · #${row.id}` : ''}</h3></header>
+        <header className="modal-head"><h3>{!row ? 'Add' : readOnly ? 'View' : 'View or change'} · {table.label}{row ? ` · ${rowNameOf(table, row)}` : ''}</h3></header>
         <div className="modal-body">
           <fieldset className="manage-form" disabled={readOnly || isSaving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             {table.fields.map(field => <FieldInput key={field.name} field={field} value={values[field.name]} onChange={next => setValues(current => ({ ...current, [field.name]: next }))} />)}

@@ -255,6 +255,14 @@ export const savePermission = (change: { role?: string; user_id?: number; permis
 
 export interface ManageField { name: string; label: string; kind: string; required: boolean; choices: { value: string; label: string }[] }
 export interface ManageRow { id: number; values: Record<string, unknown>; text: Record<string, string> }
+/** What names a row in a window or a screen reader: the email of an account, else the first text field, else its number. */
+export function rowNameOf(table: ManageTable, row: ManageRow): string {
+  const emailText = row.text.email;
+  if (emailText) return emailText;
+  const firstField = table.fields.find(field => field.kind !== 'password' && row.text[field.name]);
+  return firstField ? `${row.text[firstField.name]} (#${row.id})` : `#${row.id}`;
+}
+
 export interface ManageTable {
   key: string; label: string; fields: ManageField[]; rows: ManageRow[]; can_delete: boolean;
   /** False: rows are looked at and deleted only. */

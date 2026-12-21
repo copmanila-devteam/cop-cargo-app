@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DeleteDialog } from '../components/DeleteDialog';
 import { PageNotLoaded } from '../components/PageNotLoaded';
 import { RowForm } from '../components/RowForm';
-import { fetchManageTable, fetchManageTables, setUnusedOriginsHidden, type ManageRow, type ManageTable } from '../lib/api';
+import { fetchManageTable, fetchManageTables, rowNameOf, setUnusedOriginsHidden, type ManageRow, type ManageTable } from '../lib/api';
 import { num } from '../lib/format';
 import { useTable } from '../lib/useTable';
 
@@ -46,14 +46,14 @@ function ManageList({ table, onChanged, onSearchAll }: { table: ManageTable; onC
         <input id="manage-search-all" className="manage-search-all" value={searchAllText} onChange={event => setSearchAllText(event.target.value)} placeholder="Trip number, date (2026-12-20), leader or campus" />
         <button type="submit" className="btn ghost">Search</button>
       </form> : null}
-      <div className="scroll"><table><thead><tr>
-        <th aria-label="Open" />
+      <div className="scroll"><table data-row-details="off"><thead><tr>
+        <th className="l">Action</th>
         <Th k="id" first={-1}>Added</Th>
         {table.fields.filter(field => field.kind !== 'password').map(field => <Th key={field.name} k={field.name}>{field.label}</Th>)}
       </tr></thead><tbody>
         {tableView.items.map(row => (
           <tr key={row.id}>
-            <td><button type="button" className="btn ghost" aria-label={`View row ${row.id}`} onClick={() => setEditing(row)}>View</button></td>
+            <td><button type="button" className="btn ghost" aria-label={`View ${rowNameOf(table, row)}`} onClick={() => setEditing(row)}>View</button></td>
             <td>#{row.id}</td>
             {table.fields.filter(field => field.kind !== 'password').map(field => <td key={field.name}>{field.kind === 'bool' ? (row.values[field.name] ? 'Yes' : 'No') : row.text[field.name]}</td>)}
           </tr>))}

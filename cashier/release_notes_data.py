@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.25.0',
+        'date': date(2026, 12, 21),
+        'title': 'Server logs page for the System Admin',
+        'changes': [
+            "System Admin: a new Server logs page shows the newest 200 lines of the Apache error log or access log on the server.",
+            "The page refreshes by itself every 10 seconds while it is open, and has a Refresh now button.",
+            "The page only reads the log files. It saves nothing to the database.",
+        ]
+    },
+    {
         'version': '1.24.30',
         'date': date(2026, 12, 21),
         'title': 'Menu button moved to the right, and one way to ask for help',

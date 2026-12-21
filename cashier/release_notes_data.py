@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.26',
+        'date': date(2026, 12, 21),
+        'title': 'Recommendations cover every campus',
+        'changes': [
+            "Recommended for you: every campus with enough history now gets its own forecast. Before, only the two biggest campuses did.",
+            "Recommended for you: a new All campuses forecast adds the campus forecasts up, so the whole picture shows first when no campus is picked.",
+            "Recommended for you: picking a campus in the filter shows only the cards for that campus, plus the cards that are about no single campus.",
+            "Small-group advice now shows for every campus it applies to, not only the first one.",
+        ]
+    },
+    {
         'version': '1.24.25',
         'date': date(2026, 12, 21),
         'title': 'Live board shows when it is checking for new trips',

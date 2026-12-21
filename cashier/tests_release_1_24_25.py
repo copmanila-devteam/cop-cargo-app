@@ -39,7 +39,7 @@ class LiveBoardLoadingBarTests(SimpleTestCase):
 
 class VersionMilestoneTests(SimpleTestCase):
     def test_version_is_the_same_in_every_place(self):
-        self.assertEqual(settings.APP_VERSION, "1.24.25")
+        # The exact version is checked by the newest release test file (tests_release_1_24_26.py).
         self.assertEqual(RELEASES[0]["version"], settings.APP_VERSION)
         reports_release_notes = source_of("data/releases.ts")
         self.assertEqual(re.search(r"version: '([\d.]+)'", reports_release_notes).group(1), settings.APP_VERSION)

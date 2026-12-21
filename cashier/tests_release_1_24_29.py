@@ -59,18 +59,17 @@ class PageMenuTests(TestCase):
         page = self.client.get(reverse("approvals")).content.decode()
         self.assertEqual(page.count('id="cargo-menu-open"'), 1)
         menu = page[page.index('id="cargo-menu-panel"'):page.index("</span>", page.index('id="cargo-menu-panel"') + 2000)]
-        for expected in ("<b>Paul Reyes</b>", "pastor@example.org", "Campus Main", ">View reports</a>", ">Report an issue</a>", 'id="cargo-menu-report-problem"', ">Log out</button>"):
+        for expected in ("<b>Paul Reyes</b>", "pastor@example.org", "Campus Main", ">View reports</a>", ">Raise a Ticket to IT</a>", ">Log out</button>"):
             self.assertIn(expected, menu)
         self.assertIn(f'action="{reverse("logout-cargo")}" method="post"', menu)
         self.assertIn("csrfmiddlewaretoken", menu)
         self.assertEqual(page.count(f'action="{reverse("logout-cargo")}"'), 1)
 
-    def test_menu_starts_closed_and_the_report_dialog_is_still_on_the_page(self):
+    def test_menu_starts_closed(self):
         self.client.force_login(self.pastor)
         page = self.client.get(reverse("approvals")).content.decode()
         self.assertIn('id="cargo-menu-panel" hidden', page)
         self.assertIn('aria-expanded="false" aria-controls="cargo-menu-panel"', page)
-        self.assertIn('id="report-problem-dialog"', page)
 
     def test_the_three_original_pages_no_longer_carry_their_own_logout_button(self):
         for template_name in ("Pastor/base.html", "cashier_list.html", "Accountant/index.html"):

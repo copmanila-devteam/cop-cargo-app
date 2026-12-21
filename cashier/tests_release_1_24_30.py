@@ -44,6 +44,49 @@ class MenuPlacementTests(TestCase):
         self.assertIn("panel.style.right = '0px';", partial)
 
 
+class OneWayToAskForHelpTests(TestCase):
+    """Leaders report an issue inside CarGO. Everyone else raises a ticket to IT. Nobody is offered both."""
+
+    def setUp(self):
+        self.campus, _ = Campus.objects.get_or_create(id=1, defaults={"name": "Campus Main"})
+
+    def page_for(self, user_type, url, **extra_fields):
+        person = get_user_model().objects.create_user(email=f"{user_type.lower()}-{len(url)}@example.org", password="correct-horse-battery", type=user_type, campus=self.campus, **extra_fields)
+        self.client.force_login(person)
+        return self.client.get(url, follow=True).content.decode()
+
+    def test_pastor_and_cashier_menus_offer_the_ticket_only(self):
+        for user_type, url in (("PTR", "/approvals_list/"), ("FI", "/?classic=1")):
+            page = self.page_for(user_type, url)
+            menu = page[page.index('id="cargo-menu-panel"'):]
+            menu = menu[:menu.index("</form>")]
+            self.assertEqual(menu.count(f'href="{settings.IT_REQUEST_FORM_URL}" target="_blank" rel="noopener noreferrer" class="cargo-action">Raise a Ticket to IT</a>'), 1, url)
+            for second_way in ("Report an issue", "Report a problem", "cargo-menu-report-problem"):
+                self.assertNotIn(second_way, menu, url)
+            self.assertNotIn('id="report-problem-dialog"', page, url)
+
+    def test_leader_pages_offer_the_in_app_report_only(self):
+        page = self.page_for("LE", reverse("manage-attendees"), is_active_leader=True)
+        self.assertEqual(page.count('id="report-problem-open"'), 1)
+        self.assertNotIn("Raise a Ticket to IT", page)
+        self.assertNotIn(settings.IT_REQUEST_FORM_URL, page)
+
+    def test_sign_in_help_gives_staff_the_ticket_and_leaders_the_report(self):
+        guide = template_of("partials/login_help.html")
+        staff_step = guide[guide.index('data-login-help-step="staff"'):].split("</div>")[0]
+        leader_step = guide[guide.index('data-login-help-step="leader"'):].split("</div>")[0]
+        self.assertIn("Raise a Ticket to IT</a>", staff_step)
+        self.assertNotIn("Report a problem", staff_step)
+        self.assertIn("data-login-help-report>Report a problem</button>", leader_step)
+        self.assertNotIn("Raise a Ticket", leader_step)
+
+    def test_reports_app_names_the_link_for_what_it_does(self):
+        source = FRONTEND_FOLDER / "src"
+        self.assertIn("label: 'Raise a Ticket to IT'", (source / "routes.ts").read_text(encoding="utf-8"))
+        self.assertIn(">Raise a Ticket to IT</a>", (source / "components" / "AppFooter.tsx").read_text(encoding="utf-8"))
+        self.assertIn("value === 'reportissue' ? IT_REQUEST_FORM_URL", (source / "components" / "Sidebar.tsx").read_text(encoding="utf-8"))
+
+
 class VersionMilestoneTests(SimpleTestCase):
     def test_version_is_the_same_in_every_place(self):
         self.assertEqual(settings.APP_VERSION, "1.24.30")

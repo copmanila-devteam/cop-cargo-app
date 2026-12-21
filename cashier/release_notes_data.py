@@ -5,10 +5,14 @@ RELEASES = [
     {
         'version': '1.24.30',
         'date': date(2026, 12, 21),
-        'title': 'Menu button moved to the right',
+        'title': 'Menu button moved to the right, and one way to ask for help',
         'changes': [
             "Original Pastor, Cashier and Accounting pages: the Menu button now sits at the right end of the header, where Logout used to be. Before, it sat next to Refresh.",
             "The Menu list opens under the button, lined up with its right edge.",
+            "One way to ask for help for each person. Leaders report an issue inside CarGO. Pastors, Cashiers, Accounting and other staff raise a ticket to IT.",
+            "Original Pastor, Cashier and Accounting pages: the Menu has one item, Raise a Ticket to IT, in place of Report an issue and Report a problem.",
+            "Operations Intelligence: the menu and footer link is named Raise a Ticket to IT. It opens the same IT request form as before.",
+            "Need help signing in: Pastors, Cashiers and staff are shown Raise a Ticket to IT only.",
         ]
     },
     {

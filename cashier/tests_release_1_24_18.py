@@ -129,13 +129,13 @@ class ReportButtonPlacementTests(TestCase):
                          'data-report-url="/reports/api/issues/report-anonymous/"', "report-problem-open--labelled", "csrfmiddlewaretoken"):
             self.assertIn(expected, page)
 
-    def test_pastor_and_cashier_pages_have_the_button_and_send_as_the_signed_in_person(self):
+    def test_pastor_and_cashier_pages_raise_a_ticket_instead(self):
+        # Changed in 1.24.30: one way to ask for help per person. Only Leaders report inside CarGO; everyone else raises a ticket to IT.
         for index, (user_type, url) in enumerate((("PTR", "/approvals_list/"), ("PTR", "/leaders/approvals_list/"), ("PTR", "/approval-history/"), ("FI", "/?classic=1"))):
             self.client.force_login(make_user(f"person{index}@example.org", user_type))
             page = self.client.get(url).content.decode()
-            self.assertEqual(page.count('id="report-problem-open"'), 1, url)
-            self.assertIn('data-report-url="/reports/api/issues/report/"', page, url)
-            self.assertNotIn('id="report-problem-email"', page, url)
+            self.assertEqual(page.count('id="report-problem-open"'), 0, url)
+            self.assertIn(">Raise a Ticket to IT</a>", page, url)
 
     def test_accounting_page_template_gets_it_through_the_shared_buttons(self):
         self.assertIn("partials/page_actions.html", (PROJECT_ROOT / "templates" / "Accountant" / "index.html").read_text(encoding="utf-8"))

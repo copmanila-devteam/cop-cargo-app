@@ -66,7 +66,7 @@ class LandingRedirectTests(BaseCase):
     def test_footer_shows_version_and_links(self):
         self.client.force_login(make_user("fi@x.org", "FI"))
         page = self.client.get("/?classic=1").content.decode()
-        self.assertIn("Report an issue", page)
+        self.assertIn("Raise a Ticket to IT", page)  # 1.24.30: staff raise a ticket; only Leaders report an issue
         self.assertIn("Release notes", page)
         self.assertIn("View reports", page)
 

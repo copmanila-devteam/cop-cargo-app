@@ -35,7 +35,8 @@ class SignInHelpTests(TestCase):
         self.assertIn("data-login-help-report>Report a problem</button>", step("leader"))
         self.assertIn("approved by your Pastor", step("leader"))
         self.assertIn(f'href="{settings.IT_REQUEST_FORM_URL}" target="_blank" rel="noopener noreferrer">Raise a Ticket to IT</a>', step("staff"))
-        self.assertIn("data-login-help-report>Report a problem</button>", step("staff"))
+        # Changed in 1.24.30: staff get the ticket only.
+        self.assertNotIn("data-login-help-report", step("staff"))
         self.assertIn(f'href="{reverse("register")}">Create Account</a>', step("new"))
         self.assertIn("Ask your Leader for their invite link", step("new"))
 

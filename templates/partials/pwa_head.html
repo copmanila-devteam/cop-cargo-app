@@ -1,12 +1,38 @@
-{% load static %}{# 1.24.38: lets CarGO be installed as an app. Put inside <head>. #}
+{% load static %}{# Lets CarGO be installed as an app and open without a connection. Put inside <head>. #}
 <link rel="manifest" href="{% url 'web-app-manifest' %}">
 <meta name="theme-color" content="#0a7d5a">
 <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CarGO">
+<style>
+    .offline-notice { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2000; padding: 10px 16px; background: #15211c; color: #ffffff; font: 600 14px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: center; }
+</style>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () { navigator.serviceWorker.register('{% url "service-worker" %}', {scope: '/'}).catch(function () { /* the site still works without it */ }); });
     }
+    // 1.24.41: the browser offers its install window once per page, often before any button exists. Keep it for the button.
+    window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.cargoInstallPrompt = event;
+        document.dispatchEvent(new CustomEvent('cargo-install-ready'));
+    });
+    // 1.24.41: tell the person when the page they see may be an old copy.
+    (function () {
+        function showOrHideOfflineNotice() {
+            var notice = document.getElementById('offline-notice');
+            if (navigator.onLine) { if (notice) notice.remove(); return; }
+            if (notice || !document.body) return;
+            notice = document.createElement('div');
+            notice.id = 'offline-notice';
+            notice.className = 'offline-notice';
+            notice.setAttribute('role', 'status');
+            notice.textContent = 'No internet connection. This page may be out of date, and changes cannot be saved.';
+            document.body.appendChild(notice);
+        }
+        window.addEventListener('offline', showOrHideOfflineNotice);
+        window.addEventListener('online', showOrHideOfflineNotice);
+        document.addEventListener('DOMContentLoaded', showOrHideOfflineNotice);
+    })();
 </script>

@@ -383,12 +383,6 @@
                     <a data-cashier-table-target="btnreports" href="{% url 'reports-trip' %}" class=" btn btn-outline-success">Reports</a>
 
                 </div>
-                <form action="{% url 'logout-cargo' %}" method="post" id="logout-cargo">
-                    {% csrf_token %}
-                    <button class="btn btn-danger w-100" type="submit">
-                        <i class="bi bi-box-arrow-right"></i> Logout
-                    </button>
-                </form>
             </div>
         </div>
 {% block main %}

@@ -1,17 +1,86 @@
-{# Buttons shown beside Refresh on the classic Cashier, Accounting and Pastor pages: reports and the IT request form (release notes open from the version in the footer). #}
+{# The Menu button beside Refresh on the original Cashier, Accounting and Pastor pages. It opens a list with who is signed in, the links that used to be buttons here, and Log out (1.24.29). #}
 <span class="cargo-page-actions">
-    {% if user.is_authenticated and user.type != 'LE' %}<a href="/reports/" class="cargo-action cargo-action-primary">View reports</a>{% endif %}
-    <a href="{{ report_issue_url|default:it_request_form_url }}"{% if not report_issue_is_in_app %} target="_blank" rel="noopener noreferrer"{% endif %} class="cargo-action">Report an issue</a>
-    {# 1.24.22: shown only to a person who has both the Pastor and the Cashier view #}
-    {% for role_view in other_role_views %}<a href="{{ role_view.url }}" class="cargo-action cargo-action-primary">Switch to {{ role_view.label }}</a>{% endfor %}
-    {# 1.24.18: the same Report a problem button the Leader pages have: picture of the page, straight to the System Admin #}
+    <button type="button" class="cargo-menu-open" id="cargo-menu-open" aria-haspopup="true" aria-expanded="false" aria-controls="cargo-menu-panel">
+        <span class="cargo-menu-bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Menu</span>
+    </button>
+    <div class="cargo-menu-panel" id="cargo-menu-panel" hidden>
+        {% if user.is_authenticated %}
+        <div class="cargo-menu-who">
+            <b>{{ user.first_name }} {{ user.last_name }}</b>
+            <span>{{ user.get_type_display }}{% if user.campus %} · {{ user.campus.name }}{% endif %}</span>
+            <span>{{ user.email }}</span>
+        </div>
+        {% endif %}
+        {% if user.is_authenticated and user.type != 'LE' %}<a href="/reports/" class="cargo-action cargo-action-primary">View reports</a>{% endif %}
+        {# 1.24.22: shown only to a person who has both the Pastor and the Cashier view #}
+        {% for role_view in other_role_views %}<a href="{{ role_view.url }}" class="cargo-action cargo-action-primary">Switch to {{ role_view.label }}</a>{% endfor %}
+        <a href="{{ report_issue_url|default:it_request_form_url }}"{% if not report_issue_is_in_app %} target="_blank" rel="noopener noreferrer"{% endif %} class="cargo-action">Report an issue</a>
+        {% if user.is_authenticated %}
+        <button type="button" class="cargo-action" id="cargo-menu-report-problem">Report a problem</button>
+        <form action="{% url 'logout-cargo' %}" method="post" class="cargo-menu-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="cargo-action cargo-menu-logout">Log out</button>
+        </form>
+        {% endif %}
+    </div>
+    {# 1.24.18: the Report a problem dialog. Its own round button is hidden here; the menu item above presses it. #}
     {% include 'partials/report_problem.html' with labelled=True %}
 </span>
 <style>
-    .cargo-page-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .cargo-action { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 6px; border: 1.5px solid #0a7d5a; background: #ffffff; color: #0a7d5a; font: 600 14px/1 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-decoration: none; white-space: nowrap; }
+    .cargo-page-actions { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+    .cargo-page-actions > .report-problem-open { display: none; }
+    .cargo-menu-open { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px; border-radius: 6px; border: 1.5px solid #0a7d5a; background: #ffffff; color: #0a7d5a; font: 600 14px/1 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; }
+    .cargo-menu-open:hover, .cargo-menu-open:focus-visible, .cargo-menu-open[aria-expanded="true"] { background: #e6f3ed; color: #075c42; }
+    .cargo-menu-open:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+    .cargo-menu-bars { display: inline-flex; flex-direction: column; gap: 3px; }
+    .cargo-menu-bars i { display: block; width: 16px; height: 2px; border-radius: 2px; background: currentColor; }
+    .cargo-menu-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1050; display: flex; flex-direction: column; gap: 6px; width: min(280px, calc(100vw - 24px)); padding: 12px; border: 1px solid #d5ddd8; border-radius: 10px; background: #ffffff; box-shadow: 0 12px 32px rgba(21, 33, 28, .18); text-align: left; }
+    .cargo-menu-panel[hidden] { display: none; }
+    .cargo-menu-who { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 10px; margin-bottom: 4px; border-bottom: 1px solid #e2e8e4; color: #15211c; font: 400 13px/1.35 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .cargo-menu-who b { font-size: 14px; overflow-wrap: anywhere; }
+    .cargo-menu-who span { color: #63716b; overflow-wrap: anywhere; }
+    .cargo-menu-logout-form { margin: 4px 0 0; padding-top: 8px; border-top: 1px solid #e2e8e4; }
+    .cargo-action { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 40px; padding: 0 14px; border-radius: 6px; border: 1.5px solid #0a7d5a; background: #ffffff; color: #0a7d5a; font: 600 14px/1 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-decoration: none; cursor: pointer; }
     .cargo-action:hover, .cargo-action:focus-visible { background: #e6f3ed; color: #075c42; text-decoration: none; }
     .cargo-action:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
     .cargo-action-primary { background: #0a7d5a; color: #ffffff; }
     .cargo-action-primary:hover, .cargo-action-primary:focus-visible { background: #075c42; color: #ffffff; }
+    .cargo-menu-logout { border-color: #b3261e; color: #b3261e; }
+    .cargo-menu-logout:hover, .cargo-menu-logout:focus-visible { background: #b3261e; color: #ffffff; }
 </style>
+<script>
+    (function () {
+        var openButton = document.getElementById('cargo-menu-open');
+        var panel = document.getElementById('cargo-menu-panel');
+        if (!openButton || !panel) return;
+        var SCREEN_EDGE_GAP = 8;
+        // The list opens under the button, then slides sideways just enough to stay fully on the screen.
+        function keepPanelOnScreen() {
+            panel.style.left = '0px';
+            var box = panel.getBoundingClientRect();
+            var pastRightEdge = box.right - (document.documentElement.clientWidth - SCREEN_EDGE_GAP);
+            var shift = pastRightEdge > 0 ? -pastRightEdge : 0;
+            if (box.left + shift < SCREEN_EDGE_GAP) shift = SCREEN_EDGE_GAP - box.left;
+            panel.style.left = shift + 'px';
+        }
+        function setMenuOpen(isOpen) {
+            panel.hidden = !isOpen;
+            openButton.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            if (isOpen) keepPanelOnScreen();
+        }
+        openButton.addEventListener('click', function () { setMenuOpen(panel.hidden); });
+        document.addEventListener('click', function (event) {
+            if (!panel.hidden && !panel.contains(event.target) && !openButton.contains(event.target)) setMenuOpen(false);
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !panel.hidden) { setMenuOpen(false); openButton.focus(); }
+        });
+        var reportProblemItem = document.getElementById('cargo-menu-report-problem');
+        if (reportProblemItem) reportProblemItem.addEventListener('click', function () {
+            setMenuOpen(false);
+            var hiddenReportButton = document.getElementById('report-problem-open');
+            // Wait for the menu to leave the screen, so the picture of the page is taken without it.
+            if (hiddenReportButton) window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { hiddenReportButton.click(); }); });
+        });
+    })();
+</script>

@@ -193,6 +193,11 @@ export type HealthStatus = 'ok' | 'warn' | 'fail';
 export interface HealthCheck { check: string; status: HealthStatus; last_run: string; detail: string }
 export const fetchSystemHealth = () => sendPortalJson<{ checks: HealthCheck[] } | SetupNeeded>(API_URL.replace(/records\/?$/, 'health/'));
 
+/* ---------- Server logs: newest lines of the Apache error and access logs (read only) ---------- */
+export type ServerLogName = 'error' | 'access';
+export interface ServerLogResponse { log: ServerLogName; file: string; lines: string[]; updated: string; line_count: number; error: string }
+export const fetchServerLog = (logName: ServerLogName) => sendPortalJson<ServerLogResponse>(`${API_URL.replace(/records\/?$/, 'server-logs/')}?log=${logName}&lines=200`);
+
 export interface BackupFile { id: number; file: string; taken: string; size: string; type: string; status: string; restorable: boolean }
 export interface BackupList { backups: BackupFile[]; message?: string }
 const BACKUPS_URL = API_URL.replace(/records\/?$/, 'backups/');

@@ -3,6 +3,7 @@ System Admin pages: Audit log, System health, Backups.
 
 GET  /reports/api/audit/             -> the newest audit entries {rows, total, truncated}
 GET  /reports/api/health/            -> list of checks {checks: [{check, status, last_run, detail}]}
+GET  /reports/api/server-logs/       -> newest lines of an Apache log {lines, file, updated, error} (?log=error|access&lines=100|200|500)
 GET  /reports/api/backups/           -> backups on the server, newest first
 POST /reports/api/backups/           -> take a backup now
 POST /reports/api/backups/restore/   -> restore one {id, confirm}; confirm must be the exact file name
@@ -13,8 +14,9 @@ Every endpoint is for the System Admin only and answers "setup_needed" (not a 50
 migration has been run.
 """
 import json
+import os
 import shutil
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as python_timezone
 
 from django.contrib.auth.decorators import login_required
 from django.conf import settings
@@ -30,6 +32,7 @@ from .backup_tools import STATUS_MISSING, BackupError, BACKUP_FOLDER, backup_kin
 from .issues_views import local_time_text, person_name
 from .models import AuditLog, Backup, LoginAttempt, MaintenanceSetting
 from .maintenance import current_maintenance_state
+from .server_logs import read_last_lines, requested_line_count
 from .permissions import has_permission
 from .views import _can_list_users
 
@@ -193,6 +196,27 @@ def sign_ins_api(request):
     from .sign_in_analytics import LATEST_TRIES_SHOWN, RECENT_DAYS, SIGN_INS_KEPT_DAYS, latest_tries, people_rows, sign_in_graph
 
     return JsonResponse({"people": people_rows(), "latest": latest_tries(), "graph": sign_in_graph(), "kept_days": SIGN_INS_KEPT_DAYS, "recent_days": RECENT_DAYS, "latest_limit": LATEST_TRIES_SHOWN})
+
+
+# ---------- Server logs ----------
+
+@system_admin_only(permission="view_audit")
+@require_GET
+def server_logs_api(request):
+    """The newest lines of the Apache error or access log. Reads the file only; nothing is saved to the database."""
+    log_name = request.GET.get("log", "error")
+    if log_name not in settings.APACHE_LOG_FILES:
+        return JsonResponse({"error": "Unknown log."}, status=400)
+    line_count = requested_line_count(request.GET.get("lines"))
+    log_path = settings.APACHE_LOG_FILES[log_name]
+    file_name = os.path.basename(log_path)
+    try:
+        lines = read_last_lines(log_path, line_count)
+        updated = local_time_text(datetime.fromtimestamp(os.path.getmtime(log_path), tz=python_timezone.utc))
+    except OSError as problem:
+        return JsonResponse({"log": log_name, "file": file_name, "lines": [], "updated": "", "line_count": line_count,
+                             "error": f"Cannot read this log: {problem.strerror or problem}"})
+    return JsonResponse({"log": log_name, "file": file_name, "lines": lines, "updated": updated, "line_count": line_count, "error": ""})
 
 
 # ---------- Backups ----------

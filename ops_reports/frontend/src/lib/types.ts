@@ -119,10 +119,10 @@ export type UnpaidRule = 'short' | 'zero';
 export type View =
   | 'overview' | 'approvals' | 'campuses' | 'payouts' | 'leaders' | 'vehicles'
   | 'records' | 'settings' | 'definitions' | 'releases' | 'email'
-  | 'alerts' | 'reconcile' | 'roster' | 'liveboard' | 'issues' | 'fares' | 'audit' | 'health' | 'signins' | 'backups' | 'manage' | 'reportissue';
+  | 'alerts' | 'reconcile' | 'roster' | 'liveboard' | 'issues' | 'fares' | 'audit' | 'health' | 'signins' | 'backups' | 'manage' | 'reportissue' | 'serverlogs';
 
 export const VIEWS: View[] = ['overview', 'approvals', 'campuses', 'payouts', 'leaders', 'vehicles', 'records', 'settings', 'definitions', 'releases', 'email',
-  'alerts', 'reconcile', 'roster', 'liveboard', 'issues', 'fares', 'audit', 'health', 'signins', 'backups', 'manage', 'reportissue'];
+  'alerts', 'reconcile', 'roster', 'liveboard', 'issues', 'fares', 'audit', 'health', 'signins', 'backups', 'manage', 'reportissue', 'serverlogs'];
 
 export interface Agg {
   trips: number; att: number; requested: number; released: number;

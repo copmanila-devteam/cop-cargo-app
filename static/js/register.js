@@ -6,7 +6,7 @@ const $ = window.$;
 
 class Register extends Controller{
 
-    static targets = ['gogroupidErrors', 'emailErrors', 'firstnameErrors','lastnameErrors', 'password1Errors', 'password2Errors', 'container']
+    static targets = ['gogroupidErrors', 'emailErrors', 'firstnameErrors','lastnameErrors', 'campusErrors', 'password1Errors', 'password2Errors', 'container']
 
     connect() {
 
@@ -200,6 +200,8 @@ class Register extends Controller{
 
             last_name:$('#id_last_name[name="last_name"]').val(),
 
+            campus: $('#id_campus[name="campus"]').val(),
+
             password1:$('#id_password1[name="password1"]').val(),
 
             password2:$('#id_password2[name="password2"]').val(),
@@ -289,6 +291,18 @@ class Register extends Controller{
                     });
 
                     setTimeout(()=> $(this.lastnameErrorsTarget).children().fadeOut(), 1000)
+
+                }
+
+                if (errorFields && errorFields['campus']){
+
+                    errorFields['campus'].forEach((error, i)=>{
+
+                         $(this.campusErrorsTarget).append(`<div class="small text-decoration-none text-danger">${error['message']}</div>`)
+
+                    });
+
+                    setTimeout(()=> $(this.campusErrorsTarget).children().fadeOut(), 1000)
 
                 }
 

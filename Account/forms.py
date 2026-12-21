@@ -2,6 +2,8 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from django.contrib.auth import authenticate
 
+from cashier.models import Campus
+
 from .models import UserType
 
 from django import forms
@@ -13,12 +15,24 @@ class RegistrationForm(UserCreationForm):
 
     go_group_id = forms.CharField(label='Go Group ID (Optional)', max_length=8, required=False, widget=forms.TextInput(attrs={'placeholder':'Ex. 12345678'}))
 
+    # The new Leader picks their own campus, so the Pastor of that campus is the one who approves the account.
+    campus = forms.ModelChoiceField(label='Campus', queryset=Campus.objects.order_by('name'), empty_label='Choose your campus',
+                                    error_messages={'required': 'Please choose your campus', 'invalid_choice': 'Please choose a campus from the list'})
+
 
     class Meta:
 
         model = UserType
 
-        fields = ['go_group_id','first_name','last_name', 'email','password1', 'password2']
+        fields = ['go_group_id','first_name','last_name', 'email', 'campus', 'password1', 'password2']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Names were always checked in clean(); marking them required also gives them the required mark and glow on the page.
+        self.fields['first_name'].required = True
+        self.fields['first_name'].error_messages['required'] = 'First Name is required'
+        self.fields['last_name'].required = True
+        self.fields['last_name'].error_messages['required'] = 'Last Name is required'
 
     def clean_go_group_id(self):
         """Optional: blank means no Go Group yet. When given it must be a whole number inside the allowed range."""

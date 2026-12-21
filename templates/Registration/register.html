@@ -82,6 +82,12 @@
 
         /* Input Group Styling */
 
+        .footer-text .login-link {
+
+            font-weight: 700;
+
+        }
+
         .input-group {
 
             text-align: left;
@@ -120,6 +126,43 @@
 
         }
 
+        .input-group select {
+
+            width: 100%;
+
+            padding: 12px 15px;
+
+            border: 1px solid #ddd;
+
+            border-radius: 6px;
+
+            font-size: 16px;
+
+            background: #ffffff;
+
+            box-sizing: border-box;
+
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+
+        }
+
+        /* Required fields glow softly until they hold a valid answer. */
+        .input-group input[required]:invalid,
+        .input-group select[required]:invalid {
+
+            border-color: #0a7d5a;
+
+            box-shadow: 0 0 0 3px rgba(10, 125, 90, 0.18), 0 0 10px rgba(10, 125, 90, 0.25);
+
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .input-group input, .input-group select { transition: none; }
+
+        }
+
+        .input-group select:focus,
         .input-group input:focus {
 
             outline: none;
@@ -257,7 +300,7 @@
 
     <h2>Create an Account</h2>
 
-    <form method="POST" data-action="submit->register#registerLeader">
+    <form method="POST" data-action="submit->register#registerLeader" novalidate>
 
         {% csrf_token %}
 
@@ -311,6 +354,18 @@
 
         <div class="input-group">
 
+            {{form.campus.label_tag}}
+
+            {{form.campus}}
+
+            <div data-register-target="campusErrors">
+
+            </div>
+
+        </div>
+
+        <div class="input-group">
+
             {{form.password1.label}}
 
             <div class="password-wrapper">
@@ -351,7 +406,7 @@
 
     <div class="footer-text">
 
-        Already have an account? <a href="{% url 'login-cargo' %}">Login here</a>
+        Already have an account? <a href="{% url 'login-cargo' %}" class="login-link">Login here</a>
 
     </div>
 

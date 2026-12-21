@@ -50,6 +50,8 @@ class RegistrationView(TemplateView):
 
                 'last_name':data.get('last_name'),
 
+                'campus': data.get('campus'),
+
                 'password1': data.get('password1'),
 
                 'password2': data.get('password2'),

@@ -202,6 +202,10 @@ class TeamsAlertSetting(models.Model):
     )
     last_sent_at = models.DateTimeField(null=True, blank=True)
     last_result = models.CharField(max_length=200, blank=True)
+    # 1.24.47: times of day the automatic Teams message goes out, like "08:00,12:00,17:00". Empty = as soon as an alert appears.
+    send_times = models.CharField(max_length=100, blank=True, help_text="Times of day to post in Teams, for example 08:00,12:00,17:00. Leave empty to post as soon as an alert appears.")
+    # When the scheduler last handled a send time, so one time never posts twice and a quiet time is not made up for later.
+    last_slot_checked_at = models.DateTimeField(null=True, blank=True)
     updated_by = models.ForeignKey(USER, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     updated_at = models.DateTimeField(auto_now=True)
 

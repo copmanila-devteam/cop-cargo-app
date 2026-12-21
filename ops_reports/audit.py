@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 CASHIER_TRACKED_FIELDS = ("approved_by_id", "rejected", "subsidy_amount", "amount_released", "remarks")
 ACCOUNT_TRACKED_FIELDS = ("type", "is_active", "is_superuser")
-TEAMS_ALERT_TRACKED_FIELDS = ("is_enabled", "minimum_level")
+TEAMS_ALERT_TRACKED_FIELDS = ("is_enabled", "minimum_level", "send_times")
 MAINTENANCE_TRACKED_FIELDS = ("is_enabled", "message", "expected_back")
 ISSUE_TRACKED_FIELDS = ("status", "assigned_to_id", "resolved_at")
 MAX_EMAIL_LENGTH = 254

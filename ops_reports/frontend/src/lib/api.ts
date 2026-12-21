@@ -101,6 +101,8 @@ export interface TeamsAlertSettings {
   /** Where the saved webhook points, with the secret part hidden. The link itself never comes back to the browser. */
   webhook_preview: string; minimum_level: AlertLevel; levels: { code: AlertLevel; label: string }[];
   last_sent_at: string; last_result: string; updated_at: string;
+  /** Times of day ("08:00") the automatic message goes out. Empty: as soon as an alert appears. */
+  send_times?: string[];
 }
 export interface TeamsSendResponse { ok: boolean; message: string; sent?: number; settings: TeamsAlertSettings }
 
@@ -108,7 +110,7 @@ const TEAMS_ALERTS_URL = API_URL.replace(/records\/?$/, 'alerts/teams/');
 
 export const fetchTeamsAlertSettings = () => sendPortalJson<TeamsAlertSettings>(TEAMS_ALERTS_URL);
 /** Send only what changes. An empty `webhook_url` removes the saved link. */
-export const saveTeamsAlertSettings = (changes: { is_enabled?: boolean; webhook_url?: string; minimum_level?: AlertLevel }) =>
+export const saveTeamsAlertSettings = (changes: { is_enabled?: boolean; webhook_url?: string; minimum_level?: AlertLevel; send_times?: string }) =>
   sendPortalJson<TeamsAlertSettings>(TEAMS_ALERTS_URL, changes);
 export const sendTeamsTestMessage = () => sendPortalJson<TeamsSendResponse>(`${TEAMS_ALERTS_URL}test/`, {});
 export const sendAlertsToTeams = (alerts: { level: AlertLevel; title: string; detail: string }[], dataDate: string) =>

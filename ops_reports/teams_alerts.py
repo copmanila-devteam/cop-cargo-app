@@ -140,3 +140,31 @@ def post_to_teams(webhook_url: str, payload: dict) -> SendResult:
         return SendResult(False, f"Teams answered with status {error.code}.")
     except (urllib.error.URLError, TimeoutError, OSError):
         return SendResult(False, "Could not reach Teams. Check the server's internet access and try again.")
+
+
+# ---------- 1.24.47: send times ----------
+
+MAX_SEND_TIMES = 12
+
+
+def clean_send_times(value):
+    """
+    The times of day Teams gets its alerts, as a sorted list like ["08:00", "12:00", "17:00"].
+    Takes a list or text split by commas or spaces. An empty answer means "as soon as an alert appears".
+    Raises ValidationError with a plain message for a time that cannot be read.
+    """
+    from django.core.exceptions import ValidationError
+
+    parts = value if isinstance(value, (list, tuple)) else str(value or "").replace(",", " ").split()
+    times = set()
+    for part in parts:
+        text = str(part).strip()
+        if not text:
+            continue
+        hour_text, separator, minute_text = text.partition(":")
+        if not separator or not hour_text.isdigit() or not minute_text.isdigit() or len(minute_text) != 2 or int(hour_text) > 23 or int(minute_text) > 59:
+            raise ValidationError(f'"{text}" is not a time. Write times like 08:00 or 17:30.')
+        times.add(f"{int(hour_text):02d}:{minute_text}")
+    if len(times) > MAX_SEND_TIMES:
+        raise ValidationError(f"Keep to {MAX_SEND_TIMES} send times or fewer.")
+    return sorted(times)

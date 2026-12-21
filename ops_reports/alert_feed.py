@@ -23,7 +23,7 @@ from cashier.models import Cashier
 from .email_buttons import button_html, login_first_url
 from .models import AlertDelivery, Issue, NotificationPreference, TeamsAlertSetting
 from .permissions import has_permission
-from .teams_alerts import LEVEL_ORDER, build_alert_message, post_to_teams
+from .teams_alerts import LEVEL_ORDER, build_alert_message, clean_send_times, post_to_teams
 
 logger = logging.getLogger(__name__)
 
@@ -187,12 +187,44 @@ def email_html(person_name, alerts, base_url):
     )
 
 
+def teams_send_time_is_due(teams, now=None):
+    """
+    1.24.47: with no send times, every check may post. With send times, only the first check at or after each time may
+    post, and that time is then marked as handled, also when there was nothing to say.
+    """
+    send_times = clean_send_times(teams.send_times)
+    if not send_times:
+        return True
+    now = timezone.localtime(now or timezone.now())
+    last_checked = timezone.localtime(teams.last_slot_checked_at) if teams.last_slot_checked_at else None
+    for send_time in send_times:
+        hour, minute = (int(number) for number in send_time.split(":"))
+        send_moment = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if send_moment <= now and (last_checked is None or last_checked < send_moment):
+            teams.last_slot_checked_at = now
+            teams.save(update_fields=["last_slot_checked_at"])
+            return True
+    return False
+
+
+def teams_setting_if_due(now=None):
+    """The Teams settings when the automatic message may go out now, otherwise None."""
+    try:
+        teams = TeamsAlertSetting.objects.filter(pk=TeamsAlertSetting.SINGLE_ROW_ID).first()
+        if teams and teams.is_enabled and teams.webhook_url and teams_send_time_is_due(teams, now):
+            return teams
+    except TABLE_ERRORS:
+        pass
+    return None
+
+
 def deliver_alerts(alerts=None, today=None, base_url=None):
     """Send what is new. Returns {'emails': n, 'teams': n}."""
     today = today or timezone.localdate()
     alerts = build_server_alerts(today) if alerts is None else alerts
     base_url = (base_url or getattr(settings, "SITE_BASE_URL", "") or "https://cop-cargo.com").rstrip("/")
     sent = {"emails": 0, "teams": 0}
+    teams = teams_setting_if_due()  # asked before the early return, so a quiet send time still counts as handled
     if not alerts:
         return sent
     try:
@@ -214,8 +246,7 @@ def deliver_alerts(alerts=None, today=None, base_url=None):
             sent["emails"] += 1
         else:  # not sent: forget it so the next run tries again
             AlertDelivery.objects.filter(key__in=[delivery_key(alert, today) for alert in fresh], recipient=user.email, channel="email").delete()
-    teams = TeamsAlertSetting.objects.filter(pk=TeamsAlertSetting.SINGLE_ROW_ID).first()
-    if teams and teams.is_enabled and teams.webhook_url:
+    if teams:
         minimum = LEVEL_ORDER.get(teams.minimum_level, 1)
         fresh = [alert for alert in alerts if LEVEL_ORDER.get(alert["level"], 0) >= minimum and remember_delivery(delivery_key(alert, today), "teams", "teams")]
         if fresh:

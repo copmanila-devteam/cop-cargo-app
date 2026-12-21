@@ -2,7 +2,7 @@
 Teams alerts: the System Admin keeps the Teams webhook here and sends the Alerts page's alerts to a Teams channel.
 
 GET  /reports/api/alerts/teams/        -> the settings (the webhook link itself is never sent back, only where it points)
-POST /reports/api/alerts/teams/        -> save {is_enabled, webhook_url, minimum_level}; send only what changes
+POST /reports/api/alerts/teams/        -> save {is_enabled, webhook_url, minimum_level, send_times}; send only what changes
 POST /reports/api/alerts/teams/test/   -> post a short test message to the channel
 POST /reports/api/alerts/teams/send/   -> post the alerts shown on the Alerts page {alerts: [{level, title, detail}], data_date}
 """
@@ -20,7 +20,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from .permissions import has_permission
 from .models import TeamsAlertSetting
 from .teams_alerts import (
-    MAX_ALERTS_PER_MESSAGE, alerts_at_or_above, build_alert_message, build_test_message, mask_webhook_url,
+    MAX_ALERTS_PER_MESSAGE, clean_send_times, alerts_at_or_above, build_alert_message, build_test_message, mask_webhook_url,
     post_to_teams, validate_teams_webhook_url,
 )
 
@@ -55,6 +55,7 @@ def setting_to_dict(setting) -> dict:
         "is_configured": setting.is_configured,
         "webhook_preview": mask_webhook_url(setting.webhook_url),
         "minimum_level": setting.minimum_level,
+        "send_times": clean_send_times(setting.send_times),
         "levels": [{"code": code, "label": label} for code, label in TeamsAlertSetting.LEVELS],
         "last_sent_at": local_time_text(setting.last_sent_at),
         "last_result": setting.last_result,
@@ -85,6 +86,11 @@ def save_settings(request, setting):
         if body["minimum_level"] not in LEVEL_CODES:
             return JsonResponse({"error": "That level does not exist."}, status=400)
         setting.minimum_level = body["minimum_level"]
+    if "send_times" in body:
+        try:
+            setting.send_times = ",".join(clean_send_times(body["send_times"]))
+        except ValidationError as error:
+            return JsonResponse({"error": error.messages[0]}, status=400)
     if "is_enabled" in body:
         if not isinstance(body["is_enabled"], bool):
             return JsonResponse({"error": "is_enabled must be true or false."}, status=400)

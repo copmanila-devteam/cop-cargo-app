@@ -85,7 +85,7 @@ class LeaderAccountEmailTests(TestCase):
         response = self.client.post(
             '/register/',
             data=json.dumps({'go_group_id': 12345, 'email': 'new.leader@example.com', 'first_name': 'ana',
-                             'last_name': 'cruz', 'password1': 'Str0ng!Pass-word', 'password2': 'Str0ng!Pass-word'}),
+                             'last_name': 'cruz', 'campus': self.campus.pk, 'password1': 'Str0ng!Pass-word', 'password2': 'Str0ng!Pass-word'}),
             content_type='application/json',
             HTTP_X_REQUESTED_WITH='XMLHttpRequest',
         )

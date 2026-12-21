@@ -27,7 +27,7 @@ class OptionalGoGroupTests(TestCase):
 
     def registration_data(self, **changes):
         data = {'email': 'new.leader@example.com', 'first_name': 'ana', 'last_name': 'cruz',
-                'password1': 'Str0ng!Pass-word', 'password2': 'Str0ng!Pass-word', 'go_group_id': ''}
+                'password1': 'Str0ng!Pass-word', 'password2': 'Str0ng!Pass-word', 'go_group_id': '', 'campus': self.campus.pk}
         data.update(changes)
         return data
 

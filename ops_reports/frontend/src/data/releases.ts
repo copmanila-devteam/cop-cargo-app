@@ -18,6 +18,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.29', date: '2026-12-21', title: 'Clearer approval wording, one Menu button, and your account on the small side menu',
+    changes: [
+      "Trip Approvals now says Trip approved successfully. Account approvals says Leader account approved successfully. Before, both said Cashier entry approved successfully.",
+      "The windows that ask before a decision are named Trip approval, Trip rejection, Leader approval and Leader rejection.",
+      "Leader approvals is renamed Account approvals in Operations Intelligence, to match the original Pastor pages.",
+      "Original Pastor, Cashier and Accounting pages: View reports, Report an issue, Report a problem and Log out are now inside one Menu button, which also shows who is signed in. Refresh stays outside.",
+      "Operations Intelligence side menu: when it shows icons only, press your initials to see your name, role and email, and to log out.",
+      "Operations Intelligence side menu: long names now wrap onto the next line in smaller letters.",
+    ],
+  },
+  {
     version: '1.24.28', date: '2026-12-21', title: 'Browser and system versions on Sign-ins, with graphs',
     changes: [
       "Sign-ins: the Browser column now shows the version, such as Chrome 131, and a new System column shows the system and its version, such as Android 14.",

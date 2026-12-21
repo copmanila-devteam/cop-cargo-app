@@ -18,6 +18,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.49', date: '2026-12-21', title: 'Enter password button on locked pages',
+    changes: [
+      "User permissions and Manage data: when the password window is closed without confirming, the page now shows an Enter password button. Before, the page had to be reloaded.",
+      "When a page fails to load for another reason, the same place shows a Try again button.",
+    ],
+  },
+  {
     version: '1.24.48', date: '2026-12-21', title: 'Report an issue without a description',
     changes: [
       "Report an issue: What happened is now optional. A short title is enough to send a report.",

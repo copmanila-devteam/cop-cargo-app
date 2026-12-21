@@ -3,6 +3,17 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.25.1',
+        'date': date(2026, 12, 21),
+        'title': 'Row details panel, solid combo boxes, campus on sign-up',
+        'changes': [
+            "Operations Intelligence: every table now keeps a few columns in the row. Press a row, or View, to see all of its details in a panel at the side, or in a pop-up window on a phone.",
+            "Sign-ins: the row shows name, role and campus; last sign-in, device, browser, system, method and counts are in the panel.",
+            "Combo boxes show the chosen value as solid text, also while the list is open. Type over it to filter.",
+            "Create an Account asks for your campus, glows on required fields, and shows Login here in bold.",
+        ]
+    },
+    {
         'version': '1.25.0',
         'date': date(2026, 12, 21),
         'title': 'Server logs page for the System Admin',

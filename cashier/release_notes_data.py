@@ -3,6 +3,16 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.47',
+        'date': date(2026, 12, 21),
+        'title': 'Teams alert send times',
+        'changes': [
+            "System Admin: Alerts, Teams settings has a new box, Send times. Write times like 08:00, 12:00, 17:00 and the automatic Teams message goes out at those times only.",
+            "Leave the box empty to keep posting as soon as an alert appears. The Send to Teams button still posts at once.",
+            "Only alerts not yet posted are sent at each time. A time with nothing new posts nothing.",
+        ]
+    },
+    {
         'version': '1.24.46',
         'date': date(2026, 12, 21),
         'title': 'Screenshot folder setting and screenshots in backups',

@@ -2,6 +2,46 @@ from django.shortcuts import render
 from ops_reports.maintenance import MAINTENANCE_WINDOW_HOURS, current_maintenance_state
 
 
+# Outside hosts the pages load scripts, styles, fonts and pictures from. A new one must be added here,
+# or the browser refuses to load it.
+SCRIPT_HOSTS = 'https://code.jquery.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.datatables.net https://unpkg.com'
+STYLE_HOSTS = SCRIPT_HOSTS + ' https://fonts.googleapis.com https://maxst.icons8.com'
+FONT_HOSTS = 'https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://maxst.icons8.com'
+IMAGE_HOSTS = 'https://cop-cargo.com https://via.placeholder.com https://cdn.datatables.net'
+# The service worker downloads the same files itself, which the browser counts as a connection.
+CONNECT_HOSTS = STYLE_HOSTS + ' https://fonts.gstatic.com'
+
+# 'unsafe-inline' stays because the classic pages keep scripts, styles and click handlers inside the HTML.
+CONTENT_SECURITY_POLICY = '; '.join([
+    "default-src 'self'",
+    f"script-src 'self' 'unsafe-inline' {SCRIPT_HOSTS}",
+    f"style-src 'self' 'unsafe-inline' {STYLE_HOSTS}",
+    f"font-src 'self' data: {FONT_HOSTS}",
+    f"img-src 'self' data: blob: {IMAGE_HOSTS}",
+    f"connect-src 'self' data: blob: {CONNECT_HOSTS}",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+])
+
+# Device features no CarGO page uses. Taking a photo through a file field still works.
+PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
+
+
+class SecurityHeadersMiddleware:
+    """Add the two security headers Django 5.2 does not set itself."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        response.headers.setdefault('Content-Security-Policy', CONTENT_SECURITY_POLICY)
+        response.headers.setdefault('Permissions-Policy', PERMISSIONS_POLICY)
+        return response
+
+
 class MaintenanceModeMiddleware:
     """Return a 503 page when maintenance mode is on, except for System Admins (superusers).
 

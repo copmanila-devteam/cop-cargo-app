@@ -165,7 +165,7 @@ class AuditAndHealthApiTests(TestCase):
     def test_health_lists_every_check_with_a_status(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(backup_tools, "BACKUP_FOLDER", Path(folder)), mock.patch("ops_reports.system_views.BACKUP_FOLDER", Path(folder)):
             body = self.client.get(HEALTH_URL).json()
-        names = [check["check"] for check in body["checks"] if not check["check"].startswith("Endpoint: ")]  # endpoint rows were added in 1.24.54
+        names = [check["check"] for check in body["checks"] if not check["check"].startswith(("Endpoint: ", "API: "))]  # endpoint rows were added in 1.24.54, API rows in 1.24.66
         self.assertEqual(names, ["Database", "Database updates", "Latest backup", "Sign-ins (24 hours)", "Disk space", "Maintenance mode"])
         for check in body["checks"]:
             self.assertIn(check["status"], {"ok", "warn", "fail"})

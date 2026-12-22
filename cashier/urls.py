@@ -7,9 +7,14 @@ from .views import CashierView, AttendeeView, VoucherView, BookingHistoryView, R
 from Account.views import LoginCargoView, RegistrationView
 
 from . import views
+from . import user_guide_views
 
 
 urlpatterns = [
+    path('user-guide/', user_guide_views.user_guide_page, name='user-guide'),
+    path('user-guide/steps.json', user_guide_views.user_guide_steps, name='user-guide-steps'),
+    path('user-guide/general.json', user_guide_views.general_guide_steps, name='user-guide-general'),
+    path('user-guide/img/<slug:step_id>.webp', user_guide_views.user_guide_picture, name='user-guide-picture'),
     path('login/',LoginCargoView.as_view(),name='login-cargo'),
 
     path('logout', LogoutView.as_view(), name='logout-cargo'),

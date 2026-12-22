@@ -18,7 +18,7 @@ class CollapsibleSidebarSourceTests(SimpleTestCase):
     def test_sidebar_has_one_button_that_collapses_and_expands(self):
         sidebar = self.source("components/Sidebar.tsx")
         self.assertIn("'Collapse menu to icons' : 'Expand menu with labels'", sidebar)
-        self.assertIn("className={`side${isExpanded ? '' : ' collapsed'}`}", sidebar)
+        self.assertIn("className={`side${isExpanded ? '' : ' collapsed'}", sidebar)
         self.assertNotIn("menu-open", sidebar)  # the hamburger drawer is gone
 
     def test_every_link_keeps_a_name_when_only_icons_show(self):
@@ -34,7 +34,9 @@ class CollapsibleSidebarSourceTests(SimpleTestCase):
 
     def test_styles_cover_the_icon_rail_and_the_phone_overlay(self):
         styles = self.source("styles.css")
-        self.assertIn(".app:has(>.side.collapsed){grid-template-columns:68px minmax(0,1fr)}", styles)
+        # Release 1.24.64: the column follows the menu's own width, because old phones do not support CSS :has().
+        self.assertIn(".app{grid-template-columns:auto minmax(0,1fr)}", styles)
+        self.assertIn(".side.collapsed{width:80px}", styles)
         self.assertIn(".side.collapsed .nav-label", styles)
         self.assertIn(".app .side:not(.collapsed){position:fixed", styles)
         self.assertNotIn(".side.menu-open", styles)

@@ -8,18 +8,21 @@ from django.test import SimpleTestCase
 
 from cashier.release_notes_data import RELEASES
 
+# 1.24.62 moved the steps and pictures out of static/ so each person sees only their own role.
 GUIDE_FOLDER = Path(settings.BASE_DIR) / "static" / "user-guide"
+PRIVATE_GUIDE_FOLDER = Path(settings.BASE_DIR) / "cashier" / "user_guide"
 ROLE_NAMES = ["Everyone", "Pastor", "Finance", "Leader", "Accountant", "Admin", "Management"]
 
 
 def load_steps():
-    return json.loads((GUIDE_FOLDER / "steps.json").read_text(encoding="utf-8"))
+    return json.loads((PRIVATE_GUIDE_FOLDER / "steps.json").read_text(encoding="utf-8"))
 
 
 class StaticUserGuideTests(SimpleTestCase):
     def test_guide_files_exist(self):
-        for file_name in ("index.html", "guide.js", "guide.css", "steps.json"):
+        for file_name in ("guide.js", "guide.css"):
             self.assertTrue((GUIDE_FOLDER / file_name).is_file(), file_name)
+        self.assertTrue((PRIVATE_GUIDE_FOLDER / "steps.json").is_file())
 
     def test_steps_file_lists_every_role_in_order(self):
         self.assertEqual([role["name"] for role in load_steps()["roles"]], ROLE_NAMES)
@@ -32,7 +35,7 @@ class StaticUserGuideTests(SimpleTestCase):
 
     def test_service_worker_keeps_the_guide_cache(self):
         worker = (Path(settings.BASE_DIR) / "static" / "js" / "service-worker.js").read_text(encoding="utf-8")
-        self.assertIn("const GUIDE_CACHE = 'cargo-guide-v1';", worker)
+        self.assertIn("const GUIDE_CACHE = 'cargo-guide-v2';", worker)
         self.assertIn("GUIDE_CACHE]", worker)
 
 

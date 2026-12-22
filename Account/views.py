@@ -75,9 +75,9 @@ class RegistrationView(TemplateView):
 
                     return JsonResponse({'status':'success','message':'Registration Successful. You are now Registered', 'success_url':'/login/'})
 
-                except Exception as e:
+                except Exception as error:
 
-                    return JsonResponse({'status':'error','message':str(e)})
+                    return JsonResponse({'status':'error','message':str(error)})
 
             else:
 

@@ -32,7 +32,9 @@ class OfflineAppTests(TestCase):
         fetch_handler = self.worker[self.worker.index("self.addEventListener('fetch'"):]
         self.assertIn("url.pathname.startsWith('/static/')", fetch_handler)
         self.assertIn("LIBRARY_HOSTS.includes(url.hostname)", fetch_handler)
-        self.assertEqual(fetch_handler.count("event.respondWith("), 2)
+        # 1.24.62 adds a third handler for /user-guide/ files only (server first, then the saved guide).
+        self.assertEqual(fetch_handler.count("event.respondWith("), 3)
+        self.assertIn("pathIsUnder(url, ['/user-guide'])", fetch_handler)
 
     def test_old_caches_are_removed_when_the_worker_updates(self):
         self.assertIn("names.filter(name => !currentCaches.includes(name)).map(name => caches.delete(name))", self.worker)

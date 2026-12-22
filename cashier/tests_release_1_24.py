@@ -18,6 +18,7 @@ PAGES_WITHOUT_LOADER = {
     "error_pages/403_page.html", "error_pages/404_page.html", "error_pages/500_page.html", "error_pages/503_page.html",  # shown when the app is down
     "Accountant/index.html",  # not used by any view
     "ops_reports/index.html",  # built from ops_reports/frontend/index.html, which holds its own copy of the loader
+    "invite/invite_form.html", "invite/invite_done.html", "invite/invite_expired.html",  # public invite link: no splash for first-time visitors
     "offline.html",  # 1.24.38: shown by the installed app with no connection, so it loads nothing else
 }
 
@@ -66,7 +67,7 @@ class LoaderOnEveryPageTests(SimpleTestCase):
             self.assertRegex(source, r"<body[^>]*>\s*" + re.escape(LOADER_INCLUDE),
                              f"{relative_path} must include the loader straight after <body>")
             pages_checked += 1
-        self.assertGreaterEqual(pages_checked, 14)
+        self.assertGreaterEqual(pages_checked, 13)
 
     def test_pages_without_a_loader_are_known(self):
         pages_with_body = {relative_path for relative_path, _ in full_page_templates()}

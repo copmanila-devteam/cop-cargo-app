@@ -8,7 +8,8 @@ from django.test import SimpleTestCase
 
 from cashier.release_notes_data import RELEASES
 
-GUIDE_FOLDER = Path(settings.BASE_DIR) / "static" / "user-guide"
+# 1.24.62 moved the steps and pictures to cashier/user_guide/.
+GUIDE_FOLDER = Path(settings.BASE_DIR) / "cashier" / "user_guide"
 ROLE_NAMES = ["Everyone", "Pastor", "Finance", "Leader", "Accountant", "Admin", "Management"]
 
 
@@ -26,7 +27,7 @@ class UserGuideContentTests(SimpleTestCase):
             for step in role["steps"]:
                 self.assertTrue(step["title"] and step["caption"])
                 picture = GUIDE_FOLDER / "img" / Path(step["image"]).name
-                self.assertTrue(step["image"].startswith("/static/user-guide/img/") and picture.suffix == ".webp")
+                self.assertTrue(step["image"].startswith("/user-guide/img/") and picture.suffix == ".webp")
                 self.assertTrue(picture.is_file(), step["image"])
                 self.assertLess(picture.stat().st_size, 80_000, step["image"])
 
@@ -35,11 +36,10 @@ class UserGuideContentTests(SimpleTestCase):
             for step in role["steps"]:
                 self.assertNotIn("127.0.0.1", step["caption"] + step["title"])
 
-    def test_guide_is_linked_from_footer_and_sign_in_help(self):
+    def test_guide_is_reached_from_the_sign_in_help(self):
+        # 1.24.62: the sign-in help shows the general steps; the role guide is opened after signing in.
         templates = Path(settings.BASE_DIR) / "templates" / "partials"
-        for name in ("site_footer.html", "login_help.html"):
-            self.assertIn("/static/user-guide/index.html", (templates / name).read_text(encoding="utf-8"))
-
+        self.assertIn("/user-guide/general.json", (templates / "login_help.html").read_text(encoding="utf-8"))
 
 
 class VersionMilestoneTests(SimpleTestCase):

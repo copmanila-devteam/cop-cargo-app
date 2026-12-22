@@ -77,7 +77,7 @@ class Command(BaseCommand):
                 out(f"  Excel row {excel_row}: {base} -> {new} / {vehicle}")
         for (city, vehicle), counts, chosen in conflicts:
             out(f"UNRESOLVED price conflict {city} / {vehicle}: "
-                + ", ".join(f"{p:.2f} x{n}" for p, n in counts.items()) + f" -> used {chosen:.2f}")
+                + ", ".join(f"{price:.2f} x{count}" for price, count in counts.items()) + f" -> used {chosen:.2f}")
         if placeholders:
             out(f"Vehicle type blank, filed under '{PLACEHOLDER}': Excel rows {', '.join(map(str, placeholders))}")
         out(f"Skipped {len(skipped)} CARGO rows:")

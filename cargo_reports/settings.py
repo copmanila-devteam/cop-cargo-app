@@ -210,6 +210,9 @@ MIDDLEWARE = [
 
     'django.middleware.security.SecurityMiddleware',
 
+    # 1.24.67: Content-Security-Policy and Permissions-Policy on every answer
+    'cashier.middleware.SecurityHeadersMiddleware',
+
     'django.contrib.sessions.middleware.SessionMiddleware',
 
     'django.middleware.common.CommonMiddleware',
@@ -441,10 +444,12 @@ BACKUP_KEEP_HOURLY = int(os.environ.get('BACKUP_KEEP_HOURLY', '72'))
 ALERT_CHECK_MINUTES = int(os.environ.get('ALERT_CHECK_MINUTES', '5'))
 # 1.24.54: how often each address in Manage data, Endpoint checks is opened
 ENDPOINT_CHECK_MINUTES = int(os.environ.get('ENDPOINT_CHECK_MINUTES', '5'))
+# 1.24.69: how often the portal asks its own APIs; 0 switches the timer off
+API_CHECK_SECONDS = int(os.environ.get('API_CHECK_SECONDS', '30'))
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://cop-cargo.com')
 
 # Shown in the footer of every page. Keep in step with the newest entry in Release Notes (ops_reports/frontend/src/data/releases.ts).
-APP_VERSION = '1.24.61'
+APP_VERSION = '1.24.71'
 # Apache logs shown read only on the Server logs page. Paths come from the server's environment.
 APACHE_LOG_FILES = {
     'access': os.environ.get('APACHE_ACCESS_LOG', '/opt/bitnami/apache/logs/access_log'),

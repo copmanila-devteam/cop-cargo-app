@@ -280,9 +280,9 @@ class BookingHistoryView(LoginRequiredMixin, TemplateView):
 
                 return JsonResponse({'status':'success','data_entries':booking_data})
 
-            except Exception as e:
+            except Exception as error:
 
-                return JsonResponse({'status':'error', 'message':str(e)})
+                return JsonResponse({'status':'error', 'message':str(error)})
 
         else:
 
@@ -327,8 +327,8 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
                 for item in data_items
                 ]
                 return JsonResponse({'Status':'Success','data_entries':attendees})
-            except Exception as e:
-                return JsonResponse({'Status':'Error','message':str(e)})
+            except Exception as error:
+                return JsonResponse({'Status':'Error','message':str(error)})
         else:
             form = PassengerForm()
             return render(request, self.template_name, {'form': form})
@@ -375,9 +375,9 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
                     attendee.delete()
                 return JsonResponse({'Status': 'Success', 'message':"Deleted successful"})
 
-            except Exception as e:
-                print(e)
-                return JsonResponse({'Status':'Error', 'message':str(e)})
+            except Exception as error:
+                print(error)
+                return JsonResponse({'Status':'Error', 'message':str(error)})
         else:
             form = PassengerForm()
             return render(request, self.template_name, {'form': form})
@@ -415,9 +415,9 @@ class AttendeeView(LoginRequiredMixin, TemplateView):
                     data_entry = LeadersAttendees(leader=self.request.user,attendee=new_entry)
                     data_entry.save()
                     return JsonResponse({'Status':'Success', 'message':f"{first_name} {last_name} is successfully added"})
-                except Exception as e:
-                    print(e)
-                    return JsonResponse({'Status':'Error', 'message':str(e)})
+                except Exception as error:
+                    print(error)
+                    return JsonResponse({'Status':'Error', 'message':str(error)})
             else:
                 return JsonResponse({'Status':'Error Fields', 'message':form.errors.get_json_data()})
         else:
@@ -439,18 +439,18 @@ EXTRA_PEOPLE_UNREADABLE = 'The other people could not be read. Add them again.'
 
 def extra_people_forms(request, invite, main_form):
     """
-    A checked form for each other person sent with a sign-up: (forms, error text).
+    A checked form for each other person sent with a sign-up: (forms, error text, person to outline).
     Each one passes the same checks as a single sign-up (names, COP ID, already waiting, already a member).
     One problem refuses the whole sign-up, so nobody is saved half-way.
     """
     try:
         people = json.loads(request.POST.get('extra_people') or '[]')
     except ValueError:
-        return [], EXTRA_PEOPLE_UNREADABLE
+        return [], EXTRA_PEOPLE_UNREADABLE, None
     if not isinstance(people, list) or any(not isinstance(person, dict) for person in people):
-        return [], EXTRA_PEOPLE_UNREADABLE
+        return [], EXTRA_PEOPLE_UNREADABLE, None
     if len(people) > MAX_EXTRA_PEOPLE_PER_SIGN_UP:
-        return [], f'You can add at most {MAX_EXTRA_PEOPLE_PER_SIGN_UP} other people at a time. Send the rest in a second sign-up.'
+        return [], f'You can add at most {MAX_EXTRA_PEOPLE_PER_SIGN_UP} other people at a time. Send the rest in a second sign-up.', None
     main_person = main_form.cleaned_data
 
     def name_key(details):
@@ -468,18 +468,28 @@ def extra_people_forms(request, invite, main_form):
         if not person_form.is_valid():
             field_name, messages = next(iter(person_form.errors.items()))
             field_label = f'{person_form.fields[field_name].label}: ' if field_name in person_form.fields else ''
-            return [], f'Person {position}: {field_label}{messages[0]}'
+            invalid_fields = [field_name] if field_name in person_form.fields else person_form.fields_to_highlight
+            return [], f'Person {position}: {field_label}{messages[0]}', {'position': position, 'fields': invalid_fields}
         cop_id = person_form.cleaned_data.get('cop_id')
         if name_key(person_form.cleaned_data) in names_seen or (cop_id is not None and cop_id in cop_ids_seen):
-            return [], f'Person {position}: this person is listed twice.'
+            return [], f'Person {position}: this person is listed twice.', {'position': position, 'fields': ['first_name', 'last_name']}
         names_seen.add(name_key(person_form.cleaned_data))
         if cop_id is not None:
             cop_ids_seen.add(cop_id)
         checked_forms.append(person_form)
     waiting = invite.claims.filter(status=InviteClaim.Status.PENDING).count()
     if waiting + 1 + len(checked_forms) > MAX_PENDING_CLAIMS_PER_INVITE:
-        return [], 'This group has too many sign-ups waiting. Ask your leader to confirm them first, or add fewer people.'
-    return checked_forms, ''
+        return [], 'This group has too many sign-ups waiting. Ask your leader to confirm them first, or add fewer people.', None
+    return checked_forms, '', None
+
+
+def outline_invalid_fields(form):
+    """Red border on every field of the sign-up that needs fixing."""
+    for field_name in [*form.errors, *form.fields_to_highlight]:
+        if field_name in form.fields:
+            attributes = form.fields[field_name].widget.attrs
+            if 'is-invalid' not in attributes.get('class', ''):
+                attributes['class'] = f"{attributes.get('class', '')} is-invalid".strip()
 
 
 def _is_active_leader(user):
@@ -533,10 +543,11 @@ def invite_view(request, token):
             return render(request, 'invite/invite_form.html', context, status=429)
 
         # 1.24.20: the people added on the same form are checked before anyone is saved
-        extra_forms, extra_people_error = extra_people_forms(request, invite, form) if form.is_valid() else ([], '')
+        extra_forms, extra_people_error, invalid_person = extra_people_forms(request, invite, form) if form.is_valid() else ([], '', None)
         if extra_people_error:
             form.add_error(None, extra_people_error)
             context['extra_people_json'] = request.POST.get('extra_people') or '[]'
+            context['invalid_person'] = invalid_person
         elif form.is_valid():
             with transaction.atomic():
                 claim = form.save(commit=False)
@@ -560,6 +571,10 @@ def invite_view(request, token):
             context['submitted_name'] = claim.full_name
             context['continue_url'] = f"{request.path}?continue={continue_token}"
             return render(request, 'invite/invite_done.html', context)
+
+        # A refused sign-up keeps the people already typed and outlines what to fix
+        context.setdefault('extra_people_json', request.POST.get('extra_people') or '[]')
+        outline_invalid_fields(form)
 
     context['form'] = form
     return render(request, 'invite/invite_form.html', context)
@@ -604,7 +619,7 @@ def my_invite_link(request):
         if invite.expires_at:
             expires_display = invite.expires_at.strftime('%Y-%m-%d %H:%M')
         return JsonResponse({'Status': 'Success', 'url': request.build_absolute_uri(reverse('invite', args=[invite.token])), 'expires_at': expires_display})
-    except Exception as e:
+    except Exception as error:
         logger.exception('Failed to generate invite link')
         return JsonResponse({'Status': 'Error', 'message': 'Could not generate invite link. Please try again.'}, status=500)
 
@@ -654,7 +669,7 @@ def regenerate_invite(request):
             'url': new_url,
             'pending': not created,  # True if background swap in progress
         })
-    except Exception as e:
+    except Exception as error:
         logger.exception('Failed to regenerate invite link')
         return JsonResponse({'Status': 'Error', 'message': 'Could not regenerate invite link. Please try again.'}, status=500)
 
@@ -962,9 +977,9 @@ class CargoView(LoginRequiredMixin, TemplateView):
                     messages.success(request, success_msg)
                     return redirect('cashier_entry')
 
-                except Exception as e:
+                except Exception as error:
                     logger.exception('Trip entry could not be saved for user %s', request.user.pk)
-                    error_msg = f'Database Error: {str(e)}'
+                    error_msg = f'Database Error: {str(error)}'
                     if is_ajax: return JsonResponse({'status': 'error', 'message': error_msg}, status=500)
                     messages.error(request, error_msg)
         else:
@@ -1077,9 +1092,9 @@ def reject_cashier(request, id):
 
         return JsonResponse({'success': False, 'message': 'Record not found'})
 
-    except Exception as e:
+    except Exception as error:
 
-        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+        return JsonResponse({'success': False, 'message': str(error)}, status=500)
 
 
 @login_required(login_url="login-cargo")
@@ -1152,7 +1167,7 @@ def verify_voucher(request, cashier_id):
 
         cashier = Cashier.objects.get(id=cashier_id)
 
-        voucher = Voucher.objects.filter(cashier=cashier, voucher_code=voucher_input).first()
+        voucher = Voucher.objects.filter(cashier=cashier, voucher_code__iexact=voucher_input).first()
 
 
         if voucher:
@@ -1172,9 +1187,9 @@ def verify_voucher(request, cashier_id):
 
         return JsonResponse({'status': 'error', 'message': 'Entry not found.'}, status=404)
 
-    except Exception as e:
+    except Exception as error:
 
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+        return JsonResponse({'status': 'error', 'message': str(error)}, status=500)
 
 
 class CashierView(LoginRequiredMixin, View):
@@ -1406,8 +1421,8 @@ class CashierView(LoginRequiredMixin, View):
                     'completed': cashier.completed,
                 })
             return JsonResponse({'status': 'success', 'count': len(data), 'data': data})
-        except Exception as e:
-            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+        except Exception as error:
+            return JsonResponse({'status': 'error', 'message': str(error)}, status=500)
 
 
     def get_cashier_detail(self, request, id):
@@ -1435,7 +1450,7 @@ class CashierView(LoginRequiredMixin, View):
 
                 voucher = voucher.voucher_code
 
-            except Exception as e:
+            except Exception as error:
 
                 voucher = 'N/A'
 
@@ -1710,8 +1725,8 @@ class AccountingView(LoginRequiredMixin, View):
                     'completed': cashier.completed,
                 })
             return JsonResponse({'status': 'success', 'count': len(data), 'data': data})
-        except Exception as e:
-            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+        except Exception as error:
+            return JsonResponse({'status': 'error', 'message': str(error)}, status=500)
 
 
     def get_cashier_detail(self, request, id):
@@ -1739,7 +1754,7 @@ class AccountingView(LoginRequiredMixin, View):
 
                 voucher = voucher.voucher_code
 
-            except Exception as e:
+            except Exception as error:
 
                 voucher = 'N/A'
 
@@ -1859,8 +1874,8 @@ def update_remarks(request, pk):
             'status': 'success',
             'message': 'Remarks updated successfully'
         })
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    except Exception as error:
+        return JsonResponse({'status': 'error', 'message': str(error)}, status=400)
 
 @login_required
 @require_POST
@@ -1910,8 +1925,8 @@ def update_amount(request, pk):
         return JsonResponse({'status': 'error', 'message': 'No amount provided'}, status=400)
     except ValueError:
         return JsonResponse({'status': 'error', 'message': 'Invalid number format'}, status=400)
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    except Exception as error:
+        return JsonResponse({'status': 'error', 'message': str(error)}, status=400)
 
 
 class cashier_list(LoginRequiredMixin,TemplateView):
@@ -2154,13 +2169,13 @@ def approve_cashier(request, cashier_id):
         })
 
 
-    except Exception as e:
+    except Exception as error:
 
-        print(f'Errpr:{e}')
+        print(f'Errpr:{error}')
 
         return JsonResponse({
 
-            'error': str(e)
+            'error': str(error)
 
         }, status=500)
 
@@ -2192,11 +2207,11 @@ def cashier_attendees(request, cashier_id):
             'attendees': attendees_data
         })
 
-    except Exception as e:
+    except Exception as error:
         import traceback
 
         return JsonResponse({
-            'error': str(e)
+            'error': str(error)
         }, status=500)
 
 
@@ -2312,8 +2327,8 @@ class ReportsView(LoginRequiredMixin, TemplateView):
                     }
                 })
 
-            except Exception as e:
-                return JsonResponse({'status': 'error', 'message': str(e)})
+            except Exception as error:
+                return JsonResponse({'status': 'error', 'message': str(error)})
         else:
             form = ReportFilterForm()
             return render(request, self.template_name, {'form': form})
@@ -2609,9 +2624,9 @@ def approve_leader(request, leader_id):
 
     except UserType.DoesNotExist:
         return JsonResponse({'error': 'Leader account not found.'}, status=404)
-    except Exception as e:
+    except Exception as error:
         return JsonResponse({
-            'error': str(e)
+            'error': str(error)
         }, status=500)
 
 
@@ -2633,8 +2648,8 @@ def reject_leader(request, id):
         return JsonResponse({'success': True, 'message': 'Leader account rejected successfully.'})
     except UserType.DoesNotExist:
         return JsonResponse({'success': False, 'message': 'Record not found'}, status=404)
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+    except Exception as error:
+        return JsonResponse({'success': False, 'message': str(error)}, status=500)
 
 
 @login_required
@@ -2642,5 +2657,5 @@ def getcampuses(request):
     try:
         user = request.user
         return JsonResponse({'status':'success', 'campus':user.campus.name,'id': user.campus.id})
-    except Exception as e:
-        return JsonResponse({'status':'error', 'message':str(e)})
+    except Exception as error:
+        return JsonResponse({'status':'error', 'message':str(error)})

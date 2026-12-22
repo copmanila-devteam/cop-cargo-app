@@ -16,11 +16,11 @@ class RowDetailsStandardTests(SimpleTestCase):
         app = source_of("App.tsx")
         self.assertEqual(app.count("<RowDetails><PageErrorBoundary key={value}><Page /></PageErrorBoundary></RowDetails>"), 1)
 
-    def test_panel_is_a_side_panel_on_a_computer_and_a_pop_up_on_a_phone(self):
+    def test_panel_is_a_side_panel_on_a_computer_and_full_screen_on_a_phone(self):
         styles = source_of("styles.css")
         self.assertIn('table[data-rd="on"] [data-rd-hidden]{display:none}', styles)
         self.assertIn(".detail-panel-back{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;", styles)
-        self.assertIn(".detail-panel-back,.side-panel-back{justify-content:center;align-items:center;padding:16px}", styles)
+        self.assertIn("#drawer aside,.detail-panel,.side-panel,.side-panel.wide{width:100%;box-shadow:none}", styles)
         self.assertIn('role="dialog" aria-modal="true"', source_of("components/RowDetails.tsx"))
 
     def test_grids_and_tables_with_their_own_panel_stay_out(self):

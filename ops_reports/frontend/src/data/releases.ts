@@ -18,6 +18,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.102', date: '2026-12-22', title: 'Report window closes after sending',
+    changes: [
+      "The Report an issue window now closes after the report is sent, and a short confirmation appears.",
+      "The View and close buttons on pop-up notices show their labels again.",
+    ],
+  },
+  {
     version: '1.24.101', date: '2026-12-22', title: 'Clearer sign-in buttons',
     changes: [
       "The sign-in page has one solid Sign in button, then Create account below it.",

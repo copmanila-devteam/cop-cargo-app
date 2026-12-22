@@ -79,6 +79,17 @@
         resultLine.className = 'small mb-3 ' + (isError ? 'text-danger' : 'text-success');
     }
 
+    /** A short confirmation at the bottom of the page, shown after the window closes. */
+    function showSentNotice(text) {
+        const notice = document.createElement('div');
+        notice.setAttribute('role', 'status');
+        notice.textContent = text;
+        notice.style.cssText = 'position:fixed;left:16px;right:16px;bottom:20px;z-index:2000;max-width:420px;margin:0 auto;padding:14px 18px;'
+            + 'border-radius:12px;background:#15211c;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+        document.body.appendChild(notice);
+        window.setTimeout(function () { notice.remove(); }, 5000);
+    }
+
     function loadCategories() {
         if (haveCategoriesLoaded) return;
         fetch(REPORT_URL, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
@@ -131,9 +142,11 @@
         }).then(function (response) { return response.json().then(function (body) { return { isOk: response.ok, body: body }; }); })
             .then(function (answer) {
                 if (!answer.isOk) { showResult(answer.body.error || 'Could not send the report.', true); sendButton.disabled = false; return; }
-                showResult('Sent. The System Admin will look into it. You can close this window.', false);
                 subjectField.value = '';
                 messageField.value = '';
+                showResult('', false);
+                dialog.close();
+                showSentNotice('Report sent. The System Admin will look into it.');
             })
             .catch(function () { showResult('Could not reach the server. Check your connection and try again.', true); sendButton.disabled = false; });
     }

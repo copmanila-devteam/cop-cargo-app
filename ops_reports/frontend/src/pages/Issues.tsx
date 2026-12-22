@@ -142,7 +142,7 @@ function IssuesInbox() {
             </tr>))}
         </tbody></table></div>
         {list && !list.issues.length ? <div className="empty">No issues yet. Use “Log an issue” to add the first one.</div> : null}
-        {!list && !errorText ? <Loader message="Loading issues…" /> : null}
+        {!list && !errorText ? <Loader /> : null}
         {table.pager}
       </div>
       {isLogging && list ? <NewIssueForm campuses={list.campuses} onCancel={() => setIsLogging(false)} onCreated={() => { setIsLogging(false); load(); }} /> : null}

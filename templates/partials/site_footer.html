@@ -1,7 +1,6 @@
 {% comment %}Footer shared by every classic page. Pages with a header bar show the links at the top instead (partials/page_actions.html); pages without one include this with show_links=True.{% endcomment %}
 <footer class="cargo-footer" aria-label="Site footer">
     <a href="{% url 'release-notes' %}" class="cargo-footer-version" title="Release notes">CarGO v{{ app_version }}</a>
-    <a href="/static/user-guide/index.html">User guide</a>
     {% if show_links %}
     {# A Leader already has Report a problem at the top of every page, so the footer adds no second way. #}
     {% if not report_issue_is_in_app %}<a href="{{ it_request_form_url }}" target="_blank" rel="noopener noreferrer">Raise a Ticket to IT</a>{% endif %}

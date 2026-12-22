@@ -60,7 +60,7 @@ export function SignIns() {
                 <td>{person.failed_30_days ? <span className="pill w">{num(person.failed_30_days)}</span> : '0'}</td><td>{person.last_failed || '–'}</td>
               </tr>))}
           </tbody></table></div>
-          {analytics === null && !notice ? <Loader message="Loading the sign-ins…" /> : null}
+          {analytics === null && !notice ? <Loader /> : null}
           {table.pager}
         </div>
         <div className="card flush">

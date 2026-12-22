@@ -14,13 +14,13 @@ export function TableSkeleton({ rows = 6, cols = 5 }: { rows?: number; cols?: nu
   );
 }
 
-/** CarGO logo with a short message, so a page that is still loading is never mistaken for another page. */
-export function Loader({ message = 'Loading…' }: { message?: string }) {
+/** Plain CarGO logo, a bar that keeps moving and the same caption as the page loader. */
+export function Loader() {
   return (
-    <div className="loader" role="status"><img className="loader-logo" src="/static/img/cargo_logo.png" alt="" /><span>{message}</span></div>
+    <div className="loader" role="status"><img className="loader-logo" src="/static/img/cargo_logo.png" alt="" /><span className="loader-bar" aria-hidden="true" /><span>Your data is on the way</span></div>
   );
 }
 
 export function AppSkeleton() {
-  return <div className="loader-screen" aria-busy="true"><Loader message="Loading CarGO…" /></div>;
+  return <div className="loader-screen" aria-busy="true"><Loader /></div>;
 }

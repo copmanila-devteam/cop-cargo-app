@@ -54,7 +54,7 @@ export function Vehicles() {
   );
 }
 
-type LKey = 'name' | 'campus' | 'trips' | 'last' | 'released';
+type LateColumnKey = 'name' | 'campus' | 'trips' | 'last' | 'released';
 
 export function Leaders() {
   const { dataset, ui, setUi, currentTrips, go } = useReports();
@@ -71,8 +71,8 @@ export function Leaders() {
   const pages = Math.max(1, Math.ceil(list.length / 6));
   const page = Math.min(pageRows, pages - 1);
   const shown = list.slice(page * 6, page * 6 + 6);
-  const sortBy = (key: LKey) => setUi(state => ({ ls: state.ls.k === key ? { k: key, d: state.ls.d === 1 ? -1 : 1 } : { k: key, d: key === 'name' || key === 'campus' ? 1 : -1 } }));
-  const Th = ({ columnKey, label, className = '' }: { columnKey: LKey; label: string; className?: string }) => (
+  const sortBy = (key: LateColumnKey) => setUi(state => ({ ls: state.ls.k === key ? { k: key, d: state.ls.d === 1 ? -1 : 1 } : { k: key, d: key === 'name' || key === 'campus' ? 1 : -1 } }));
+  const Th = ({ columnKey, label, className = '' }: { columnKey: LateColumnKey; label: string; className?: string }) => (
     <th className={className}><button className={sortKey === columnKey ? 'on' : ''} onClick={() => sortBy(columnKey)}>{label}{sortKey === columnKey ? (sortDirection > 0 ? ' ↑' : ' ↓') : ''}</button></th>
   );
 

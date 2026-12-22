@@ -108,7 +108,7 @@ export function VehicleCard() {
   const grandTotals = currentTrips.length || 1;
   const att = sumMembers(currentTrips);
   const seats = seatUse(currentTrips);
-  const rows = dataset.vehicles.map(value => [value, currentTrips.filter(trip => trip.vehicle === value).length] as const).filter(x => x[1]).sort((first, second) => second[1] - first[1]);
+  const rows = dataset.vehicles.map(value => [value, currentTrips.filter(trip => trip.vehicle === value).length] as const).filter(([, tripCount]) => tripCount).sort((first, second) => second[1] - first[1]);
   return (
     <div className="card">
       <div className="hd"><div><h2>How campuses get there</h2><p className="sub">{currentTrips.length} vehicle bookings / rentals · one booking per trip</p></div>

@@ -8,9 +8,10 @@
  *   phone never sees them.
  * - Saving, approving and other changes always need a connection. Nothing is queued.
  */
-const STATIC_CACHE = 'cargo-static-v2';
-const PAGE_CACHE = 'cargo-pages-v2';
-const GUIDE_CACHE = 'cargo-guide-v1';
+// v3 (1.24.62): drops the old user guide files (every role, steps.json) that v2 kept on devices.
+const STATIC_CACHE = 'cargo-static-v3';
+const PAGE_CACHE = 'cargo-pages-v3';
+const GUIDE_CACHE = 'cargo-guide-v2';
 const OFFLINE_URL = '/offline/';
 const ALWAYS_KEPT = [OFFLINE_URL, '/static/img/cargo_logo.png'];
 const PATHS_THAT_END_A_SESSION = ['/login', '/logout'];
@@ -47,13 +48,15 @@ async function pageFromServerFirst(request) {
         const response = await fetch(request);
         if (endsASession(url) || endsASession(new URL(response.url))) {
             await caches.delete(PAGE_CACHE);
+            // The saved guide holds the signed-in person's role steps: the next person must not see them.
+            await caches.delete(GUIDE_CACHE);
         } else if (request.method === 'GET' && response.ok && response.type === 'basic' && !pathIsUnder(url, PATHS_NEVER_KEPT)) {
             const pages = await caches.open(PAGE_CACHE);
             await pages.put(request, response.clone());
         }
         return response;
     } catch (connectionError) {
-        const keptPage = request.method === 'GET' ? await caches.match(request, {cacheName: PAGE_CACHE}) : undefined;
+        const keptPage = request.method === 'GET' ? (await caches.match(request, {cacheName: PAGE_CACHE}) || await caches.match(request, {cacheName: GUIDE_CACHE})) : undefined;
         return keptPage || caches.match(OFFLINE_URL, {cacheName: STATIC_CACHE});
     }
 }
@@ -70,9 +73,22 @@ async function staticFileKeptFirst(request) {
     return freshFile;
 }
 
+/** The user guide: server first; without a connection, the copy saved with "Save guide for offline use". */
+async function guideFileServerFirst(request) {
+    try {
+        return await fetch(request);
+    } catch (connectionError) {
+        const savedFile = await caches.match(request, {cacheName: GUIDE_CACHE});
+        if (savedFile) return savedFile;
+        throw connectionError;
+    }
+}
+
 self.addEventListener('fetch', event => {
     const request = event.request;
     const url = new URL(request.url);
+    const isGuideFile = url.origin === self.location.origin && pathIsUnder(url, ['/user-guide']);
+    if (request.method === 'GET' && isGuideFile && request.mode !== 'navigate') { event.respondWith(guideFileServerFirst(request)); return; }
     if (request.mode === 'navigate') { event.respondWith(pageFromServerFirst(request)); return; }
     const isSiteFile = url.origin === self.location.origin && url.pathname.startsWith('/static/');
     if (request.method === 'GET' && (isSiteFile || LIBRARY_HOSTS.includes(url.hostname))) {

@@ -104,7 +104,7 @@ export function ManageData() {
       </div>
       {errorText && table ? <div className="note"><span>{errorText}</span></div> : null}
       {errorText && !table ? <PageNotLoaded text={errorText} onRetry={() => { loadTables(); loadTable(); }} /> : null}
-      {table ? <ManageList key={table.key} table={table} onChanged={loadTable} onSearchAll={setSearchAllText} /> : !errorText ? <div className="card"><Loader message="Loading the table…" /></div> : null}
+      {table ? <ManageList key={table.key} table={table} onChanged={loadTable} onSearchAll={setSearchAllText} /> : !errorText ? <div className="card"><Loader /></div> : null}
     </section>
   );
 }

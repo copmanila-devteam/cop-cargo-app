@@ -583,3 +583,8 @@ html {
   animation: shimmer 2s infinite;
 
 }
+
+/* Voucher codes are shown exactly as issued, never capitalised. */
+.badge.font-monospace {
+  text-transform: none;
+}

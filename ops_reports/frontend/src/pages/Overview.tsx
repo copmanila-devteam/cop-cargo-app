@@ -20,7 +20,7 @@ export function Overview() {
   const rule = settings.unpaid;
   const money = canSeeAmounts(VIEWER);
   const role = roleFromViewer(VIEWER);
-  const camps = dataset.campuses.map(campus => [campus, agg(cur.filter(trip => trip.campus === campus), rule)] as const).filter(x => x[1].trips);
+  const camps = dataset.campuses.map(campus => [campus, agg(cur.filter(trip => trip.campus === campus), rule)] as const).filter(([, totals]) => totals.trips);
   const topA = [...camps].sort((first, second) => second[1].att - first[1].att)[0];
   const topP = [...camps].sort((first, second) => second[1].released - first[1].released)[0];
   const topAPrev = topA && prev ? agg(prev.filter(trip => trip.campus === topA[0]), rule) : null;

@@ -89,12 +89,12 @@ class Attendees extends Controller{
 
     }
 
-    async addAttendee(e){
+    async addAttendee(event){
 
-        e.preventDefault()
+        event.preventDefault()
         this._clearFieldErrors();
         this.formMessagesTarget.replaceChildren();
-        const form = e.currentTarget;
+        const form = event.currentTarget;
         const submitButton = form.querySelector('button[type="submit"]');
         if (submitButton) submitButton.disabled = true;
 
@@ -209,9 +209,9 @@ class Attendees extends Controller{
     }
 
     // 1.24.51: change the mobile number and email of a member already on the list
-    openContactEditor(e){
-        e.preventDefault();
-        const member = this.membersById ? this.membersById.get(String(e.currentTarget.dataset.id)) : null;
+    openContactEditor(event){
+        event.preventDefault();
+        const member = this.membersById ? this.membersById.get(String(event.currentTarget.dataset.id)) : null;
         if (!member) return;
         const form = document.getElementById('editContactForm');
         form.dataset.memberId = member.id;
@@ -222,9 +222,9 @@ class Attendees extends Controller{
         window.bootstrap.Modal.getOrCreateInstance(document.getElementById('editContactModal')).show();
     }
 
-    async saveContact(e){
-        e.preventDefault();
-        const form = e.currentTarget;
+    async saveContact(event){
+        event.preventDefault();
+        const form = event.currentTarget;
         const errorBox = document.getElementById('editContactError');
         const saveButton = form.querySelector('button[type="submit"]');
         errorBox.textContent = '';
@@ -249,11 +249,11 @@ class Attendees extends Controller{
         }
     }
 
-    async deleteAttendee(e){
+    async deleteAttendee(event){
 
-        e.preventDefault()
+        event.preventDefault()
 
-        const id = e.currentTarget.dataset.id;
+        const id = event.currentTarget.dataset.id;
 
         try{
 
@@ -503,9 +503,9 @@ class Attendees extends Controller{
 
     }
 
-    async regenerateInviteLink(e){
+    async regenerateInviteLink(event){
 
-        e.preventDefault();
+        event.preventDefault();
 
         if (!confirm('Generate a new link? The current link will stop working.')) return;
 
@@ -562,6 +562,7 @@ class Attendees extends Controller{
             const hadFewerBefore = this._waitingClaimIds !== undefined && claims.some(claim => !this._waitingClaimIds.split(',').includes(String(claim['id'])));
             if (waitingNow === this._waitingClaimIds) return;
             this._waitingClaimIds = waitingNow;
+            window.dispatchEvent(new CustomEvent('cargo:claims-changed', { detail: { waitingCount: claims.length } }));
             if (hadFewerBefore) this._showMessage('A new person signed up through your invite link. See Pending invitees.', 'success', 6000);
 
             this.claimsCardTarget.classList.toggle('d-none', claims.length === 0);
@@ -588,9 +589,9 @@ class Attendees extends Controller{
 
                                 <span class="badge bg-light text-dark border">ID: ${this._escape(claim.cop_id)}</span>
 
-                                <a href="tel:${this._escape(claim.mobile)}">${this._escape(claim.mobile)}</a> &middot;
+                                ${claim.mobile ? `<a href="tel:${this._escape(claim.mobile)}">${this._escape(claim.mobile)}</a>` : ''}
 
-                                <a href="mailto:${this._escape(claim.email)}">${this._escape(claim.email)}</a>
+                                ${claim.email ? `<a class="ms-1" href="mailto:${this._escape(claim.email)}">${this._escape(claim.email)}</a>` : ''}
 
                             </div>
 
@@ -616,15 +617,15 @@ class Attendees extends Controller{
 
     }
 
-    async approveAll(e){
+    async approveAll(event){
 
-        e.preventDefault();
+        event.preventDefault();
 
         const count = this.claimsListTarget.children.length;
 
         if (!confirm(`Approve all ${count} pending invitees?`)) return;
 
-        const button = e.currentTarget;
+        const button = event.currentTarget;
 
         button.disabled = true; // no double clicks
 
@@ -655,11 +656,11 @@ class Attendees extends Controller{
 
     }
 
-    async reviewClaim(e){
+    async reviewClaim(event){
 
-        e.preventDefault();
+        event.preventDefault();
 
-        const button = e.currentTarget;
+        const button = event.currentTarget;
 
         const {id, decision} = button.dataset;
 

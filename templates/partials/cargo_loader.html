@@ -1,7 +1,7 @@
 {% load static %}{# CarGO splash and loading screen. Put right after <body>. See static/css/cargo-loader.css and static/js/cargo-loader.js. #}
 <link rel="stylesheet" href="{% static 'css/cargo-loader.css' %}">
 <noscript><style>.cargo-loader { display: none; }</style></noscript>
-<div class="cargo-loader" id="cargo-loader" role="status" aria-live="polite">
+<div class="cargo-loader" id="cargo-loader" role="status" aria-live="polite"{% if request.method == 'GET' and request.resolver_match.url_name == 'login-cargo' %} data-splash="always"{% endif %}>
   <svg class="cargo-loader-logo" viewBox="0 0 885 278" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cathedral of Praise CarGO">
     <defs>
       <clipPath id="cargo-loader-bar-clip"><path d="M264.2 271.1C263.9 270.8 264 270.2 264.4 270.1C264.7 270 266.7 268.7 269 267.1C273.2 264.3 274.9 263.1 276.8 261.9C278 261.1 277.9 261.2 280.9 259.1C282.1 258.3 283.5 257.3 284 257C284.9 256.4 285.6 256 287.8 254.5C288.5 254 296 254 539 254L789.5 254L790.4 254.6C790.9 254.9 791.8 255.5 792.4 256C793.1 256.5 794.1 257.2 794.6 257.5C795.2 257.8 795.9 258.3 796.3 258.6C796.6 258.9 797.4 259.4 798 259.8C799.4 260.7 800.6 261.5 807.5 266.1C810.6 268.2 813.3 270 813.6 270.1C814.1 270.3 814.1 270.9 813.6 271.1C813.1 271.3 264.4 271.3 264.2 271.1Z"/></clipPath>
@@ -45,7 +45,10 @@
       <path fill="#8dc63f" d="M289.6 237.6C289.4 237.5 289.1 237 288.9 236.5C288.7 236 288.3 235.3 288 234.8C287 233.2 285.2 230.1 284 228C283.8 227.6 282.9 226.1 282.1 224.6C281.2 223.1 280.4 221.7 280.2 221.4C279.7 220.4 277.7 217 276.8 215.5C276.5 215 276.1 214.3 276 214C275.8 213.7 275.6 213.2 275.4 213C275.2 212.8 274.7 211.9 274.3 211.1C273.8 210.3 273.3 209.3 273 208.9C264.9 196.4 272.8 179.6 287.4 177.7C301.1 176 312.2 187.6 310 201.4C309.9 202.4 309.6 203.7 309.3 204.2C308.8 205.4 306.8 209.4 306.2 210.5C304 214.3 303 216 302.7 216.5C302.4 217 300.5 220.4 299.8 221.5C299.5 222 299.2 222.6 299 222.9C298.9 223.2 298.5 223.9 298.1 224.5C297.8 225.1 297.3 225.9 297 226.4C296 228.1 295.4 229.1 295 229.8C294.2 231.2 292.1 234.9 291.9 235.2C290.9 237.4 290.3 238 289.6 237.6ZM292.7 207.1C297.8 205.8 301 199.8 299.3 194.9C296.6 187.2 286.8 185.7 282.2 192.3C276.9 199.8 283.8 209.4 292.7 207.1Z"/>
     </g></g>
   </svg>
+  <img class="cargo-loader-simple" src="{% static 'img/cargo_logo.png' %}" alt="">
+  <span class="cargo-loader-progress" aria-hidden="true"></span>
   <p class="cargo-loader-caption">Your data is on the way</p>
+  <p class="cargo-loader-verse">“I was glad when they said to me, ‘Let us go to the house of the LORD!’”<span>Psalm 122:1 (ESV)</span></p>
   <span class="visually-hidden-loader">Loading…</span>
 </div>
 <script src="{% static 'js/cargo-loader.js' %}"></script>

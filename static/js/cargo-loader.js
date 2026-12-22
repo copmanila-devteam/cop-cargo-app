@@ -1,6 +1,6 @@
 /* CarGO splash and loading screen. Runs right after the overlay in templates/partials/cargo_loader.html.
-   - First page of the browser session: full logo intro (splash), shown for at least SPLASH_MINIMUM_MS.
-   - Every later page load: looping loader until the page has loaded.
+   - First page of the browser session, and the login page: full logo intro (splash), shown for at least SPLASH_MINIMUM_MS.
+   - Every later page load: plain logo with an indefinite progress bar until the page has loaded.
    - Leaving the page (link click, form submit): the loader comes back while the next page loads.
    Other scripts can call window.CargoLoader.show() and window.CargoLoader.hide(). */
 (function () {
@@ -29,7 +29,11 @@
     }
   }
 
-  var isSplash = isFirstPageOfSession();
+  var isFirstPage = isFirstPageOfSession(); // always run it, so the session is marked as seen
+  var isLoginPage = overlay.getAttribute('data-splash') === 'always' && !navigator.webdriver;
+  var isSplash = isFirstPage || isLoginPage;
+  // The reports app draws this overlay inside #root, which React empties: move the splash out so it can finish.
+  if (isSplash && overlay.parentElement.id === 'root') { document.body.appendChild(overlay); }
   overlay.classList.add(isSplash ? 'cargo-loader--splash' : 'cargo-loader--loading');
 
   function hide() {

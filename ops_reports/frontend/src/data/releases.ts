@@ -18,6 +18,83 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.71', date: '2026-12-22', title: 'Easier to maintain code',
+    changes: [
+      "Short names in older parts of the code are spelled out. Nothing changes on screen.",
+    ],
+  },
+  {
+    version: '1.24.70', date: '2026-12-22', title: 'View button and phone cards on every table',
+    changes: [
+      "Operations Intelligence tables now look like Manage data: text on the left and a View button in the last column.",
+      "On a phone each row of these tables is a card with the View button on the right. Sorting by column header is on the computer view.",
+    ],
+  },
+  {
+    version: '1.24.69', date: '2026-12-22', title: 'API checks on a timer with history',
+    changes: [
+      "System health checks the five APIs every 30 seconds and keeps the results for 24 hours.",
+      "A history strip shows the recent checks of each API with the response time. Choose 30 seconds, 1 minute, 5 minutes or off.",
+      "Needs the database update (migrate) when deployed.",
+    ],
+  },
+  {
+    version: '1.24.68', date: '2026-12-22', title: 'Pop-up notices for approvals, alerts and issues',
+    changes: [
+      "Operations Intelligence shows a pop-up when a booking or a leader account starts waiting for approval, when an issue is reported and when an address stops answering.",
+      "The pop-up has a View button and follows the Notify me choices of each person. The list is checked every 30 seconds.",
+    ],
+  },
+  {
+    version: '1.24.67', date: '2026-12-22', title: 'Stronger browser protection',
+    changes: [
+      "Pages now tell the browser which websites they may load from, and that the camera, microphone and location are not used",
+    ],
+  },
+  {
+    version: '1.24.66', date: '2026-12-21', title: 'System health checks the APIs',
+    changes: [
+      "System health asks five APIs as a Leader, a Pastor and a Cashier: campuses, schedules, pending approvals, leader accounts and approved bookings.",
+      "Each shows JSON OK, not this account, or error, with the response time.",
+    ],
+  },
+  {
+    version: '1.24.65', date: '2026-12-21', title: 'New invite sign-ups are shown to the Leader',
+    changes: [
+      "CarGO Members in the Leader menu shows how many new sign-ups are waiting, on every page, without reloading.",
+      "The Trip page shows a notice with a link to review them.",
+    ],
+  },
+  {
+    version: '1.24.64', date: '2026-12-22', title: 'Easier to use on tablets and older phones',
+    changes: [
+      "Operations Intelligence now opens on older phones such as Android 5 and 6, once the phone's Chrome has updated at least to version 61",
+      "Every touch screen, tablets included, gets buttons and menu items big enough for a finger",
+      "The narrow side menu shows a short word under each icon",
+      "On a phone, a record or its details open full screen instead of in a side panel",
+      "No text on these pages is smaller than 12px",
+    ],
+  },
+  {
+    version: '1.24.63', date: '2026-12-22', title: 'One style for every Operations Intelligence page',
+    changes: [
+      "Operations Intelligence: every page now has the same button, field, label and table heading style, with larger buttons on phones",
+      "Release notes no longer stretch far past the edge of the screen",
+      "A voucher code is accepted in capital or small letters, and Trip History shows it exactly as issued",
+      "User guide: the three steps for the old Accounting page were removed. Use Operations Intelligence",
+    ],
+  },
+  {
+    version: '1.24.62', date: '2026-12-22', title: 'The user guide shows only your own steps',
+    changes: [
+      "The user guide now needs you to sign in and shows only the steps for your own role. Other roles' steps and pictures are no longer shown.",
+      "Signing in and getting help moved to the sign-in page: Need help signing in?, then Show me how to use CarGO. The guide has a Back to CarGO button.",
+      "The guide has a new address, cop-cargo.com/user-guide/. The old address opens the new one.",
+      "Signing out also erases a guide saved for offline use, so the next person on the same phone does not see it.",
+      "Each guide step now has numbered instructions beside a new picture, with a zoom icon on the picture. There are 81 steps for all roles together.",
+    ],
+  },
+  {
     version: '1.24.61', date: '2026-12-21', title: 'Same heading, search box and filter field sizes on every page',
     changes: [
       "Records, Trip Approvals and Account approvals use the same heading size as every other page",

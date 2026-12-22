@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { labelCardTables } from './CardTables';
 
 /**
  * The standard for every table of Operations Intelligence (1.24.32): a row keeps its first few columns and its buttons;
@@ -50,9 +51,12 @@ export function tableTakesPart(table: HTMLTableElement): boolean {
 
 /** Marks the hidden columns, the column that shows "View", and the rows that open the panel. Only changed attributes are written. */
 export function markRowDetailTables(container: HTMLElement) {
+  labelCardTables(container); // the column names the phone cards show
   container.querySelectorAll('table').forEach(table => {
     const takesPart = tableTakesPart(table);
     setFlag(table, 'data-rd', takesPart, 'on');
+    // <CardTables> has its own phone layout (one line per column); every other table gets the compact card.
+    setFlag(table, 'data-rd-cards', takesPart && !table.closest('.card-tables'), 'on');
     if (!takesPart) return;
     const columnNames = columnNamesOf(table);
     const rows = bodyRowsOf(table, columnNames.length);

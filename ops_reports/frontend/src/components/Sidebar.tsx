@@ -39,6 +39,14 @@ const NAV_ICON_PATHS: Record<View, string> = {
   reportissue: 'M4 21V4M4 4h13l-2 4 2 4H4',
 };
 
+/** One short word shown under each icon when the menu is narrow, so no icon has to be guessed. */
+const NAV_SHORT_WORDS: Record<View, string> = {
+  overview: 'Home', approvals: 'Approve', alerts: 'Alerts', reconcile: 'Check', roster: 'Roster', liveboard: 'Live',
+  issues: 'Issues', campuses: 'Campus', payouts: 'Payouts', leaders: 'Leaders', vehicles: 'Vehicles', records: 'Records',
+  fares: 'Fares', audit: 'Audit', health: 'Health', serverlogs: 'Logs', signins: 'Sign-ins', backups: 'Backups',
+  settings: 'Settings', email: 'Email', definitions: 'Terms', releases: 'News', manage: 'Manage', reportissue: 'Help',
+};
+
 /** Initials for the avatar: the first letters of the first two words of the name. */
 const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0].toUpperCase()).join('');
 
@@ -80,10 +88,10 @@ export function Sidebar({ active, isAdmin, newTripCount = 0 }: { active: View; i
   const labelOf = (value: View) => (value === 'records' && portalPages.includes(value) ? `${roleFromViewer(VIEWER) === 'pastor' ? 'Pastor' : 'Cashier'} view` : ROUTES[value].label);
   /** The label is also the tooltip and the accessible name, so the icon rail stays usable. */
   const link = (value: View) => (
-    <a key={value} href={value === 'reportissue' ? IT_REQUEST_FORM_URL : viewUrl(value, { period: ui.period, campus: ui.campus, service: ui.service })} {...(value === 'reportissue' ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={active === value ? 'on' : ''} title={labelOf(value)} aria-label={labelOf(value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[value]} /></svg><span className="nav-label">{labelOf(value)}</span>{value === 'alerts' && unreadAlertCount ? <span className="badge" aria-label={`${unreadAlertCount} unread alerts`}>{unreadAlertCount}</span> : null}{value === 'liveboard' && newTripCount ? <span className="badge" aria-label="New updates on the live board">New</span> : null}</a>
+    <a key={value} href={value === 'reportissue' ? IT_REQUEST_FORM_URL : viewUrl(value, { period: ui.period, campus: ui.campus, service: ui.service })} {...(value === 'reportissue' ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={active === value ? 'on' : ''} title={labelOf(value)} aria-label={labelOf(value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={NAV_ICON_PATHS[value]} /></svg><span className="nav-label">{labelOf(value)}</span><span className="nav-short" aria-hidden="true">{NAV_SHORT_WORDS[value]}</span>{value === 'alerts' && unreadAlertCount ? <span className="badge" aria-label={`${unreadAlertCount} unread alerts`}>{unreadAlertCount}</span> : null}{value === 'liveboard' && newTripCount ? <span className="badge" aria-label="New updates on the live board">New</span> : null}</a>
   );
   return (
-    <nav className={`side${isExpanded ? '' : ' collapsed'}`} aria-label="Workspace">
+    <nav className={`side${isExpanded ? '' : ' collapsed'}${showsAccountWindow ? ' account-open' : ''}`} aria-label="Workspace">
       <div className="logo">
         <div className="side-top"><img src="/static/img/cargo_logo.png" alt="CarGo" className="logo-image" />
           <button type="button" className="menu-toggle" aria-label={isExpanded ? 'Collapse menu to icons' : 'Expand menu with labels'} aria-expanded={isExpanded} aria-controls="workspace-menu" onClick={toggleMenu}>
@@ -97,8 +105,8 @@ export function Sidebar({ active, isAdmin, newTripCount = 0 }: { active: View; i
           <h6>Portal</h6>
           {portalPages.map(link)}
           {twoRoleViews.map(roleView => (
-            <a key={roleView.key} href={roleView.url} title={`Original ${roleView.label}`} aria-label={`Original ${roleView.label}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg><span className="nav-label">Original {roleView.label}</span></a>))}
-          {classicView ? <a href={classicView.url} title="Classic view" aria-label="Classic view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg><span className="nav-label">Classic view</span></a> : null}
+            <a key={roleView.key} href={roleView.url} title={`Original ${roleView.label}`} aria-label={`Original ${roleView.label}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg><span className="nav-label">Original {roleView.label}</span><span className="nav-short" aria-hidden="true">Old {roleView.label.replace(/ view$/i, '')}</span></a>))}
+          {classicView ? <a href={classicView.url} title="Classic view" aria-label="Classic view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" /></svg><span className="nav-label">Classic view</span><span className="nav-short" aria-hidden="true">Classic</span></a> : null}
           <hr />
         </> : null}
         <h6>Workspace</h6>

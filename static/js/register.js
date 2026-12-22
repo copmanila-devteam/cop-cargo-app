@@ -70,7 +70,7 @@ class Register extends Controller{
 
     removeToast(id) {
 
-        const toastData = this.toasts.find(t => t.id === id)
+        const toastData = this.toasts.find(toast => toast.id === id)
 
         if (!toastData) return
 
@@ -90,7 +90,7 @@ class Register extends Controller{
 
           element.remove()
 
-          this.toasts = this.toasts.filter(t => t.id !== id)
+          this.toasts = this.toasts.filter(toast => toast.id !== id)
 
         }, 300)
 

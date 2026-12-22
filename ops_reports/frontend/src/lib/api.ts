@@ -320,6 +320,10 @@ export const saveNotificationPreferences = (changes: Partial<Pick<NotificationPr
   sendPortalJson<Partial<NotificationPreferences>>(`${API_ROOT}notifications/`, changes).then(completePreferences);
 
 export interface LiveUpdates { latest_trip_id: number; latest_trip_at: string; trips_today: number; pending_trips: number }
+export interface ApiCheckPoint { at: string; status: HealthStatus; response_ms: number; detail: string }
+export interface ApiCheckHistory { check: string; points: ApiCheckPoint[] }
+export const fetchApiHistory = (seconds: number) => sendPortalJson<{ history: ApiCheckHistory[] }>(`${API_ROOT}system/api-history/?seconds=${seconds}`);
+
 export const fetchLiveUpdates = () => sendPortalJson<LiveUpdates>(`${API_ROOT}updates/`);
 
 /* ---------- Report an issue (any signed-in person) ---------- */

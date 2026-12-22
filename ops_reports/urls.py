@@ -24,6 +24,7 @@ urlpatterns = [
     path("api/manage/<slug:table_key>/<int:row_id>/", manage_views.manage_row_api, name="ops-reports-manage-row-api"),
     path("api/manage/<slug:table_key>/<int:row_id>/delete-preview/", manage_views.delete_preview_api, name="ops-reports-manage-delete-preview-api"),
     path("api/notifications/", notification_views.notification_preferences_api, name="ops-reports-notifications-api"),
+    path("api/system/api-history/", system_views.api_history_api, name="ops-reports-api-history-api"),
     path("api/updates/", notification_views.updates_api, name="ops_reports_updates_api"),
     path("api/alerts/feed/", notification_views.alert_feed_api, name="ops-reports-alert-feed-api"),
     path("api/alerts/read/", notification_views.alerts_read_api, name="ops-reports-alerts-read-api"),

@@ -310,3 +310,18 @@ class EndpointCheck(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ApiCheckResult(models.Model):
+    """1.24.69: one run of one API check, kept for a day so System health can show what happened."""
+    check_name = models.CharField(max_length=100, db_index=True)
+    status = models.CharField(max_length=4)
+    response_ms = models.PositiveIntegerField(default=0)
+    detail = models.CharField(max_length=500, blank=True)
+    checked_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["-checked_at"]
+
+    def __str__(self):
+        return f"{self.check_name} {self.status} {self.checked_at:%Y-%m-%d %H:%M:%S}"

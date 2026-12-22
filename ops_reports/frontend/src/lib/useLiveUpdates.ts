@@ -33,8 +33,8 @@ export function useLiveUpdates(isOnLiveBoard: boolean) {
         const before = previousUpdates.current;
         if (before) {
           const arrived = updates.trips_today - before.trips_today;
-          if (updates.pending_trips > before.pending_trips) setToastText(`${updates.pending_trips - before.pending_trips} new booking(s) waiting for approval`);
-          else if (arrived > 0) setToastText(`${arrived} new trip${arrived === 1 ? '' : 's'} arrived`);
+          // Bookings, accounts, issues and endpoints that need someone are announced from the alerts (alertPopups.ts).
+          if (arrived > 0) setToastText(`${arrived} new trip${arrived === 1 ? '' : 's'} arrived`);
         }
         previousUpdates.current = updates;
         setLatest(updates);

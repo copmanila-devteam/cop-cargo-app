@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ApiHistory } from '../components/ApiHistory';
 import { fetchSystemHealth, needsSetup, runEndpointChecks, type HealthCheck, type HealthStatus } from '../lib/api';
 
 const STATUS_LABEL: Record<HealthStatus, string> = { ok: 'OK', warn: 'Needs attention', fail: 'Problem' };
@@ -22,7 +23,7 @@ export function SystemHealth() {
   }, [reloadCount]);
   return (
     <section className="sec">
-      <div className="hd"><div><h2>System health</h2><p className="sub">Database, updates, backups, sign-ins and disk space. Endpoint rows show the last automatic check of each address; the list is kept under Manage data, Endpoint checks.</p></div>
+      <div className="hd"><div><h2>System health</h2><p className="sub">Database, updates, backups, sign-ins and disk space. API rows ask each API as a Leader, a Pastor and a Cashier. Endpoint rows show the last automatic check of each address; the list is kept under Manage data, Endpoint checks.</p></div>
         <div className="hd-act"><button className="btn ghost" onClick={checkEndpointsNow} disabled={isCheckingEndpoints}>{isCheckingEndpoints ? 'Checking…' : 'Check endpoints now'}</button>
           <button className="btn reload" onClick={() => setReloadCount(count => count + 1)}>Run checks again</button></div></div>
       {notice ? <div className="note"><span>{notice}</span></div> : null}
@@ -32,6 +33,7 @@ export function SystemHealth() {
         </tbody></table></div>
         {checks === null ? <div className="empty">Running checks…</div> : null}
       </div>
+      <ApiHistory />
     </section>
   );
 }

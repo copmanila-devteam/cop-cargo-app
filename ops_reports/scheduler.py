@@ -114,6 +114,28 @@ def run_endpoint_checks_job():
         return 0
 
 
+def api_check_seconds():
+    """1.24.69: how often the APIs are checked while nobody is looking. API_CHECK_SECONDS=0 switches it off."""
+    seconds = int(getattr(settings, "API_CHECK_SECONDS", 30))
+    return max(10, seconds) if seconds > 0 else 0
+
+
+def run_api_checks_forever(stop_event=None):
+    from django.db import OperationalError, ProgrammingError
+
+    from .api_checks import run_api_checks_if_due
+
+    while not (stop_event and stop_event.is_set()):
+        time.sleep(api_check_seconds())
+        close_old_connections()
+        try:
+            run_api_checks_if_due(api_check_seconds())
+        except (OperationalError, ProgrammingError):
+            pass  # the database update has not run yet
+        except Exception:
+            logger.exception("The API check failed")
+
+
 def run_jobs_forever(stop_event=None):
     alert_every = max(1, int(getattr(settings, "ALERT_CHECK_MINUTES", 5))) * 60
     last_alert_run = 0.0
@@ -140,4 +162,6 @@ def start_background_jobs():
             return False
         _started = True
     threading.Thread(target=run_jobs_forever, name="ops-reports-jobs", daemon=True).start()
+    if api_check_seconds():
+        threading.Thread(target=run_api_checks_forever, name="ops-reports-api-checks", daemon=True).start()
     return True

@@ -170,7 +170,14 @@ def check_maintenance(now):
 def health_api(request):
     now = timezone.now()
     checks = [check_database(now), check_migrations(now), check_latest_backup(now), check_sign_ins(now), check_disk_space(now), check_maintenance(now)]
-    return JsonResponse({"checks": checks + saved_endpoint_rows()})
+    return JsonResponse({"checks": checks + api_health_rows() + saved_endpoint_rows()})
+
+
+def api_health_rows():
+    """1.24.66: the portal's own APIs, asked as each role."""
+    from .api_checks import api_health_rows as rows_of_each_api
+    # the response time is for the history; the health table has its four columns
+    return [{column: value for column, value in row.items() if column != "response_ms"} for row in rows_of_each_api()]
 
 
 def saved_endpoint_rows():
@@ -194,7 +201,7 @@ def run_endpoint_checks_api(request):
     record_audit("run_endpoint_checks", "EndpointCheck", "", None, {"checked": checked_count})
     now = timezone.now()
     checks = [check_database(now), check_migrations(now), check_latest_backup(now), check_sign_ins(now), check_disk_space(now), check_maintenance(now)]
-    return JsonResponse({"checks": checks + saved_endpoint_rows(), "message": f"Checked {checked_count} endpoint{'' if checked_count == 1 else 's'}."})
+    return JsonResponse({"checks": checks + api_health_rows() + saved_endpoint_rows(), "message": f"Checked {checked_count} endpoint{'' if checked_count == 1 else 's'}."})
 
 
 @login_required(login_url="login-cargo")
@@ -328,3 +335,22 @@ def maintenance_api(request):
     setting.save()
     record_audit("update_maintenance", "MaintenanceSetting", setting.pk, {"is_enabled": before["is_enabled"]}, {"is_enabled": setting.is_enabled, "message": message, "expected_back": expected_back})
     return JsonResponse(maintenance_to_dict(request.user))
+
+
+@system_admin_only(permission="view_audit")
+@require_GET
+def api_history_api(request):
+    """1.24.69: run the API checks when they are due, then answer with their recent history."""
+    from .api_checks import ALLOWED_SECONDS, api_history, run_api_checks_if_due
+
+    try:
+        every_seconds = int(request.GET.get("seconds", ALLOWED_SECONDS[0]))
+    except ValueError:
+        every_seconds = ALLOWED_SECONDS[0]
+    if every_seconds not in ALLOWED_SECONDS:
+        every_seconds = ALLOWED_SECONDS[0]
+    try:
+        run_api_checks_if_due(every_seconds)
+        return JsonResponse({"history": api_history()})
+    except TABLE_ERRORS:
+        return JsonResponse({"error": "Run the database update first (migrate), then try again."}, status=400)

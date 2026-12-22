@@ -258,9 +258,9 @@ class InviteClaim(models.Model):
     last_name = models.CharField(max_length=250)
 
     # What the person typed when signing up. Since 1.24.39 an approved sign-up also copies these to the member.
-    mobile = models.CharField(max_length=20)
+    mobile = models.CharField(max_length=20, blank=True)
 
-    email = models.EmailField()
+    email = models.EmailField(blank=True)
 
     attendee = models.ForeignKey(Attendees, null=True, blank=True, on_delete=models.SET_NULL, related_name='invite_claims')
 

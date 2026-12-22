@@ -12,13 +12,14 @@
     <link rel="stylesheet" href="{% static 'css/cargo-theme.css' %}">
 </head>
 <body class="bg-light">
-{% include 'partials/cargo_loader.html' %}
     <div class="container py-5" style="max-width: 40rem;">
         <div class="text-center mb-4">
 
                 <img src="{% static 'img/cargo_logo.png'%}" style="width:30%" alt="Logo" class="logo-image">
 
             </div>
+        <form method="post" novalidate>
+        {% csrf_token %}
         <div class="card shadow-sm">
             <div class="card-body p-4">
                 <h1 class="h5 fw-bold mb-1"> Hello! </h1>
@@ -33,9 +34,6 @@
                     This link is getting a lot of submissions right now. Please try again later or ask your leader.
                 </div>
                 {% endif %}
-
-                <form method="post" novalidate>
-                    {% csrf_token %}
 
                     {% if form.non_field_errors %}
                     <div class="alert alert-danger" role="alert">
@@ -55,10 +53,13 @@
                         {% endfor %}
                     </div>
 
+            </div>
+        </div>
+
                     {# 1.24.20: other people on the same sign-up. They share the mobile number and email above. #}
                     <div class="mt-4" id="extra-people">
                         <h2 class="h6 fw-bold mb-1">Coming with family or friends?</h2>
-                        <p class="text-muted small mb-2">Add them here instead of filling in this form again. They will use your mobile number and email.</p>
+                        <p class="text-muted small mb-2">Add them here instead of filling in this form again. They will share any mobile number or email you gave.</p>
                         <div id="extra-people-rows"></div>
                         <button type="button" class="btn btn-outline-success" id="extra-people-add">Add another person</button>
                         <p class="text-muted small mt-2 mb-0" id="extra-people-limit" hidden>That is the most people one sign-up can carry. Send this one, then add the rest.</p>
@@ -72,9 +73,10 @@
                     </div>
 
                     <div class="d-flex justify-content-end mt-4">
-                        <button type="submit" class="btn btn-success">Submit</button>
+                        <button type="submit" class="btn btn-success btn-lg" id="invite-submit">Submit</button>
                     </div>
-                </form>
+        </form>
+        {{ invalid_person|json_script:'invite-invalid-person' }}
                 <script>
                 // 1.24.20: rows for the other people on this sign-up. They are sent as one JSON list in the hidden field "extra_people".
                 (function () {
@@ -104,13 +106,19 @@
                         limitNote.hidden = !isFull;
                     }
 
+                    // The signer is person 1, the same numbering the error messages use.
+                    function numberPeople() {
+                        rowsBox.querySelectorAll('.extra-person-heading').forEach(function (heading, index) { heading.textContent = 'Person ' + (index + 2); });
+                    }
+
                     function addRow(person) {
                         const rowNumber = nextRowNumber++;
-                        const personRow = document.createElement('fieldset');
-                        personRow.className = 'extra-person border rounded p-3 mb-3';
-                        const legend = document.createElement('legend');
-                        legend.className = 'h6 fw-bold float-none w-auto mb-2';
-                        legend.textContent = 'Another person';
+                        const personRow = document.createElement('section');
+                        personRow.className = 'extra-person card shadow-sm mb-3';
+                        const cardBody = document.createElement('div');
+                        cardBody.className = 'card-body p-4';
+                        const heading = document.createElement('h3');
+                        heading.className = 'h6 fw-bold mb-3 extra-person-heading';
                         const fieldGrid = document.createElement('div');
                         fieldGrid.className = 'row g-2';
                         PERSON_FIELDS.forEach(function (field) {
@@ -135,9 +143,11 @@
                         removeButton.className = 'btn btn-outline-danger mt-3';
                         removeButton.style.minHeight = '44px'; // big enough for a thumb
                         removeButton.textContent = 'Remove this person';
-                        removeButton.addEventListener('click', function () { personRow.remove(); showLimit(); });
-                        personRow.append(legend, fieldGrid, removeButton);
+                        removeButton.addEventListener('click', function () { personRow.remove(); numberPeople(); showLimit(); });
+                        cardBody.append(heading, fieldGrid, removeButton);
+                        personRow.appendChild(cardBody);
                         rowsBox.appendChild(personRow);
+                        numberPeople();
                         showLimit();
                         return personRow;
                     }
@@ -145,11 +155,26 @@
                     // After a refused sign-up the page comes back with the people already typed.
                     try { JSON.parse(hiddenField.value || '[]').slice(0, MAX_EXTRA_PEOPLE).forEach(addRow); } catch (error) { /* start with no extra people */ }
                     addButton.addEventListener('click', function () { addRow(null).querySelector('input').focus(); });
-                    hiddenField.form.addEventListener('submit', function () { hiddenField.value = JSON.stringify(peopleTyped()); });
+                    const submitButton = document.getElementById('invite-submit');
+                    hiddenField.form.addEventListener('submit', function () {
+                        hiddenField.value = JSON.stringify(peopleTyped());
+                        submitButton.disabled = true; // a second tap must not send the sign-up twice
+                        submitButton.textContent = 'Sending…';
+                    });
+                    window.addEventListener('pageshow', function () { submitButton.disabled = false; submitButton.textContent = 'Submit'; });
+
+                    const invalidPerson = JSON.parse(document.getElementById('invite-invalid-person').textContent || 'null');
+                    if (invalidPerson) {
+                        const invalidRow = rowsBox.querySelectorAll('.extra-person')[invalidPerson.position - 2];
+                        if (invalidRow) invalidPerson.fields.forEach(function (fieldName) {
+                            const input = invalidRow.querySelector('[data-person-field="' + fieldName + '"]');
+                            if (input) input.classList.add('is-invalid');
+                        });
+                    }
+                    const firstInvalidField = document.querySelector('.is-invalid');
+                    if (firstInvalidField) firstInvalidField.focus();
                 })();
                 </script>
-            </div>
-        </div>
     </div>
 </body>
 </html>

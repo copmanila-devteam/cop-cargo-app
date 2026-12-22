@@ -412,9 +412,13 @@ class InviteClaimForm(forms.ModelForm):
     def __init__(self, *args, invite=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.invite = invite
+        # Fields to outline when the problem belongs to the whole sign-up (already waiting, already a member)
+        self.fields_to_highlight = []
 
     def clean_mobile(self):
         mobile = re.sub(r'[\s\-()]', '', self.cleaned_data['mobile'])
+        if not mobile:
+            return ''
         # PH mobile: 09XXXXXXXXX or +639XXXXXXXXX
         if not re.fullmatch(r'(\+63|0)9\d{9}', mobile):
             raise forms.ValidationError('Enter a valid mobile number, e.g. 09171234567.')
@@ -434,14 +438,16 @@ class InviteClaimForm(forms.ModelForm):
         # Emmanuel Callado 2026-10-30: a family can share one mobile/email, so a shared mobile alone is fine.
         # It's a duplicate only when the same COP ID, or the same name with the same mobile, is already waiting.
         same_cop_id = cop_id is not None and pending.filter(cop_id=cop_id).exists()
-        same_person = bool(mobile and first_name and last_name) and pending.filter(
+        same_person = bool('mobile' in cleaned and first_name and last_name) and pending.filter(
             first_name__iexact=first_name, middle_name__iexact=cleaned.get('middle_name') or '',
             last_name__iexact=last_name, mobile=mobile).exists()
         if same_cop_id or same_person:
+            self.fields_to_highlight = ['cop_id'] if same_cop_id else ['first_name', 'last_name']
             raise forms.ValidationError('This person has already been submitted. Please wait for your leader to confirm.')
 
         if cop_id is not None and LeadersAttendees.objects.filter(
                 leader=self.invite.leader, attendee__cop_id=cop_id).exists():
+            self.fields_to_highlight = ['cop_id']
             raise forms.ValidationError('You are already a member of this group.')
 
         return cleaned

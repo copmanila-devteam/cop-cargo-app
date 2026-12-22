@@ -12,7 +12,7 @@ class TableLookTests(SimpleTestCase):
     def test_rows_end_with_a_view_button_under_an_action_heading(self):
         styles = (Path(settings.BASE_DIR) / "ops_reports" / "frontend" / "src" / "styles.css").read_text(encoding="utf-8")
         self.assertIn('content:"Action"', styles)
-        self.assertIn('tr[data-rd-row]::after{content:"View"', styles)
+        self.assertIn('tr[data-rd-row]::after{content:"Expand"', styles)
         self.assertNotIn("View \\203A", styles)
 
 

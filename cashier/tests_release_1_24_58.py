@@ -15,7 +15,7 @@ class ManageDataTableTests(SimpleTestCase):
         page = (SOURCE / "pages" / "ManageData.tsx").read_text(encoding="utf-8")
         self.assertIn('<table data-row-details="off" className="named-table">', page)
         self.assertIn('<th className="l end">Action</th>', page)
-        self.assertIn("View ${rowNameOf(table, row)}", page)
+        self.assertIn("Expand ${rowNameOf(table, row)}", page)
 
     def test_window_title_names_the_row(self):
         form = (SOURCE / "components" / "RowForm.tsx").read_text(encoding="utf-8")

@@ -42,12 +42,12 @@ class SignUpSeveralPeopleTests(TestCase):
             self.assertContains(response, "Thank you!")
             self.assertEqual(self.waiting_names(), ["Ana Cruz"], repr(extra_people))
 
-    def test_family_is_saved_with_the_same_mobile_and_email(self):
+    def test_family_is_saved_and_contact_details_are_not_copied_to_them(self):
         response = self.sign_up([{"first_name": "Ben", "last_name": "Cruz"}, {"first_name": " Carla ", "middle_name": "S", "last_name": "Cruz", "cop_id": "100003"}])
         self.assertContains(response, "The details of <strong>Ana Cruz</strong> and 2 other people were")
         self.assertEqual(self.waiting_names(), ["Ana Cruz", "Ben Cruz", "Carla Cruz"])
         carla = InviteClaim.objects.get(first_name="Carla")
-        self.assertEqual((carla.mobile, carla.email, carla.cop_id, carla.middle_name, carla.status), ("09171234567", "ana@example.org", 100003, "S", InviteClaim.Status.PENDING))
+        self.assertEqual((carla.mobile, carla.email, carla.cop_id, carla.middle_name, carla.status), ("", "", 100003, "S", InviteClaim.Status.PENDING))
 
     def test_one_other_person_is_worded_in_the_singular(self):
         self.assertContains(self.sign_up([{"first_name": "Ben", "last_name": "Cruz"}]), "and 1 other person were")

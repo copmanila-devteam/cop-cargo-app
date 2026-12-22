@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from cashier.forms import InviteClaimForm, PassengerForm
 from cashier.models import Campus
-from cashier.release_notes_data import RELEASES, latest_release
+from cashier.release_notes_data import RELEASES
 from ops_reports.maintenance import MAINTENANCE_WINDOW_HOURS, forget_cached_state
 from ops_reports.models import MaintenanceSetting
 
@@ -91,11 +91,10 @@ class SignInPagesTests(TestCase):
     def setUp(self):
         cache.clear()
 
-    def test_sign_in_page_shows_the_newest_release(self):
+    def test_sign_in_page_shows_only_the_version(self):
         response = self.client.get(reverse("login-cargo"))
-        self.assertContains(response, f"New in {settings.APP_VERSION}")
-        self.assertContains(response, latest_release()["title"])
-        self.assertContains(response, f'href="{reverse("release-notes")}"')
+        self.assertContains(response, f"CarGO v{settings.APP_VERSION}")
+        self.assertNotContains(response, "release-banner")  # What is new removed in 1.24.100
 
     def test_release_notes_page_opens_without_signing_in(self):
         self.assertEqual(self.client.get(reverse("release-notes")).status_code, 200)

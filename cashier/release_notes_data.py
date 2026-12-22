@@ -3,6 +3,268 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.101',
+        'date': date(2026, 12, 22),
+        'title': 'Clearer sign-in buttons',
+        'changes': [
+            "The sign-in page has one solid Sign in button, then Create account below it.",
+            "Forgot password is now directly under the password box. Need help and Download app are links at the bottom.",
+        ]
+    },
+    {
+        'version': '1.24.100',
+        'date': date(2026, 12, 22),
+        'title': 'Simpler sign-in page',
+        'changes': [
+            "The sign-in page no longer shows the What is new notice. The version number is now below the sign-in form.",
+        ]
+    },
+    {
+        'version': '1.24.99',
+        'date': date(2026, 12, 22),
+        'title': 'No data notice at the top',
+        'changes': [
+            "The data source and freshness notice at the top of Operations Intelligence pages is removed.",
+        ]
+    },
+    {
+        'version': '1.24.98',
+        'date': date(2026, 12, 22),
+        'title': 'See all cards full screen on phones',
+        'changes': [
+            "On phones, rows of cards such as Key figures show the first two, with a View all button that opens every card full screen.",
+        ]
+    },
+    {
+        'version': '1.24.97',
+        'date': date(2026, 12, 22),
+        'title': 'Accounting is view only',
+        'changes': [
+            "Accounting can no longer verify or release vouchers, change amounts or add remarks. These stay with the Cashier.",
+            "Accounting still sees every record, remark and report, and can still export.",
+        ]
+    },
+    {
+        'version': '1.24.96',
+        'date': date(2026, 12, 22),
+        'title': 'Drill-downs readable on phones',
+        'changes': [
+            "On phones, opening a campus or service shows compact, indented cards, so the new entries are visible below the one you pressed.",
+            "Where the subsidy went shows the share of each line again, and names in its trip list are no longer broken apart.",
+            "The Expand button stays inside its card, and each card has its name as the title.",
+            "Section headings no longer repeat the page title.",
+            "Times, amounts, date ranges, the password box and the data notice line up and are no longer cut off.",
+        ]
+    },
+    {
+        'version': '1.24.95',
+        'date': date(2026, 12, 22),
+        'title': 'View buttons now read Expand',
+        'changes': [
+            "Buttons that open a row in the side panel or window now read Expand, because it can hold actions as well as details.",
+        ]
+    },
+    {
+        'version': '1.24.94',
+        'date': date(2026, 12, 22),
+        'title': 'Approve is now Trips in the sidebar',
+        'changes': [
+            "The sidebar item for Trip Approvals now reads Trips, so it is not confused with the Approvals page.",
+        ]
+    },
+    {
+        'version': '1.24.93',
+        'date': date(2026, 12, 22),
+        'title': 'Records page is now Approvals',
+        'changes': [
+            "The Records page is now called Approvals in the sidebar and in its headings. Its tabs and address are unchanged.",
+        ]
+    },
+    {
+        'version': '1.24.92',
+        'date': date(2026, 12, 22),
+        'title': 'Readable service bars on phones',
+        'changes': [
+            "On phones, the Leaders showing up bars run across the whole card, with the service and its count on one line.",
+        ]
+    },
+    {
+        'version': '1.24.91',
+        'date': date(2026, 12, 22),
+        'title': 'Verify vouchers in Operations Intelligence',
+        'changes': [
+            "Finance and others allowed to release vouchers can verify a pending voucher from the record window, by typing the code the Leader presents.",
+            "On phones, button text and page totals are smaller so they fit their boxes without breaking apart.",
+        ]
+    },
+    {
+        'version': '1.24.90',
+        'date': date(2026, 12, 22),
+        'title': 'One button style on phones',
+        'changes': [
+            "On a phone, header buttons such as Export fill the width and read in full, for every role.",
+            "Record tabs sit in two even columns, the Total card is tinted as one card, and the rows per page box is smaller.",
+        ]
+    },
+    {
+        'version': '1.24.89',
+        'date': date(2026, 12, 22),
+        'title': 'Phone menu lines and People cards',
+        'changes': [
+            "On a phone, the menu shows a line between icons and a stronger line between sections.",
+            "On a phone, the View button and the Action label in People and Manage data read normally.",
+            "The People search box stays inside its card.",
+        ]
+    },
+    {
+        'version': '1.24.88',
+        'date': date(2026, 12, 22),
+        'title': 'Week columns, menu and spacing',
+        'changes': [
+            "Full screen graphs and photos in Operations Intelligence show with their proper style again.",
+            "The Last 3 weeks cards show the WoW change in its own column.",
+            "The menu item of the open page is green with white text, and cards have more room inside.",
+        ]
+    },
+    {
+        'version': '1.24.87',
+        'date': date(2026, 12, 22),
+        'title': 'Full screen viewer',
+        'changes': [
+            "Graphs have a Full screen button, and photos open full screen when pressed.",
+            "In full screen you can drag and zoom. Press View only to lock the picture in place.",
+        ]
+    },
+    {
+        'version': '1.24.86',
+        'date': date(2026, 12, 22),
+        'title': 'Voucher code hidden from verifiers',
+        'changes': [
+            "People who can verify vouchers no longer see the code until the trip is verified. They type the code that the Leader presents.",
+        ]
+    },
+    {
+        'version': '1.24.85',
+        'date': date(2026, 12, 22),
+        'title': 'Pastor export',
+        'changes': [
+            "For a Pastor, the Export buttons in Operations Intelligence download the Pastor Excel sheet, with the System, Pastor, Cashier and Accounting remarks.",
+            "The name of that Excel file shows the calendar week, such as CW50.",
+        ]
+    },
+    {
+        'version': '1.24.84',
+        'date': date(2026, 12, 22),
+        'title': 'Phone screens',
+        'changes': [
+            "On a phone, tables in Operations Intelligence show one card per row, and figure cards stack, so nothing sits off the side.",
+            "Cards, buttons and boxes have more room and larger text on a phone.",
+            "Entry details, filters, the Cashier desk title and long email addresses stay inside the screen.",
+            "The Accounting page loads again. The security setting added in 1.24.67 had left it empty.",
+        ]
+    },
+    {
+        'version': '1.24.83',
+        'date': date(2026, 12, 22),
+        'title': 'Sideways scrolling boxes',
+        'changes': [
+            "In Operations Intelligence, a box with content wider than the screen can be scrolled sideways.",
+        ]
+    },
+    {
+        'version': '1.24.82',
+        'date': date(2026, 12, 22),
+        'title': 'Filter boxes stay inside their cards',
+        'changes': [
+            "Search and filter boxes no longer run past their cards on narrow screens.",
+        ]
+    },
+    {
+        'version': '1.24.81',
+        'date': date(2026, 12, 22),
+        'title': 'Cashier desk phone cards',
+        'changes': [
+            "On a phone the Cashier desk shows each record as one card with every column and its buttons.",
+        ]
+    },
+    {
+        'version': '1.24.80',
+        'date': date(2026, 12, 22),
+        'title': 'Pastor with Cashier work',
+        'changes': [
+            "A Pastor who was given voucher releases sees the amounts in the records and can adjust them.",
+        ]
+    },
+    {
+        'version': '1.24.79',
+        'date': date(2026, 12, 22),
+        'title': 'Export follows the selected period',
+        'changes': [
+            "The Pastor Export in Operations Intelligence covers the selected week, month or dates. The old view still exports by week.",
+        ]
+    },
+    {
+        'version': '1.24.78',
+        'date': date(2026, 12, 22),
+        'title': 'Green menu hover',
+        'changes': [
+            "Menu items turn green with white text when the pointer is over them.",
+        ]
+    },
+    {
+        'version': '1.24.77',
+        'date': date(2026, 12, 22),
+        'title': 'One View, sidebar details',
+        'changes': [
+            "Trip Approvals shows one View button; pressing a row opens the same details.",
+            "Viewing a record opens a sidebar on a computer and a pop-up window on a phone.",
+        ]
+    },
+    {
+        'version': '1.24.76',
+        'date': date(2026, 12, 22),
+        'title': 'Campus limits on actions',
+        'changes': [
+            "Approvals, rejections, amounts, vouchers, passenger details and the leader export are limited to your own campus.",
+            "Only people who release vouchers can change the remarks of a trip.",
+        ]
+    },
+    {
+        'version': '1.24.75',
+        'date': date(2026, 12, 22),
+        'title': 'Own contact details for added people',
+        'changes': [
+            "People added on an invite sign-up can each give their own mobile number and email. Both are optional.",
+        ]
+    },
+    {
+        'version': '1.24.74',
+        'date': date(2026, 12, 22),
+        'title': 'Member invite toast',
+        'changes': [
+            "Leaders see a toast when a member invite has been sent to them.",
+        ]
+    },
+    {
+        'version': '1.24.73',
+        'date': date(2026, 12, 22),
+        'title': 'Brevo key and test email',
+        'changes': [
+            "The Brevo email key can be changed on the Settings page. It is saved encrypted and never shown again.",
+            "A Send test email button reports whether Brevo accepted it.",
+        ]
+    },
+    {
+        'version': '1.24.72',
+        'date': date(2026, 12, 22),
+        'title': 'Server settings on the Settings page',
+        'changes': [
+            "The System Admin can change the check and backup timers, the email sender and the IT request form address, without a restart.",
+            "Keys, passwords, hosts and server folders stay in the .env file.",
+            "Needs the database update (migrate) when deployed.",
+        ]
+    },
+    {
         'version': '1.24.71',
         'date': date(2026, 12, 22),
         'title': 'Easier to maintain code',

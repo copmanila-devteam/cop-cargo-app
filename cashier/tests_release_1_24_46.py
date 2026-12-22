@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, override_settings, TestCase
 
 from cashier.release_notes_data import RELEASES
 from ops_reports import backup_tools, scheduler
@@ -27,7 +27,7 @@ class ScreenshotFolderSettingTests(SimpleTestCase):
             self.assertEqual(Path(IssueScreenshotStorage().location), Path(folder).resolve())
 
 
-class ScreenshotsInBackupsTests(SimpleTestCase):
+class ScreenshotsInBackupsTests(TestCase):  # 1.24.72: the backup count can be changed on the Settings page
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

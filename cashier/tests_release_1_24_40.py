@@ -16,13 +16,14 @@ class SimplerSignInPageTests(TestCase):
 
     def test_login_and_create_account_are_side_by_side_in_the_form(self):
         actions = self.sign_in_form[self.sign_in_form.index('class="sign-in-actions"'):]
-        self.assertLess(actions.index(">Login</button>"), actions.index(">Create Account</a>"))
+        self.assertLess(actions.index(">Sign in</button>"), actions.index(">Create account</a>"))
         self.assertIn(f'href="{reverse("register")}" class="btn btn-outline-success', actions)
         self.assertNotIn("Don't have an account?", self.page)
 
-    def test_forgot_password_lives_only_in_the_help_guide(self):
-        self.assertNotIn("Forgot password?", self.page)
-        self.assertEqual(self.page.count(f'href="{reverse("password_reset")}"'), 1)
+    def test_forgot_password_is_under_the_password_box_and_in_the_help_guide(self):
+        # 1.24.101: also shown directly on the form.
+        self.assertIn("Forgot password?", self.sign_in_form)
+        self.assertEqual(self.page.count(f'href="{reverse("password_reset")}"'), 2)
         self.assertIn(f'href="{reverse("password_reset")}">Reset my password</a>', self.page)
 
     def test_report_an_issue_opens_from_the_help_guide_only(self):

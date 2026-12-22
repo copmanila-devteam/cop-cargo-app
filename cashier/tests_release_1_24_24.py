@@ -72,7 +72,7 @@ class MembersAndInviteTests(AuditCaptureTestCase):
                                                                              "extra_people": json.dumps([{"first_name": "Dan", "last_name": "Cruz"}])})
         self.assertContains(response, "Thank you!")
         sign_ups = entries("invite_sign_up")
-        self.assertEqual([(entry.actor, entry.actor_email, entry.new_value["name"]) for entry in sign_ups], [(None, "ben@example.org", "Ben Cruz"), (None, "ben@example.org", "Dan Cruz")])
+        self.assertEqual([(entry.actor, entry.actor_email, entry.new_value["name"]) for entry in sign_ups], [(None, "ben@example.org", "Ben Cruz"), (None, "", "Dan Cruz")])  # 1.24.75: added people no longer borrow the signer email
         self.client.force_login(self.leader)
         ben, dan = InviteClaim.objects.order_by("id")
         self.assertEqual(self.client.post(f"/attendees/claims/{ben.id}/approve/").status_code, 200)
@@ -109,9 +109,9 @@ class ExportTests(AuditCaptureTestCase):
         return ExportAuditMiddleware(export_page)(request)
 
     def test_a_download_by_a_signed_in_person_is_recorded(self):
-        self.download(self.pastor, 'attachment; filename="Cargo Report 2026 - Week 51.xlsx"')
+        self.download(self.pastor, 'attachment; filename="Cargo Report 2026 - CW51.xlsx"')
         entry = entries("export_download")[0]
-        self.assertEqual((entry.actor, entry.new_value), (self.pastor, {"file": "Cargo Report 2026 - Week 51.xlsx", "page": "/approval-history/2026-W51"}))
+        self.assertEqual((entry.actor, entry.new_value), (self.pastor, {"file": "Cargo Report 2026 - CW51.xlsx", "page": "/approval-history/2026-W51"}))
 
     def test_pages_failed_downloads_and_signed_out_people_are_not_recorded(self):
         from django.contrib.auth.models import AnonymousUser

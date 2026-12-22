@@ -77,10 +77,10 @@ class TripApprovalsLeaderTests(TestCase):
 class ExportWeekTests(SimpleTestCase):
     # The week rule changed to Monday-to-Sunday calendar weeks in release 1.24.7; see tests_release_1_24_7.py.
 
-    def test_export_form_opens_on_the_current_week_and_shows_dates(self):
-        records_page = (FRONTEND_SOURCE / "pages" / "Records.tsx").read_text(encoding="utf-8")
-        self.assertIn("defaultValue={currentExportWeek(today).name}", records_page)
-        self.assertIn("{week.label}", records_page)
+    def test_export_form_follows_the_selected_period(self):
+        # 1.24.79 replaced the Week list with the period selected on the page.
+        export_button = (FRONTEND_SOURCE / "components" / "ExportButton.tsx").read_text(encoding="utf-8")
+        self.assertIn("exportRangeOf(dataset.year, ui.period, ui.d0, ui.d1)", export_button)
 
 
 class VersionMilestoneTests(SimpleTestCase):

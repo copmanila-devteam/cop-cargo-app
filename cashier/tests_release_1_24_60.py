@@ -13,9 +13,9 @@ SOURCE = Path(settings.BASE_DIR) / "ops_reports" / "frontend" / "src"
 
 
 class AmountEditorTests(SimpleTestCase):
-    def test_drawer_offers_the_editor_to_finance_only(self):
+    def test_drawer_offers_the_editor_to_people_with_voucher_releases(self):
         drawer = (SOURCE / "components" / "RecordDrawer.tsx").read_text(encoding="utf-8")
-        self.assertIn("roleFromViewer(VIEWER) === 'cashier'", drawer)
+        self.assertIn("['cashier', 'pastor'].includes(roleFromViewer(VIEWER))", drawer)
         self.assertIn("includes('release_vouchers')", drawer)
         self.assertIn("!openTrip.isCompleted", drawer)
 

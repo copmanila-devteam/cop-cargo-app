@@ -72,7 +72,7 @@ class ApprovalHistoryWeekTests(TestCase):
         self.assertEqual(data.status_code, 200)
         export = self.client.post("/approval-history/", {"week": week})
         self.assertEqual(export.status_code, 200)
-        self.assertIn(f"{week}.xlsx", export["Content-Disposition"])
+        self.assertIn(f"CW{week.split()[1]}.xlsx", export["Content-Disposition"])
 
 
 class CashierFareMatrixTests(TestCase):

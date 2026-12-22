@@ -70,7 +70,7 @@ class PeopleDetailsApiTests(TestCase):
 class ReportsAppTests(TestCase):
     def test_user_permissions_page_lists_people_and_opens_the_side_panel(self):
         panel = source_of("components/PermissionsPanel.tsx")
-        for expected in ("<h2>People</h2>", "peopleMatching(matrix.people, personSearch)", "<PersonPanel person={person}", "aria-label={`View ${listedPerson.name}`}"):
+        for expected in ("<h2>People</h2>", "peopleMatching(matrix.people, personSearch)", "<PersonPanel person={person}", "aria-label={`Expand ${listedPerson.name}`}"):
             self.assertIn(expected, panel)
         self.assertNotIn("Permissions for one person", panel)
 

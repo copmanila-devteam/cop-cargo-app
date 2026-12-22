@@ -42,4 +42,4 @@ class OldAccountingGuideStepsTests(TestCase):
     def test_guide_no_longer_sends_anyone_to_the_old_accounting_page(self):
         links = [step.get("link") for role in load_all_guide_roles() for step in role["steps"]]
         self.assertNotIn("/accounting/", links)
-        self.assertGreaterEqual(settings.APP_VERSION, "1.24.63")
+        self.assertGreaterEqual(tuple(map(int, settings.APP_VERSION.split("."))), (1, 24, 63))  # compare as numbers, not text

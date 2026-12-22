@@ -26,6 +26,21 @@ body { font-family: Inter, system-ui, -apple-system, 'Segoe UI', Arial, sans-ser
 button:focus-visible, a:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
 .guide-step-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--guide-line); }
 
+.guide-greeting { font-size: 1.25rem; font-weight: 700; margin: 0.25rem 0; }
+.guide-tabs button { flex: 1 1 8rem; }
+.guide-why { margin: 0 0 0.9rem; padding: 0.6rem 0.9rem; border: 2px solid var(--guide-green); border-radius: 0.5rem; }
+.guide-why[hidden] { display: none; }
+.guide-why strong { color: var(--guide-green-dark); }
+.guide-why p { margin: 0.25rem 0 0; }
+.guide-search-label { display: block; font-weight: 700; margin-bottom: 0.25rem; }
+.guide-search { box-sizing: border-box; width: 100%; min-height: 3rem; padding: 0.5rem 0.75rem; font: inherit; border: 2px solid var(--guide-line); border-radius: 0.5rem; }
+.guide-question { border-bottom: 1px solid var(--guide-line); padding: 0.25rem 0; }
+.guide-question[hidden] { display: none; }
+.guide-question summary { min-height: 3rem; padding: 0.75rem 0; box-sizing: border-box; font-weight: 700; cursor: pointer; }
+.guide-question summary:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+.guide-question p { margin: 0 0 0.75rem; }
+.guide-question .guide-open-step { margin-bottom: 0.75rem; }
+
 /* Step window as a wizard: the picture on the left, numbered instructions on the right, buttons at the bottom.
    On a phone the instructions come first and the picture takes the room that is left. */
 .guide-modal { position: fixed; inset: 0; z-index: 2000; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 0.5rem; }
@@ -71,6 +86,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #f5a623; outline-offs
   .guide-caption { font-size: 1rem; margin-bottom: 0.4rem; }
   .guide-instructions li { margin-bottom: 0.25rem; }
   .guide-note { margin-top: 0.4rem; padding: 0.4rem 0.7rem; }
-  .guide-picture { flex: 1 1 auto; min-height: 8rem; }
+  .guide-picture { flex: 1 0 auto; min-height: 12rem; }
+  .guide-why { margin-bottom: 0.4rem; padding: 0.4rem 0.7rem; }
   .guide-step-row { flex-wrap: wrap; }
 }

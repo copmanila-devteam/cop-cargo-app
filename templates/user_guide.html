@@ -12,11 +12,22 @@
   <main class="guide-page">
     <a id="guide-back" class="guide-back" href="/">&larr; Back to CarGO</a>
     <h1>CarGO user guide</h1>
-    <p>These are the steps for your account. Press Show on any step to see a picture and what to do, one by one.</p>
+    <p id="guide-greeting" class="guide-greeting" hidden></p>
+    <p>These are the steps for your account. Press Show on any step to see why it matters, a picture and what to do. Press Questions for common answers. Pictures may look different on your screen.</p>
     <button id="save-guide-offline" type="button" class="guide-save-button">Save guide for offline use</button>
     <p id="guide-save-status" role="status" aria-live="polite"></p>
     <nav id="guide-roles" class="guide-roles" aria-label="Sections"></nav>
+    <div id="guide-tabs" class="guide-roles guide-tabs" hidden>
+      <button type="button" id="guide-tab-steps" aria-current="true">Steps</button>
+      <button type="button" id="guide-tab-faq" aria-current="false">Questions</button>
+    </div>
     <section id="guide-steps" aria-live="polite"></section>
+    <section id="guide-faq" aria-label="Common questions" hidden>
+      <label class="guide-search-label" for="guide-faq-search">Search the questions</label>
+      <input type="search" id="guide-faq-search" class="guide-search" autocomplete="off">
+      <p id="guide-faq-none" role="status" hidden>No questions match.</p>
+      <div id="guide-faq-list"></div>
+    </section>
   </main>
 
   <div id="guide-modal" class="guide-modal" hidden role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
@@ -29,6 +40,7 @@
         </div>
         <div class="guide-text">
           <p id="guide-modal-caption" class="guide-caption"></p>
+          <div id="guide-modal-why" class="guide-why" hidden></div>
           <ol id="guide-modal-instructions" class="guide-instructions"></ol>
           <p id="guide-modal-note" class="guide-note" hidden></p>
         </div>

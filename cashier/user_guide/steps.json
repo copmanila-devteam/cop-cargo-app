@@ -11,25 +11,27 @@
           "instructions": [
             "Open **cop-cargo.com**.",
             "Type your **Email** and **Password**.",
-            "Press **Login**."
+            "Press **Sign in**."
           ],
           "note": "Press the eye icon in the password box to check what you typed.",
           "image": "/user-guide/img/sign-in.webp",
-          "link": "/login/"
+          "link": "/login/",
+          "why": "Your account decides which pages you see. Sign in with your own email so your trips and approvals carry your name. A shared account would put someone else's name on them."
         },
         {
           "id": "create-account",
           "title": "Create a Leader account",
           "caption": "New accounts are Leader accounts. The System Admin creates the others.",
           "instructions": [
-            "On the sign-in page, press **Create Account**.",
+            "On the sign-in page, press **Create account**.",
             "Type your **Email Address**, **First name** and **Last name**.",
             "Choose your **Campus**.",
             "Type the same password twice, then press **Register**."
           ],
           "note": "**Go Group ID** is optional.",
           "image": "/user-guide/img/create-account.webp",
-          "link": "/register/"
+          "link": "/register/",
+          "why": "A new Go Group Leader wants to book Sunday's trip. They create an account and choose the right campus, so that campus's Pastor can approve it. A wrong campus sends the request to the wrong Pastor."
         },
         {
           "id": "wait-approval",
@@ -40,47 +42,78 @@
             "Sign in again after the approval."
           ],
           "image": "/user-guide/img/wait-approval.webp",
-          "link": "/login/"
+          "link": "/login/",
+          "why": "A Leader signs up on Saturday night and tries to book on Sunday. Sign-in is refused until the Campus Pastor approves. Ask the Pastor early so the trip is not missed."
         },
         {
           "id": "forgot-password",
           "title": "Forgot your password",
           "caption": "CarGO sends you a link by email.",
           "instructions": [
-            "Press **Need help signing in?**, then **I forgot my password**.",
-            "Press **Reset my password** and type your email.",
+            "Press **Forgot password?** under the password box.",
+            "Type your email and send the request.",
             "Open the email and press the link.",
             "Type a new password, then sign in."
           ],
           "note": "No email? Look in Spam or Junk.",
           "image": "/user-guide/img/forgot-password.webp",
-          "link": "/password-reset/"
+          "link": "/password-reset/",
+          "why": "You are at church and your password does not work. Use the reset link so you can get back in yourself. The link goes only to the email on your account."
         },
         {
           "id": "install-app",
           "title": "Put CarGO on your phone",
           "caption": "CarGO then opens from its own icon.",
           "instructions": [
-            "Press **Download the CarGO app**.",
+            "Press **Download app** at the bottom of the sign-in page.",
             "If a window asks, press **Install**.",
             "If you see steps instead, follow them for your phone."
           ],
           "image": "/user-guide/img/install-app.webp",
-          "link": "/login/"
+          "link": "/login/",
+          "why": "A Leader types the web address every week. With CarGO on the home screen, one press opens it. This saves time when a service is about to start."
         },
         {
           "id": "report-issue",
           "title": "Tell us about a problem",
           "caption": "You can send a report without signing in.",
           "instructions": [
-            "Press **Need help signing in?**, then **Something else is wrong**.",
+            "Press **Need help?**, then **Something else is wrong**.",
             "Fill in at least one box that says who you are.",
             "Type a **Short title**.",
             "Press **Send report**."
           ],
           "note": "Untick the picture if you do not want to send it.",
           "image": "/user-guide/img/report-issue.webp",
-          "link": "/login/"
+          "link": "/login/",
+          "why": "Something fails and you cannot even sign in. Send a report so the team knows. Without a report, the problem may stay unfixed."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Why can I not sign in to my new Leader account?",
+          "answer": "Your Campus Pastor has to approve it first. Ask your Pastor, then sign in again.",
+          "step_id": "wait-approval"
+        },
+        {
+          "question": "I did not get the password reset email. What now?",
+          "answer": "Look in Spam or Junk and check that you typed the email of your account. The email is sent only when that email is registered.",
+          "step_id": "forgot-password"
+        },
+        {
+          "question": "Do my Go Group members need an account?",
+          "answer": "No. Only the Leader needs one. Members are added by the Leader or through the Leader's invite link.",
+          "step_id": "create-account"
+        },
+        {
+          "question": "Can I report a problem without signing in?",
+          "answer": "Yes. Press Need help, then Something else is wrong.",
+          "step_id": "report-issue"
+        },
+        {
+          "question": "Do I have to install the app?",
+          "answer": "No. CarGO works in the web browser. Installing only adds an icon for quick opening.",
+          "step_id": "install-app"
         }
       ]
     },
@@ -97,8 +130,9 @@
             "Press **Open the old view** for the original approval pages.",
             "Press **Operations overview** for the numbers of your campus."
           ],
-          "image": "/user-guide/img/pastor-home.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/pastor-home.webp", "phoneImage": "/user-guide/img/pastor-home-phone.webp",
+          "link": "/reports/records/",
+          "why": "Before a service you want to know what still needs you. Start on the dashboard and open the right tab. Skip it and a waiting trip can be overlooked."
         },
         {
           "id": "pastor-trips",
@@ -107,24 +141,26 @@
           "instructions": [
             "Press the **Trip Approvals** tab.",
             "Use **Search** or **Service** to find a trip.",
-            "Press **View** to check it, then **Approve** or **Reject**."
+            "Press **Expand** to check it, then **Approve** or **Reject**."
           ],
           "note": "Approving a trip creates the Leader's voucher code.",
-          "image": "/user-guide/img/pastor-trips.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/pastor-trips.webp", "phoneImage": "/user-guide/img/pastor-trips-phone.webp",
+          "link": "/reports/records/",
+          "why": "Several Leaders book on Sunday morning. Check this tab and decide on each trip. Until you do, those Leaders have no voucher code."
         },
         {
           "id": "pastor-check-trip",
           "title": "Check a trip first",
-          "caption": "View shows the proof and the passengers.",
+          "caption": "Expand shows the proof and the passengers.",
           "instructions": [
-            "Press **View** on the trip.",
+            "Press **Expand** on the trip.",
             "Check the origin, the vehicle and the plate number.",
             "Press the photo to see it larger.",
             "Check the names under **Passengers**, then press **Close**."
           ],
-          "image": "/user-guide/img/pastor-check-trip.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/pastor-check-trip.webp", "phoneImage": "/user-guide/img/pastor-check-trip-phone.webp",
+          "link": "/reports/records/",
+          "why": "A trip shows twelve riders but the photo shows fewer. Open it and compare before you decide. Approving without looking can release money for riders who did not come."
         },
         {
           "id": "pastor-approve",
@@ -136,8 +172,9 @@
             "Add **Remarks** if you want. They are optional.",
             "Press **Approve**."
           ],
-          "image": "/user-guide/img/pastor-approve.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/pastor-approve.webp", "phoneImage": "/user-guide/img/pastor-approve-phone.webp",
+          "link": "/reports/records/",
+          "why": "A Leader is waiting with a full vehicle. Approve the trip once it checks out. The approval creates the voucher code the Cashier needs."
         },
         {
           "id": "pastor-reject",
@@ -149,8 +186,9 @@
             "Press **Reject**."
           ],
           "note": "The button stays off until you type a reason.",
-          "image": "/user-guide/img/pastor-reject.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/pastor-reject.webp", "phoneImage": "/user-guide/img/pastor-reject-phone.webp",
+          "link": "/reports/records/",
+          "why": "A Leader uploads the wrong photo. Reject the trip and write why, so the Cashier and Accounting can read the reason. Tell the Leader yourself, because the Leader sees only that it was rejected."
         },
         {
           "id": "pastor-accounts",
@@ -161,20 +199,22 @@
             "Check the name and the email.",
             "Press **Approve** or **Reject**."
           ],
-          "image": "/user-guide/img/pastor-accounts.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/pastor-accounts.webp", "phoneImage": "/user-guide/img/pastor-accounts-phone.webp",
+          "link": "/reports/records/",
+          "why": "A new Leader signed up yesterday and cannot sign in. Check the name and email, then decide. Until you approve, they cannot book any trip."
         },
         {
           "id": "pastor-history",
           "title": "See and export past trips",
-          "caption": "Approval history lists the trips you processed, one week at a time.",
+          "caption": "Approval history lists the trips you approved, one week at a time.",
           "instructions": [
             "Press the **Approval history** tab.",
             "Choose the **Week**. Weeks run Monday to Sunday.",
             "Press **Export** to save the week as an Excel file."
           ],
-          "image": "/user-guide/img/pastor-history.webp",
-          "link": "/approval-history/"
+          "image": "/user-guide/img/pastor-history.webp", "phoneImage": "/user-guide/img/pastor-history-phone.webp",
+          "link": "/approval-history/",
+          "why": "At month end you are asked what was approved in a week. Pick the week and export it. You then answer from the record, not from memory."
         },
         {
           "id": "pastor-classic",
@@ -185,8 +225,9 @@
             "Use **Filter Service** or **Search records** to find a trip.",
             "Press **Details**, **Approve** or **Reject** on the row."
           ],
-          "image": "/user-guide/img/pastor-classic.webp",
-          "link": "/approvals_list/"
+          "image": "/user-guide/img/pastor-classic.webp", "phoneImage": "/user-guide/img/pastor-classic-phone.webp",
+          "link": "/approvals_list/",
+          "why": "You are used to one table with every waiting trip. Open the classic view to work down the list. It shows the same trips, so decide on each one only once."
         },
         {
           "id": "pastor-remark",
@@ -197,8 +238,9 @@
             "Type your note under **Pastor's Remark**, up to 300 characters.",
             "Press **Submit**."
           ],
-          "image": "/user-guide/img/pastor-remark.webp",
-          "link": "/approvals_list/"
+          "image": "/user-guide/img/pastor-remark.webp", "phoneImage": "/user-guide/img/pastor-remark-phone.webp",
+          "link": "/approvals_list/",
+          "why": "You approve a trip but noticed something unusual. Write a remark so the Cashier and Accounting can read it. Without it they may have to ask you later."
         },
         {
           "id": "pastor-roster",
@@ -209,8 +251,9 @@
             "Choose the date and the service.",
             "Read **Arrived** and **Members** for each Leader."
           ],
-          "image": "/user-guide/img/pastor-roster.webp",
-          "link": "/reports/roster/"
+          "image": "/user-guide/img/pastor-roster.webp", "phoneImage": "/user-guide/img/pastor-roster-phone.webp",
+          "link": "/reports/roster/",
+          "why": "A Leader says their group came but you did not see them. Check the roster for that service. Trips waiting for approval are not listed yet, so check those first."
         },
         {
           "id": "pastor-alerts",
@@ -222,8 +265,9 @@
             "Press **Mark as read** when you are done.",
             "Under **Notify me**, tick **Email me new alerts** if you want emails."
           ],
-          "image": "/user-guide/img/pastor-alerts.webp",
-          "link": "/reports/alerts/"
+          "image": "/user-guide/img/pastor-alerts.webp", "phoneImage": "/user-guide/img/pastor-alerts-phone.webp",
+          "link": "/reports/alerts/",
+          "why": "Trips pile up while you are busy elsewhere. Read the alerts to see what needs you first. Ignoring them can leave Leaders waiting."
         },
         {
           "id": "pastor-overview",
@@ -234,8 +278,36 @@
             "Choose the **Service** and the **Reporting period**.",
             "Press **See all pending** or **Open roster** to act."
           ],
-          "image": "/user-guide/img/pastor-overview.webp",
-          "link": "/reports/?overview=1"
+          "image": "/user-guide/img/pastor-overview.webp", "phoneImage": "/user-guide/img/pastor-overview-phone.webp",
+          "link": "/reports/?overview=1",
+          "why": "You want to know if attendance is growing on your campus. Open the overview and pick a period. Decisions then rest on figures."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Why does a Leader have no voucher code?",
+          "answer": "The trip is still waiting for your decision, or it was rejected.",
+          "step_id": "pastor-trips"
+        },
+        {
+          "question": "Can I reject a trip without a reason?",
+          "answer": "No. The Reject button stays off until you type one.",
+          "step_id": "pastor-reject"
+        },
+        {
+          "question": "Why can a new Leader not sign in?",
+          "answer": "Their account is waiting under Account approvals.",
+          "step_id": "pastor-accounts"
+        },
+        {
+          "question": "Where are the trips I already approved?",
+          "answer": "Open the Approval history tab and choose the week. Weeks run Monday to Sunday. Rejected trips are not listed there.",
+          "step_id": "pastor-history"
+        },
+        {
+          "question": "How do I see who arrived for a service?",
+          "answer": "Open Service roster and choose the date and service. Only approved trips are listed.",
+          "step_id": "pastor-roster"
         }
       ]
     },
@@ -252,20 +324,22 @@
             "Use the **Cashier desk** tab to verify vouchers.",
             "Press **Export records** to save the list as an Excel file."
           ],
-          "image": "/user-guide/img/cashier-home.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/cashier-home.webp", "phoneImage": "/user-guide/img/cashier-home-phone.webp",
+          "link": "/reports/records/",
+          "why": "Leaders are lining up at your desk. Start here to find a trip or open the desk. Knowing where each tool is keeps the line moving."
         },
         {
           "id": "cashier-record",
           "title": "Check a trip",
-          "caption": "View opens the trip with its proof and amounts.",
+          "caption": "Expand opens the trip with its proof and amounts.",
           "instructions": [
-            "Press **View** on the row.",
+            "Press **Expand** on the row.",
             "Check the photo under **Proof of attendance**.",
             "Read **Subsidy amount** and **Amount released**."
           ],
-          "image": "/user-guide/img/cashier-record.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/cashier-record.webp", "phoneImage": "/user-guide/img/cashier-record-phone.webp",
+          "link": "/reports/records/",
+          "why": "A Leader asks why their amount is zero. Open the trip and read the proof, the amounts and the remarks. A late entry gets no subsidy, and the record shows it."
         },
         {
           "id": "cashier-amount",
@@ -278,8 +352,9 @@
             "Say why under **Remarks** if it changed, then save."
           ],
           "note": "Check the figure before you save.",
-          "image": "/user-guide/img/cashier-amount.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/cashier-amount.webp", "phoneImage": "/user-guide/img/cashier-amount-phone.webp",
+          "link": "/reports/records/",
+          "why": "Fewer people came than the entry shows. Change the amount before you verify, and say why. Once verified, the amount can no longer be changed."
         },
         {
           "id": "cashier-remarks",
@@ -290,8 +365,9 @@
             "Read the notes of the **Pastor**, **Cashier** and **Accounting**.",
             "Press **Close**."
           ],
-          "image": "/user-guide/img/cashier-remarks.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/cashier-remarks.webp", "phoneImage": "/user-guide/img/cashier-remarks-phone.webp",
+          "link": "/reports/records/",
+          "why": "The Pastor noted a problem with a trip. Read the remarks before you release money. Skipping them can repeat an error someone already caught."
         },
         {
           "id": "cashier-desk",
@@ -299,23 +375,25 @@
           "caption": "The desk is your working table.",
           "instructions": [
             "Press **Classic view** in the side menu.",
-            "Use **Search** to find a Leader or a voucher.",
+            "Use **Search** to find a Leader or a verified voucher.",
             "Set **Start Date** and **End Date**, then press **Export** to save a period."
           ],
-          "image": "/user-guide/img/cashier-desk.webp",
-          "link": "/?classic=1"
+          "image": "/user-guide/img/cashier-desk.webp", "phoneImage": "/user-guide/img/cashier-desk-phone.webp",
+          "link": "/?classic=1",
+          "why": "You need to close out the day. Use the desk to search and export the dates you need. This gives you one list to check your cash against."
         },
         {
           "id": "cashier-actions",
           "title": "Open the buttons of a trip",
           "caption": "Each row opens to show its buttons.",
           "instructions": [
-            "Press the arrow at the start of the row.",
-            "Choose **View**, **Remarks**, **Amount** or **Verify**."
+            "On a computer, press the arrow at the start of the row if the buttons are hidden. On a phone, swipe the table sideways.",
+            "Choose **Details**, **Remarks**, **Amount** or **Verify**."
           ],
           "note": "A red mark under **Completed** means the voucher is not verified yet. A green mark means it is.",
-          "image": "/user-guide/img/cashier-actions.webp",
-          "link": "/?classic=1"
+          "image": "/user-guide/img/cashier-actions.webp", "phoneImage": "/user-guide/img/cashier-actions-phone.webp",
+          "link": "/?classic=1",
+          "why": "A Leader is in front of you and you need the buttons. Find the Leader's row. The Verify button shows that the voucher still needs to be verified."
         },
         {
           "id": "cashier-verify",
@@ -324,11 +402,12 @@
           "instructions": [
             "Ask the Leader for the voucher code.",
             "Press **Verify** on the trip.",
-            "Type the 7 characters, then press **Verify Voucher**."
+            "Type the 7 characters the Leader presents, then press **Verify Voucher**."
           ],
-          "note": "**Important:** type small and capital letters exactly as in the **Voucher** column, or the code is refused.",
-          "image": "/user-guide/img/cashier-verify.webp",
-          "link": "/?classic=1"
+          "note": "The code stays hidden from you until the trip is verified. Capital and small letters are treated the same.",
+          "image": "/user-guide/img/cashier-verify.webp", "phoneImage": "/user-guide/img/cashier-verify-phone.webp",
+          "link": "/?classic=1",
+          "why": "A Leader comes to claim. Ask for their code and type it in. Verifying proves the person in front of you holds the approved trip, so money does not go to the wrong person."
         },
         {
           "id": "cashier-reconcile",
@@ -337,10 +416,11 @@
           "instructions": [
             "Press **Reconcile** in the side menu.",
             "Press **Matched**, **Above entitlement** or **Below entitlement** to filter.",
-            "Press **View** or **Remarks** on a row."
+            "Press **Expand** on a row."
           ],
-          "image": "/user-guide/img/cashier-reconcile.webp",
-          "link": "/reports/reconcile/"
+          "image": "/user-guide/img/cashier-reconcile.webp", "phoneImage": "/user-guide/img/cashier-reconcile-phone.webp",
+          "link": "/reports/reconcile/",
+          "why": "Your cash count does not match what you expected. Use Reconcile to find releases above or below the 50% due. Explain them while you still remember why."
         },
         {
           "id": "cashier-payouts",
@@ -352,8 +432,9 @@
             "Press an amount to open its records."
           ],
           "note": "The large figure is the amount released. The small one is the subsidy amount.",
-          "image": "/user-guide/img/cashier-payouts.webp",
-          "link": "/reports/payouts/"
+          "image": "/user-guide/img/cashier-payouts.webp", "phoneImage": "/user-guide/img/cashier-payouts-phone.webp",
+          "link": "/reports/payouts/",
+          "why": "You are asked how much was released last Sunday. Open the payouts for that day. The total counts approved trips, including vouchers not yet claimed, so check Completed before matching cash."
         },
         {
           "id": "cashier-fares",
@@ -363,8 +444,36 @@
             "Press **Fare matrix** in the side menu.",
             "Search for a city, or choose a **City** or **Vehicle**."
           ],
-          "image": "/user-guide/img/cashier-fares.webp",
-          "link": "/reports/fares/"
+          "image": "/user-guide/img/cashier-fares.webp", "phoneImage": "/user-guide/img/cashier-fares-phone.webp",
+          "link": "/reports/fares/",
+          "why": "A Leader thinks their fare is wrong. Look it up before you answer. If the fare really is wrong, ask an Admin to correct it."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Why can I not see the voucher code?",
+          "answer": "It is hidden until the trip is verified. Ask the Leader for the code.",
+          "step_id": "cashier-verify"
+        },
+        {
+          "question": "Do capital letters matter in the code?",
+          "answer": "No. Capital and small letters are treated the same.",
+          "step_id": "cashier-verify"
+        },
+        {
+          "question": "Can I change the amount after verifying?",
+          "answer": "No. Change it before you verify, and write the reason under Remarks.",
+          "step_id": "cashier-amount"
+        },
+        {
+          "question": "Why does a trip show zero subsidy?",
+          "answer": "It may have been sent less than 15 minutes before the service, or no fare is saved for the route. Open the trip and read the remarks.",
+          "step_id": "cashier-record"
+        },
+        {
+          "question": "Can I change a fare?",
+          "answer": "No. You can read the Fare matrix. Ask an Admin to correct a fare.",
+          "step_id": "cashier-fares"
         }
       ]
     },
@@ -383,7 +492,8 @@
             "Press **Vouchers** or **Trip History** to follow your trips."
           ],
           "image": "/user-guide/img/leader-menu.webp",
-          "link": "/trip/"
+          "link": "/trip/",
+          "why": "It is your first Sunday and you do not know where to go. Open the menu to see your four pages. Everything you need is in this menu."
         },
         {
           "id": "leader-members",
@@ -395,7 +505,8 @@
             "Or send your invite link to your group."
           ],
           "image": "/user-guide/img/leader-members.webp",
-          "link": "/attendees/"
+          "link": "/attendees/",
+          "why": "You try to book but your group is not listed. Add your members first. Only saved members can be ticked for a trip."
         },
         {
           "id": "leader-add-member",
@@ -409,7 +520,8 @@
           ],
           "note": "A COP ID can be used only once.",
           "image": "/user-guide/img/leader-add-member.webp",
-          "link": "/attendees/"
+          "link": "/attendees/",
+          "why": "A visitor joins your group and has no phone. Add them yourself with their first and last name. Then you can tick them on the next trip."
         },
         {
           "id": "leader-invite",
@@ -421,7 +533,8 @@
           ],
           "note": "**Generate a new link** switches off the old link and its QR code.",
           "image": "/user-guide/img/leader-invite.webp",
-          "link": "/attendees/"
+          "link": "/attendees/",
+          "why": "You have many members and typing them all takes long. Send your link so they add themselves. Share it only with your own group."
         },
         {
           "id": "leader-invite-form",
@@ -433,7 +546,8 @@
             "They press **Submit**. You approve them after that."
           ],
           "image": "/user-guide/img/leader-invite-form.webp",
-          "link": "/attendees/"
+          "link": "/attendees/",
+          "why": "A member asks what the link does. It opens a short form with no account needed. Their name reaches you to approve."
         },
         {
           "id": "leader-invitees",
@@ -446,7 +560,8 @@
             "Press **Approve all** to add everyone."
           ],
           "image": "/user-guide/img/leader-invitees.webp",
-          "link": "/attendees/"
+          "link": "/attendees/",
+          "why": "Three people used your link. Check each one and approve those you know. Until you approve, they are not on your member list."
         },
         {
           "id": "leader-edit-member",
@@ -459,7 +574,8 @@
           ],
           "note": "**Careful:** Delete removes the member at once.",
           "image": "/user-guide/img/leader-edit-member.webp",
-          "link": "/attendees/"
+          "link": "/attendees/",
+          "why": "A member changed their number. Edit their card so your list stays correct. Be careful with Delete, because it removes them at once."
         },
         {
           "id": "leader-riders",
@@ -471,7 +587,8 @@
             "Check the list under **In this trip**. Press the red bin to take someone out."
           ],
           "image": "/user-guide/img/leader-riders.webp",
-          "link": "/trip/"
+          "link": "/trip/",
+          "why": "Only some members ride today. Tick just those who are with you. A wrong list makes the trip record wrong when the Pastor checks it."
         },
         {
           "id": "leader-trip-details",
@@ -486,7 +603,8 @@
           ],
           "note": "A schedule can only be booked on its own day.",
           "image": "/user-guide/img/leader-trip-details.webp",
-          "link": "/trip/"
+          "link": "/trip/",
+          "why": "You are filling the form in the parking area. Choose each red-star field with care, such as today's service. A wrong choice can get the trip rejected."
         },
         {
           "id": "leader-photo",
@@ -499,7 +617,8 @@
           ],
           "note": "**Important:** send it at least 15 minutes before the service. A later entry gets no subsidy.",
           "image": "/user-guide/img/leader-photo.webp",
-          "link": "/trip/"
+          "link": "/trip/",
+          "why": "Your group is aboard and the service starts soon. Take the photo and send the entry at least 15 minutes before it. A later entry gets no subsidy."
         },
         {
           "id": "leader-trip-saved",
@@ -511,7 +630,8 @@
             "Show this page to your Campus Pastor."
           ],
           "image": "/user-guide/img/leader-trip-saved.webp",
-          "link": "/history/"
+          "link": "/history/",
+          "why": "Your signal was weak and you are unsure the entry went through. Look for the green message and reference number. Then you need not send it again."
         },
         {
           "id": "leader-trip-error",
@@ -523,7 +643,8 @@
             "Still not saved? Press **Copy details for IT support**, then **Report an issue**, and paste them."
           ],
           "image": "/user-guide/img/leader-trip-error.webp",
-          "link": "/trip/"
+          "link": "/trip/",
+          "why": "The form shows a red box. Read the reason, correct it and send again. If you close the page without sending, there is no trip."
         },
         {
           "id": "leader-vouchers",
@@ -536,7 +657,8 @@
           ],
           "note": "No voucher shows while a trip is waiting or was rejected.",
           "image": "/user-guide/img/leader-vouchers.webp",
-          "link": "/vouchers/"
+          "link": "/vouchers/",
+          "why": "The Cashier asks for your code. Open Vouchers and show the 7 characters. Without the code the Cashier cannot verify your trip."
         },
         {
           "id": "leader-history",
@@ -548,7 +670,8 @@
             "Press **View** to open a trip."
           ],
           "image": "/user-guide/img/leader-history.webp",
-          "link": "/history/"
+          "link": "/history/",
+          "why": "You are not sure you were paid for last week. Check Trip History. It shows whether the voucher was released."
         },
         {
           "id": "leader-confirmation",
@@ -560,7 +683,40 @@
             "Press **Back to Trip History**."
           ],
           "image": "/user-guide/img/leader-confirmation.webp",
-          "link": "/history/"
+          "link": "/history/",
+          "why": "You wait and nothing seems to happen. Open the trip to see whether the Pastor or the Cashier is next. Then you know whom to ask."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Why is there no voucher for my trip?",
+          "answer": "The trip is still waiting for your Pastor, or it was rejected.",
+          "step_id": "leader-vouchers"
+        },
+        {
+          "question": "Why did my trip get no subsidy?",
+          "answer": "Usually the entry was sent less than 15 minutes before the service. It can also happen when no fare is saved for your route. Ask your Cashier.",
+          "step_id": "leader-photo"
+        },
+        {
+          "question": "Why can I not choose a service schedule?",
+          "answer": "A schedule can be booked only on its own day.",
+          "step_id": "leader-trip-details"
+        },
+        {
+          "question": "Why was my photo refused as a duplicate?",
+          "answer": "You already sent that same picture. Take a new photo for this trip.",
+          "step_id": "leader-photo"
+        },
+        {
+          "question": "Why is a member missing from the Trip page?",
+          "answer": "Save them under CarGO Members first. If they used your link, approve them.",
+          "step_id": "leader-invitees"
+        },
+        {
+          "question": "How do I stop an old invite link from working?",
+          "answer": "Press Generate a new link. The old link and QR code stop working.",
+          "step_id": "leader-invite"
         }
       ]
     },
@@ -578,8 +734,9 @@
             "Press **View** on a tile to open its report.",
             "Press **Export** to save an Excel file."
           ],
-          "image": "/user-guide/img/accounting-home.webp",
-          "link": "/reports/"
+          "image": "/user-guide/img/accounting-home.webp", "phoneImage": "/user-guide/img/accounting-home-phone.webp",
+          "link": "/reports/",
+          "why": "Leadership asks where the subsidy went this month. Choose the campus and period, then read the overview. You can answer with one export."
         },
         {
           "id": "accounting-advice",
@@ -590,8 +747,9 @@
             "Read a card and press its link to open the records.",
             "Press **Helpful** or **Not relevant**."
           ],
-          "image": "/user-guide/img/accounting-advice.webp",
-          "link": "/reports/"
+          "image": "/user-guide/img/accounting-advice.webp", "phoneImage": "/user-guide/img/accounting-advice-phone.webp",
+          "link": "/reports/",
+          "why": "Something in the figures needs attention and you might miss it. Read the recommendation and open its records. Your feedback helps show which advice is useful."
         },
         {
           "id": "accounting-campuses",
@@ -603,8 +761,9 @@
             "Press a campus to see its services and Leaders."
           ],
           "note": "Only approved trips are counted.",
-          "image": "/user-guide/img/accounting-campuses.webp",
-          "link": "/reports/campuses/"
+          "image": "/user-guide/img/accounting-campuses.webp", "phoneImage": "/user-guide/img/accounting-campuses-phone.webp",
+          "link": "/reports/campuses/",
+          "why": "One campus spends much more than another. Compare trips and attendees beside payouts. This shows whether the difference is explained by turnout."
         },
         {
           "id": "accounting-payouts",
@@ -615,8 +774,9 @@
             "Read **Subsidy paid** and **Unpaid subsidy**.",
             "Press an amount to open its records."
           ],
-          "image": "/user-guide/img/accounting-payouts.webp",
-          "link": "/reports/payouts/"
+          "image": "/user-guide/img/accounting-payouts.webp", "phoneImage": "/user-guide/img/accounting-payouts-phone.webp",
+          "link": "/reports/payouts/",
+          "why": "The books show a gap for one day. Open that day's payouts and compare paid with unpaid. You find the trips behind the figure."
         },
         {
           "id": "accounting-leaders",
@@ -627,8 +787,9 @@
             "Read **Regular**, **Occasional** and **Logged once**.",
             "Press **By leader** for the list."
           ],
-          "image": "/user-guide/img/accounting-leaders.webp",
-          "link": "/reports/leaders/"
+          "image": "/user-guide/img/accounting-leaders.webp", "phoneImage": "/user-guide/img/accounting-leaders-phone.webp",
+          "link": "/reports/leaders/",
+          "why": "Budget planning needs to know who uses CarGO often. Check regular and occasional Leaders. The plan then matches real use."
         },
         {
           "id": "accounting-vehicles",
@@ -639,21 +800,23 @@
             "Read **How campuses get there**.",
             "Press a number in the table to open its records."
           ],
-          "image": "/user-guide/img/accounting-vehicles.webp",
-          "link": "/reports/vehicles/"
+          "image": "/user-guide/img/accounting-vehicles.webp", "phoneImage": "/user-guide/img/accounting-vehicles-phone.webp",
+          "link": "/reports/vehicles/",
+          "why": "A fare review is coming. See which vehicles each campus actually uses. Review the common ones first."
         },
         {
           "id": "accounting-records",
           "title": "Find any trip",
           "caption": "This page lists every trip.",
           "instructions": [
-            "Press **Cashier / Pastor records**.",
+            "Press **Approvals** in the side menu.",
             "Search, or choose a **Campus**, **Service** or **Period**.",
-            "Press **View** or **Remarks** on a row.",
+            "Press **Expand** on a row.",
             "Press **Export records** to save the list."
           ],
-          "image": "/user-guide/img/accounting-records.webp",
-          "link": "/reports/records/"
+          "image": "/user-guide/img/accounting-records.webp", "phoneImage": "/user-guide/img/accounting-records-phone.webp",
+          "link": "/reports/records/",
+          "why": "An auditor asks about one trip. Search for it and open it. You see its amounts and remarks without asking the campus."
         },
         {
           "id": "accounting-reconcile",
@@ -665,8 +828,9 @@
             "Read **Difference** and **Status**.",
             "Press **Export** to save the list."
           ],
-          "image": "/user-guide/img/accounting-reconcile.webp",
-          "link": "/reports/reconcile/"
+          "image": "/user-guide/img/accounting-reconcile.webp", "phoneImage": "/user-guide/img/accounting-reconcile-phone.webp",
+          "link": "/reports/reconcile/",
+          "why": "Releases should be 50% of the subsidy, but some differ. Filter for those above or below. Then ask the Cashier about each difference."
         },
         {
           "id": "accounting-definitions",
@@ -676,8 +840,36 @@
             "Press **Data definitions** at the bottom of the side menu.",
             "Find the name of the figure and read its meaning."
           ],
-          "image": "/user-guide/img/accounting-definitions.webp",
-          "link": "/reports/definitions/"
+          "image": "/user-guide/img/accounting-definitions.webp", "phoneImage": "/user-guide/img/accounting-definitions-phone.webp",
+          "link": "/reports/definitions/",
+          "why": "Two people read the same figure differently. Open the definitions and agree on the meaning. Reports are then compared fairly."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Why can I not verify a voucher or change an amount?",
+          "answer": "Only the Cashier does these. You can see every approved record, remark and report, and export them.",
+          "step_id": "accounting-records"
+        },
+        {
+          "question": "Why is a campus report lower than the number of entries?",
+          "answer": "Campus reports count approved trips only.",
+          "step_id": "accounting-campuses"
+        },
+        {
+          "question": "How do I find releases that are off?",
+          "answer": "Open Reconcile and press Above entitlement or Below entitlement.",
+          "step_id": "accounting-reconcile"
+        },
+        {
+          "question": "What does a figure on a report mean?",
+          "answer": "Open Data definitions at the bottom of the side menu.",
+          "step_id": "accounting-definitions"
+        },
+        {
+          "question": "How do I save a list to Excel?",
+          "answer": "Press Export or Export records on the page.",
+          "step_id": "accounting-records"
         }
       ]
     },
@@ -695,8 +887,9 @@
             "Scroll the side menu to see the lower pages."
           ],
           "note": "What an Admin can open depends on **User permissions**. The System Admin always has every page.",
-          "image": "/user-guide/img/admin-home.webp",
-          "link": "/reports/"
+          "image": "/user-guide/img/admin-home.webp", "phoneImage": "/user-guide/img/admin-home-phone.webp",
+          "link": "/reports/",
+          "why": "You are asked to fix something and many pages exist. Start from the side menu groups. You reach the right page without guessing."
         },
         {
           "id": "admin-password",
@@ -707,8 +900,9 @@
             "Press **Confirm**."
           ],
           "note": "You are not asked again for 15 minutes. Deleting asks every time.",
-          "image": "/user-guide/img/admin-password.webp",
-          "link": "/reports/manage/"
+          "image": "/user-guide/img/admin-password.webp", "phoneImage": "/user-guide/img/admin-password-phone.webp",
+          "link": "/reports/manage/",
+          "why": "You leave your desk while signed in. Pages that change important data ask for your password again. This stops another person from making changes as you."
         },
         {
           "id": "admin-manage",
@@ -717,12 +911,13 @@
           "instructions": [
             "Press **Manage data** in the side menu.",
             "Choose a list, such as **User accounts** or **Vehicles**.",
-            "Search for a row, then press **View**.",
+            "Search for a row, then press **Expand**.",
             "Press **Add** for a new row."
           ],
           "note": "Every change is written to the audit log.",
-          "image": "/user-guide/img/admin-manage.webp",
-          "link": "/reports/manage/"
+          "image": "/user-guide/img/admin-manage.webp", "phoneImage": "/user-guide/img/admin-manage-phone.webp",
+          "link": "/reports/manage/",
+          "why": "A campus reports a wrong vehicle name. Open Manage data and correct the row. Every change is logged under your name."
         },
         {
           "id": "admin-add-user",
@@ -735,21 +930,23 @@
             "Tick **Active** and type a password, then press **Save**."
           ],
           "note": "For a Leader, also tick **Is active leader**.",
-          "image": "/user-guide/img/admin-add-user.webp",
-          "link": "/reports/manage/"
+          "image": "/user-guide/img/admin-add-user.webp", "phoneImage": "/user-guide/img/admin-add-user-phone.webp",
+          "link": "/reports/manage/",
+          "why": "A new Cashier starts on Sunday. Create the account with the correct role and campus. A wrong role shows them the wrong pages."
         },
         {
           "id": "admin-change-row",
           "title": "Change or delete a row",
-          "caption": "View opens the row in a window.",
+          "caption": "Expand opens the row in a window.",
           "instructions": [
-            "Press **View** on the row.",
+            "Press **Expand** on the row.",
             "Change what you need and press **Save**.",
             "Or press **Delete** and follow the warning."
           ],
           "note": "**Careful:** deleting an account also deletes its trips. To keep them, untick **Active** instead.",
-          "image": "/user-guide/img/admin-change-row.webp",
-          "link": "/reports/manage/"
+          "image": "/user-guide/img/admin-change-row.webp", "phoneImage": "/user-guide/img/admin-change-row-phone.webp",
+          "link": "/reports/manage/",
+          "why": "A volunteer stops serving. Untick Active and keep the account. Deleting it would also delete the trips linked to it."
         },
         {
           "id": "admin-fares",
@@ -761,9 +958,10 @@
             "Press **Edit** on the row.",
             "Press **Add or delete fares** for a new one."
           ],
-          "note": "The subsidy is 50% of the fare.",
-          "image": "/user-guide/img/admin-fares.webp",
-          "link": "/reports/fares/"
+          "note": "The amount released is normally 50% of the fare.",
+          "image": "/user-guide/img/admin-fares.webp", "phoneImage": "/user-guide/img/admin-fares-phone.webp",
+          "link": "/reports/fares/",
+          "why": "Leaders say a route costs more now. Find the fare for that city, campus and vehicle. An old fare pays the wrong amount on new trips."
         },
         {
           "id": "admin-edit-fare",
@@ -774,8 +972,9 @@
             "Type the new **Peso price**.",
             "Press **Save**."
           ],
-          "image": "/user-guide/img/admin-edit-fare.webp",
-          "link": "/reports/fares/"
+          "image": "/user-guide/img/admin-edit-fare.webp", "phoneImage": "/user-guide/img/admin-edit-fare-phone.webp",
+          "link": "/reports/fares/",
+          "why": "An approved fare change arrives. Edit the peso price and save. Check the figure twice, because new trips use it."
         },
         {
           "id": "admin-permissions",
@@ -786,8 +985,9 @@
             "Tick or untick a permission under a role.",
             "The change is saved at once."
           ],
-          "image": "/user-guide/img/admin-permissions.webp",
-          "link": "/reports/settings/"
+          "image": "/user-guide/img/admin-permissions.webp", "phoneImage": "/user-guide/img/admin-permissions-phone.webp",
+          "link": "/reports/settings/",
+          "why": "A role can do something it should not. Untick that permission in the matrix. The change takes effect at once for the role, except people with their own setting."
         },
         {
           "id": "admin-person",
@@ -795,12 +995,13 @@
           "caption": "You can give one person more or less than their role.",
           "instructions": [
             "Go down to **People** and search for the person.",
-            "Press **View**.",
+            "Press **Expand**.",
             "Under **User matrix**, change **This person**.",
             "Press **Edit account details** to change the account."
           ],
-          "image": "/user-guide/img/admin-person.webp",
-          "link": "/reports/settings/"
+          "image": "/user-guide/img/admin-person.webp", "phoneImage": "/user-guide/img/admin-person-phone.webp",
+          "link": "/reports/settings/",
+          "why": "One Pastor also helps as Cashier. Give only that person the extra permission. Others in the role stay as they are."
         },
         {
           "id": "admin-issues",
@@ -812,8 +1013,9 @@
             "Set the **Status** and **Assigned to**.",
             "Write a reply and press **Add message**."
           ],
-          "image": "/user-guide/img/admin-issues.webp",
-          "link": "/reports/issues/"
+          "image": "/user-guide/img/admin-issues.webp", "phoneImage": "/user-guide/img/admin-issues-phone.webp",
+          "link": "/reports/issues/",
+          "why": "A Leader reports the form failed. Open the issue, set who handles it and reply. Unassigned reports tend to stay open."
         },
         {
           "id": "admin-audit",
@@ -822,10 +1024,11 @@
           "instructions": [
             "Press **Audit log** in the side menu.",
             "Search, or choose an **Action** or a person.",
-            "Press **View** on a row for the details."
+            "Press **Expand** on a row for the details."
           ],
-          "image": "/user-guide/img/admin-audit.webp",
-          "link": "/reports/audit/"
+          "image": "/user-guide/img/admin-audit.webp", "phoneImage": "/user-guide/img/admin-audit-phone.webp",
+          "link": "/reports/audit/",
+          "why": "An amount changed and nobody knows why. Search the audit log for it. It shows who did it and when."
         },
         {
           "id": "admin-health",
@@ -836,8 +1039,9 @@
             "Look for **Problem** under **Status**.",
             "Press **Run checks again** after a fix."
           ],
-          "image": "/user-guide/img/admin-health.webp",
-          "link": "/reports/health/"
+          "image": "/user-guide/img/admin-health.webp", "phoneImage": "/user-guide/img/admin-health-phone.webp",
+          "link": "/reports/health/",
+          "why": "Users say CarGO behaves oddly. Check System health first. A failed check points to the part that needs fixing."
         },
         {
           "id": "admin-signins",
@@ -848,8 +1052,9 @@
             "Read the totals and the graph.",
             "Go down to **People** to find one person."
           ],
-          "image": "/user-guide/img/admin-signins.webp",
-          "link": "/reports/signins/"
+          "image": "/user-guide/img/admin-signins.webp", "phoneImage": "/user-guide/img/admin-signins-phone.webp",
+          "link": "/reports/signins/",
+          "why": "One account fails to sign in many times. Look at Sign-ins and follow up with that person. It may be a forgotten password or someone else trying."
         },
         {
           "id": "admin-backups",
@@ -861,8 +1066,9 @@
             "Press **Restore** only when you must go back."
           ],
           "note": "**Careful:** Restore replaces the live data with the chosen backup.",
-          "image": "/user-guide/img/admin-backups.webp",
-          "link": "/reports/backups/"
+          "image": "/user-guide/img/admin-backups.webp", "phoneImage": "/user-guide/img/admin-backups-phone.webp",
+          "link": "/reports/backups/",
+          "why": "You are about to change many records. Back up first. If the change goes wrong, you have a copy to return to."
         },
         {
           "id": "admin-alerts",
@@ -874,8 +1080,9 @@
             "Set the **Send times**, for example 08:00, 12:00.",
             "Press **Save**, then **Send test message**."
           ],
-          "image": "/user-guide/img/admin-alerts.webp",
-          "link": "/reports/alerts/"
+          "image": "/user-guide/img/admin-alerts.webp", "phoneImage": "/user-guide/img/admin-alerts-phone.webp",
+          "link": "/reports/alerts/",
+          "why": "Pending approvals are noticed too late. Send alerts to the Teams channel at set times. The team sees them without opening CarGO."
         },
         {
           "id": "admin-email",
@@ -888,8 +1095,36 @@
             "Press **Send with Brevo**."
           ],
           "note": "The email goes out at once.",
-          "image": "/user-guide/img/admin-email.webp",
-          "link": "/reports/email/"
+          "image": "/user-guide/img/admin-email.webp", "phoneImage": "/user-guide/img/admin-email-phone.webp",
+          "link": "/reports/email/",
+          "why": "Management wants the week's figures. Review the drafted report and send it. Read it first, because it goes out at once."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Should I delete an account that is no longer used?",
+          "answer": "Untick Active instead. Deleting an account also deletes its trips.",
+          "step_id": "admin-change-row"
+        },
+        {
+          "question": "Why am I asked for my password again?",
+          "answer": "Pages that change important data ask again after 15 minutes. Deleting asks every time.",
+          "step_id": "admin-password"
+        },
+        {
+          "question": "How do I give one person an extra permission?",
+          "answer": "Open User permissions, press Expand on the person and change the User matrix.",
+          "step_id": "admin-person"
+        },
+        {
+          "question": "How do I find who changed something?",
+          "answer": "Open the Audit log and search by action or person.",
+          "step_id": "admin-audit"
+        },
+        {
+          "question": "What happens when I restore a backup?",
+          "answer": "Live data is replaced by the backup. Changes made after that backup are lost.",
+          "step_id": "admin-backups"
         }
       ]
     },
@@ -907,20 +1142,22 @@
             "Press **View** on a tile to open its report.",
             "Press **Export** to save an Excel file."
           ],
-          "image": "/user-guide/img/management-home.webp",
-          "link": "/reports/"
+          "image": "/user-guide/img/management-home.webp", "phoneImage": "/user-guide/img/management-home-phone.webp",
+          "link": "/reports/",
+          "why": "A meeting starts and you need the current picture. Read approvals and arrivals at the top. Then open the tile that needs a closer look."
         },
         {
           "id": "management-approvals",
           "title": "Trips waiting for approval",
           "caption": "See where trips are waiting. Pastors make the decision.",
           "instructions": [
-            "Press **Trip Approvals** in the side menu.",
+            "Press **Trip Approvals** in the side menu (**Trips** on a phone).",
             "Read **Where they are waiting**.",
             "Follow up with the Pastor of that campus."
           ],
-          "image": "/user-guide/img/management-approvals.webp",
-          "link": "/reports/approvals/"
+          "image": "/user-guide/img/management-approvals.webp", "phoneImage": "/user-guide/img/management-approvals-phone.webp",
+          "link": "/reports/approvals/",
+          "why": "Leaders complain about slow approvals. See which campus has trips waiting and follow up with its Pastor. The decision stays with the Pastor."
         },
         {
           "id": "management-liveboard",
@@ -932,8 +1169,9 @@
             "Read the **Status** of each arrival."
           ],
           "note": "The page checks for new trips every 30 seconds.",
-          "image": "/user-guide/img/management-liveboard.webp",
-          "link": "/reports/liveboard/"
+          "image": "/user-guide/img/management-liveboard.webp", "phoneImage": "/user-guide/img/management-liveboard-phone.webp",
+          "link": "/reports/liveboard/",
+          "why": "You want to know which vehicles have arrived for a service. Watch the Live board. Trips waiting for approval are not listed yet, so a missing group may still be waiting."
         },
         {
           "id": "management-roster",
@@ -944,8 +1182,9 @@
             "Choose the date and the service.",
             "Filter by Leader, campus or service."
           ],
-          "image": "/user-guide/img/management-roster.webp",
-          "link": "/reports/roster/"
+          "image": "/user-guide/img/management-roster.webp", "phoneImage": "/user-guide/img/management-roster-phone.webp",
+          "link": "/reports/roster/",
+          "why": "Someone asks whether a group attended. Check the roster for that date and service. Trips waiting for approval are not listed yet."
         },
         {
           "id": "management-campuses",
@@ -956,8 +1195,9 @@
             "Press a column heading to sort.",
             "Press a campus to see its services and Leaders."
           ],
-          "image": "/user-guide/img/management-campuses.webp",
-          "link": "/reports/campuses/"
+          "image": "/user-guide/img/management-campuses.webp", "phoneImage": "/user-guide/img/management-campuses-phone.webp",
+          "link": "/reports/campuses/",
+          "why": "You are deciding where support is needed. Compare trips and attendees by campus. Press a campus to see what is behind its total."
         },
         {
           "id": "management-leaders",
@@ -968,8 +1208,9 @@
             "Read **Regular**, **Occasional** and **Logged once**.",
             "Press **By leader** for the list."
           ],
-          "image": "/user-guide/img/management-leaders.webp",
-          "link": "/reports/leaders/"
+          "image": "/user-guide/img/management-leaders.webp", "phoneImage": "/user-guide/img/management-leaders-phone.webp",
+          "link": "/reports/leaders/",
+          "why": "A campus shows fewer riders lately. See which Leaders log trips regularly. Then you know whom to encourage."
         },
         {
           "id": "management-issues",
@@ -980,8 +1221,9 @@
             "Use **Search issues** to find one.",
             "Press a row to open it."
           ],
-          "image": "/user-guide/img/management-issues.webp",
-          "link": "/reports/issues/"
+          "image": "/user-guide/img/management-issues.webp", "phoneImage": "/user-guide/img/management-issues-phone.webp",
+          "link": "/reports/issues/",
+          "why": "The same complaint keeps coming up. Search the issues to see if it is already logged. This avoids duplicate work."
         },
         {
           "id": "management-log-issue",
@@ -992,8 +1234,9 @@
             "Type the **Subject** and choose the **Campus**.",
             "Type the **Details**, then press **Log issue**."
           ],
-          "image": "/user-guide/img/management-log-issue.webp",
-          "link": "/reports/issues/"
+          "image": "/user-guide/img/management-log-issue.webp", "phoneImage": "/user-guide/img/management-log-issue-phone.webp",
+          "link": "/reports/issues/",
+          "why": "A Pastor tells you of a problem after service. Log it right away with the campus and details. A problem only spoken of is easy to forget."
         },
         {
           "id": "management-follow-issue",
@@ -1004,8 +1247,9 @@
             "Choose the **Status** and **Assigned to**.",
             "Write a note and press **Add message**."
           ],
-          "image": "/user-guide/img/management-follow-issue.webp",
-          "link": "/reports/issues/"
+          "image": "/user-guide/img/management-follow-issue.webp", "phoneImage": "/user-guide/img/management-follow-issue-phone.webp",
+          "link": "/reports/issues/",
+          "why": "An issue was logged a week ago. Update its status and add a note. Others can see progress without asking you."
         },
         {
           "id": "management-alerts",
@@ -1016,8 +1260,36 @@
             "Press an alert to open the records behind it.",
             "Press **Mark as read** when you are done."
           ],
-          "image": "/user-guide/img/management-alerts.webp",
-          "link": "/reports/alerts/"
+          "image": "/user-guide/img/management-alerts.webp", "phoneImage": "/user-guide/img/management-alerts-phone.webp",
+          "link": "/reports/alerts/",
+          "why": "Something needs attention while you are away from the figures. Read the alerts and open the records behind them. Mark them read so new ones stand out."
+        }
+      ],
+      "faq": [
+        {
+          "question": "Can I approve a waiting trip?",
+          "answer": "No. Follow up with the Pastor of that campus.",
+          "step_id": "management-approvals"
+        },
+        {
+          "question": "How fresh is the Live board?",
+          "answer": "It checks for new trips every 30 seconds.",
+          "step_id": "management-liveboard"
+        },
+        {
+          "question": "How do I report a problem someone told me about?",
+          "answer": "Press Log an issue, then add the subject, campus and details.",
+          "step_id": "management-log-issue"
+        },
+        {
+          "question": "How do I know if an issue is being handled?",
+          "answer": "Open it and read the status, who it is assigned to and the messages.",
+          "step_id": "management-follow-issue"
+        },
+        {
+          "question": "How do I see one campus only?",
+          "answer": "Choose the campus in the filter on the overview, or press its card on the Live board.",
+          "step_id": "management-home"
         }
       ]
     }

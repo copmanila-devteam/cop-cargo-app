@@ -1,4 +1,4 @@
-/** Shared by the user guide and the sign-in help: shows the instructions of a step, and the zoomed picture. */
+/** Shared by the user guide and the sign-in help: shows why a step matters, its instructions, questions and the zoomed picture. */
 window.CargoGuideStep = (function () {
   'use strict';
 
@@ -14,9 +14,35 @@ window.CargoGuideStep = (function () {
     });
   }
 
-  /** Fills the intro line, the numbered instructions and the note of one step. */
-  function showStepText(step, introElement, instructionList, noteElement) {
+  /** A made-up situation that shows why the step matters, always labelled as an example. */
+  function showWhy(step, whyElement) {
+    if (!whyElement) return;
+    whyElement.textContent = '';
+    whyElement.hidden = !step.why;
+    if (!step.why) return;
+    const heading = document.createElement('strong');
+    heading.textContent = 'Why this matters (example)';
+    const story = document.createElement('p');
+    writeTextWithBold(story, step.why);
+    whyElement.append(heading, story);
+  }
+
+  /** One question that opens to its answer. Returns the element so a caller can add to it. */
+  function createQuestion(entry) {
+    const question = document.createElement('details');
+    question.className = 'guide-question';
+    const summary = document.createElement('summary');
+    summary.textContent = entry.question;
+    const answer = document.createElement('p');
+    writeTextWithBold(answer, entry.answer);
+    question.append(summary, answer);
+    return question;
+  }
+
+  /** Fills the intro line, the case, the numbered instructions and the note of one step. */
+  function showStepText(step, introElement, instructionList, noteElement, whyElement) {
     writeTextWithBold(introElement, step.caption);
+    showWhy(step, whyElement);
     instructionList.textContent = '';
     (step.instructions || []).forEach((instruction) => {
       const listItem = document.createElement('li');
@@ -34,5 +60,5 @@ window.CargoGuideStep = (function () {
     zoomView.classList.toggle('is-wide-picture', isWidePicture && isTallScreen);
   }
 
-  return { showStepText, fitZoomedPicture };
+  return { showStepText, createQuestion, fitZoomedPicture };
 })();

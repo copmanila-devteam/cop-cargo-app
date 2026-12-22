@@ -57,6 +57,17 @@ def guide_roles_for(user):
     return [role for role in load_all_guide_roles() if role["name"] in allowed_role_names]
 
 
+def reader_of(user):
+    """Who is reading, for the greeting. Missing details are empty, never "None"."""
+    own_role_names = guide_role_names_for(user)
+    campus = getattr(user, "campus", None)
+    return {
+        "first_name": (user.first_name or "").strip(),
+        "role": own_role_names[0] if own_role_names else "",
+        "campus": campus.name if campus else "",
+    }
+
+
 def general_guide_roles():
     return [role for role in load_all_guide_roles() if role["name"] == ROLE_SHOWN_TO_EVERYONE]
 
@@ -83,7 +94,7 @@ def user_guide_page(request):
 def user_guide_steps(request):
     if not request.user.is_authenticated:
         return private_response(JsonResponse({"error": "Sign in to see the user guide."}, status=403))
-    return private_response(JsonResponse({"roles": guide_roles_for(request.user)}))
+    return private_response(JsonResponse({"reader": reader_of(request.user), "roles": guide_roles_for(request.user)}))
 
 
 @require_GET
@@ -94,7 +105,8 @@ def general_guide_steps(request):
 
 @require_GET
 def user_guide_picture(request, step_id):
-    if step_id not in picture_ids_for(request.user):
+    # A phone picture ("<step>-phone") is shown to exactly the people who may see the step.
+    if step_id.removesuffix("-phone") not in picture_ids_for(request.user):
         raise Http404("No such picture")
     picture_path = PICTURE_FOLDER / f"{step_id}.webp"
     if not picture_path.is_file():

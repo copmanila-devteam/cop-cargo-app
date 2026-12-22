@@ -11,7 +11,7 @@
 // v3 (1.24.62): drops the old user guide files (every role, steps.json) that v2 kept on devices.
 const STATIC_CACHE = 'cargo-static-v3';
 const PAGE_CACHE = 'cargo-pages-v3';
-const GUIDE_CACHE = 'cargo-guide-v2';
+const GUIDE_CACHE = 'cargo-guide-v4';
 const OFFLINE_URL = '/offline/';
 const ALWAYS_KEPT = [OFFLINE_URL, '/static/img/cargo_logo.png'];
 const PATHS_THAT_END_A_SESSION = ['/login', '/logout'];

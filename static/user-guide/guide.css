@@ -1,33 +1,76 @@
-body {
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 1.25rem;
-  line-height: 1.5;
-  color: #111;
-  background: #fff;
-  margin: 0;
-}
-.guide-page { max-width: 48rem; margin: 0 auto; padding: 1.25rem; }
+/* CarGO user guide. Brand green, large text and buttons, fits a phone screen. */
+:root { --guide-green: #0a7d5a; --guide-green-dark: #075c42; --guide-green-soft: #e6f3ed; --guide-ink: #15211c; --guide-line: #d5ddd8; }
+body { font-family: Inter, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size: 1.125rem; line-height: 1.5; color: var(--guide-ink); background: #fff; margin: 0; }
+.guide-page { max-width: 48rem; margin: 0 auto; padding: 1rem; }
+.guide-page h1 { color: var(--guide-green); font-size: 1.75rem; margin: 0.5rem 0; }
+.guide-page a { color: var(--guide-green); font-weight: 600; }
+.guide-roles { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+.guide-roles[hidden] { display: none; }
 .guide-roles button,
 .guide-save-button,
 .guide-open-step,
-.guide-modal-buttons button {
-  min-height: 3.5rem;
-  min-width: 3.5rem;
-  padding: 0.75rem 1.25rem;
-  font-size: 1.2rem;
-  border: 2px solid #1a4f8b;
-  border-radius: 0.5rem;
-  background: #fff;
-  color: #1a4f8b;
-  cursor: pointer;
-  margin: 0.25rem;
+.guide-modal-buttons button,
+.guide-show-me {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 3rem; min-width: 3rem; padding: 0.5rem 1.1rem;
+  box-sizing: border-box; font-family: inherit; font-size: 1.05rem; font-weight: 700; line-height: 1.2; border: 2px solid var(--guide-green); border-radius: 0.5rem;
+  background: #fff; color: var(--guide-green); cursor: pointer; text-decoration: none;
 }
-.guide-roles button[aria-current="true"] { background: #1a4f8b; color: #fff; }
-.guide-step-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid #ccc; }
-.guide-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.guide-roles button[aria-current="true"], .guide-show-me { background: var(--guide-green); color: #fff; }
+.guide-show-me:hover, .guide-show-me:focus-visible { background: var(--guide-green-dark); color: #fff; }
+.guide-roles button:hover, .guide-open-step:hover, .guide-modal-buttons button:hover:not(:disabled) { background: var(--guide-green-soft); }
+.guide-roles button[aria-current="true"]:hover { background: var(--guide-green-dark); }
+.guide-back { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: 2px solid var(--guide-green); border-radius: 0.5rem; text-decoration: none; }
+.guide-page .guide-back { font-weight: 700; }
+.guide-back:hover, .guide-back:focus-visible { background: var(--guide-green-soft); }
+button:focus-visible, a:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+.guide-step-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--guide-line); }
+
+/* Step window as a wizard: the picture on the left, numbered instructions on the right, buttons at the bottom.
+   On a phone the instructions come first and the picture takes the room that is left. */
+.guide-modal { position: fixed; inset: 0; z-index: 2000; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 0.5rem; }
 .guide-modal[hidden] { display: none; }
-.guide-modal-body { background: #fff; max-width: 52rem; max-height: 95vh; overflow-y: auto; border-radius: 0.75rem; padding: 1.5rem; }
-.guide-modal-body img { max-width: 100%; height: auto; border: 1px solid #999; border-radius: 0.5rem; }
-.guide-caption { font-size: 1.3rem; }
-.guide-modal-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; }
+.guide-modal-body { display: flex; flex-direction: column; width: 100%; max-width: 72rem; height: min(46rem, calc(100vh - 1rem)); height: min(46rem, calc(100dvh - 1rem)); background: #fff; border-radius: 0.75rem; overflow: hidden; }
+.guide-modal-title { margin: 0; padding: 0.9rem 1rem; font-size: 1.15rem; border-bottom: 1px solid var(--guide-line); outline: none; }
+.guide-modal-scroll { flex: 1 1 auto; min-height: 0; display: flex; gap: 1.25rem; overflow-y: auto; padding: 1rem; }
+.guide-text { flex: 1 1 40%; min-width: 0; }
+.guide-caption { font-size: 1.1rem; margin: 0 0 0.75rem; }
+.guide-instructions { margin: 0; padding-left: 1.6rem; }
+.guide-instructions li { margin-bottom: 0.5rem; padding-left: 0.2rem; }
+.guide-instructions li::marker { color: var(--guide-green); font-weight: 700; }
+.guide-note { margin: 0.9rem 0 0; padding: 0.6rem 0.9rem; background: var(--guide-green-soft); border-radius: 0.5rem; }
+.guide-note[hidden] { display: none; }
+/* The picture has the whole width; the zoom icon sits on its top right corner. */
+.guide-picture { position: relative; flex: 1 1 60%; box-sizing: border-box; min-height: 0; display: flex; padding: 0.5rem; background: #f3f6f4; border-radius: 0.5rem; }
+.guide-picture img { display: block; flex: 1 1 auto; min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+.guide-modal-buttons { display: grid; grid-template-columns: repeat(4, auto); gap: 0.5rem; justify-content: space-between; padding: 0.75rem 1rem; border-top: 1px solid var(--guide-line); background: #fff; }
 .guide-modal-buttons button:disabled { opacity: 0.4; cursor: not-allowed; }
+.guide-show-me[hidden] { display: none; }
+.guide-zoom-in { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; padding: 0; box-sizing: border-box; border: 2px solid var(--guide-green); border-radius: 50%; background: #fff; color: var(--guide-green); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); cursor: pointer; }
+.guide-zoom-in:hover { background: var(--guide-green-soft); }
+
+/* Zoomed picture: dark background, picture as large as fits, a big Close button. */
+.guide-zoom { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 4.5rem 0.5rem 0.5rem; background: rgba(0, 0, 0, 0.92); }
+.guide-zoom[hidden] { display: none; }
+.guide-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0.5rem; background: #fff; }
+.guide-zoom.is-wide-picture { justify-content: flex-start; overflow-x: auto; }
+.guide-zoom.is-wide-picture img { max-width: none; height: 75vh; height: 75dvh; }
+.guide-zoom-close { position: fixed; top: max(0.75rem, env(safe-area-inset-top)); right: 0.75rem; min-height: 3.25rem; padding: 0.5rem 1.4rem; font-family: inherit; font-size: 1.2rem; font-weight: 700; border: 2px solid #fff; border-radius: 0.5rem; background: #fff; color: var(--guide-ink); cursor: pointer; }
+.guide-zoom-close:hover, .guide-zoom-close:focus-visible { background: var(--guide-green-soft); }
+
+@media (max-width: 575.98px) {
+  body { font-size: 1.05rem; }
+  .guide-modal { padding: 0; align-items: stretch; }
+  .guide-modal-body { max-width: none; max-height: none; height: 100vh; height: 100dvh; border-radius: 0; }
+  .guide-modal-buttons button, .guide-show-me { padding: 0.5rem 0.3rem; }
+  .guide-modal-buttons { grid-template-columns: 1fr 1fr; padding-top: 0.5rem; padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+  .guide-modal-buttons > * { width: 100%; }
+  .guide-modal-title { padding: 0.6rem 1rem; }
+  .guide-modal-scroll { flex-direction: column-reverse; justify-content: flex-end; gap: 0.6rem; padding: 0.6rem 1rem; }
+  .guide-text { flex: 0 0 auto; font-size: 1rem; line-height: 1.4; }
+  .guide-caption { font-size: 1rem; margin-bottom: 0.4rem; }
+  .guide-instructions li { margin-bottom: 0.25rem; }
+  .guide-note { margin-top: 0.4rem; padding: 0.4rem 0.7rem; }
+  .guide-picture { flex: 1 1 auto; min-height: 8rem; }
+  .guide-step-row { flex-wrap: wrap; }
+}

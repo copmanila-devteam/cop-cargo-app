@@ -1,0 +1,11 @@
+{# 1.24.63: book button at the top of a page. Opens the user guide with the steps for the signed-in person's own role. #}
+<a href="/user-guide/" class="user-guide-open" title="User guide" aria-label="User guide">
+    <svg class="user-guide-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 5.5C4 4.5 7 4.3 12 6c5-1.7 8-1.5 10-.5v13c-2-1-5-1.2-10 .5-5-1.7-8-1.5-10-.5zM12 6v13.5"/></svg><span class="user-guide-label">User guide</span>
+</a>
+<style>
+    .user-guide-open { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-right: 8px; padding: 0 12px; border: 1.5px solid #0a7d5a; border-radius: 999px; background: #ffffff; color: #0a7d5a; font: 600 14px/1 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-decoration: none; white-space: nowrap; }
+    .user-guide-open:hover, .user-guide-open:focus-visible { background: #e6f3ed; color: #075c42; }
+    .user-guide-open:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+    @media (max-width: 575.98px) { .user-guide-open .user-guide-label { display: none; } .user-guide-open { padding: 0 10px; } }
+    @media (min-width: 992px) { .user-guide-open { order: 4; margin-left: 8px; margin-right: 0; } }
+</style>

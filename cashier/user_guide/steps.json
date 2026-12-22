@@ -1,0 +1,1025 @@
+{
+  "roles": [
+    {
+      "name": "Everyone",
+      "intro": "Sign in and get help.",
+      "steps": [
+        {
+          "id": "sign-in",
+          "title": "Sign in",
+          "caption": "Every role signs in on the same page.",
+          "instructions": [
+            "Open **cop-cargo.com**.",
+            "Type your **Email** and **Password**.",
+            "Press **Login**."
+          ],
+          "note": "Press the eye icon in the password box to check what you typed.",
+          "image": "/user-guide/img/sign-in.webp",
+          "link": "/login/"
+        },
+        {
+          "id": "create-account",
+          "title": "Create a Leader account",
+          "caption": "New accounts are Leader accounts. The System Admin creates the others.",
+          "instructions": [
+            "On the sign-in page, press **Create Account**.",
+            "Type your **Email Address**, **First name** and **Last name**.",
+            "Choose your **Campus**.",
+            "Type the same password twice, then press **Register**."
+          ],
+          "note": "**Go Group ID** is optional.",
+          "image": "/user-guide/img/create-account.webp",
+          "link": "/register/"
+        },
+        {
+          "id": "wait-approval",
+          "title": "Wait for your Pastor",
+          "caption": "A new Leader cannot sign in until the Campus Pastor approves the account.",
+          "instructions": [
+            "If you see **Please contact your pastor for Account approval**, ask your Campus Pastor.",
+            "Sign in again after the approval."
+          ],
+          "image": "/user-guide/img/wait-approval.webp",
+          "link": "/login/"
+        },
+        {
+          "id": "forgot-password",
+          "title": "Forgot your password",
+          "caption": "CarGO sends you a link by email.",
+          "instructions": [
+            "Press **Need help signing in?**, then **I forgot my password**.",
+            "Press **Reset my password** and type your email.",
+            "Open the email and press the link.",
+            "Type a new password, then sign in."
+          ],
+          "note": "No email? Look in Spam or Junk.",
+          "image": "/user-guide/img/forgot-password.webp",
+          "link": "/password-reset/"
+        },
+        {
+          "id": "install-app",
+          "title": "Put CarGO on your phone",
+          "caption": "CarGO then opens from its own icon.",
+          "instructions": [
+            "Press **Download the CarGO app**.",
+            "If a window asks, press **Install**.",
+            "If you see steps instead, follow them for your phone."
+          ],
+          "image": "/user-guide/img/install-app.webp",
+          "link": "/login/"
+        },
+        {
+          "id": "report-issue",
+          "title": "Tell us about a problem",
+          "caption": "You can send a report without signing in.",
+          "instructions": [
+            "Press **Need help signing in?**, then **Something else is wrong**.",
+            "Fill in at least one box that says who you are.",
+            "Type a **Short title**.",
+            "Press **Send report**."
+          ],
+          "note": "Untick the picture if you do not want to send it.",
+          "image": "/user-guide/img/report-issue.webp",
+          "link": "/login/"
+        }
+      ]
+    },
+    {
+      "name": "Pastor",
+      "intro": "Approve or reject trips and Leader accounts of your campus.",
+      "steps": [
+        {
+          "id": "pastor-home",
+          "title": "Your first page",
+          "caption": "You start on the dashboard of your campus.",
+          "instructions": [
+            "Use the tabs **Records**, **Trip Approvals**, **Account approvals** and **Approval history**.",
+            "Press **Open the old view** for the original approval pages.",
+            "Press **Operations overview** for the numbers of your campus."
+          ],
+          "image": "/user-guide/img/pastor-home.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "pastor-trips",
+          "title": "See the trips waiting for you",
+          "caption": "The Trip Approvals tab lists every trip that needs your decision.",
+          "instructions": [
+            "Press the **Trip Approvals** tab.",
+            "Use **Search** or **Service** to find a trip.",
+            "Press **View** to check it, then **Approve** or **Reject**."
+          ],
+          "note": "Approving a trip creates the Leader's voucher code.",
+          "image": "/user-guide/img/pastor-trips.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "pastor-check-trip",
+          "title": "Check a trip first",
+          "caption": "View shows the proof and the passengers.",
+          "instructions": [
+            "Press **View** on the trip.",
+            "Check the origin, the vehicle and the plate number.",
+            "Press the photo to see it larger.",
+            "Check the names under **Passengers**, then press **Close**."
+          ],
+          "image": "/user-guide/img/pastor-check-trip.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "pastor-approve",
+          "title": "Approve a trip",
+          "caption": "CarGO asks you to confirm.",
+          "instructions": [
+            "Press **Approve** on the trip.",
+            "Check the Leader's name and the date.",
+            "Add **Remarks** if you want. They are optional.",
+            "Press **Approve**."
+          ],
+          "image": "/user-guide/img/pastor-approve.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "pastor-reject",
+          "title": "Reject a trip",
+          "caption": "A rejection always needs a reason.",
+          "instructions": [
+            "Press **Reject** on the trip.",
+            "Type the **Reason for rejecting**.",
+            "Press **Reject**."
+          ],
+          "note": "The button stays off until you type a reason.",
+          "image": "/user-guide/img/pastor-reject.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "pastor-accounts",
+          "title": "Approve a new Leader",
+          "caption": "New Leaders cannot sign in until you approve them.",
+          "instructions": [
+            "Press the **Account approvals** tab.",
+            "Check the name and the email.",
+            "Press **Approve** or **Reject**."
+          ],
+          "image": "/user-guide/img/pastor-accounts.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "pastor-history",
+          "title": "See and export past trips",
+          "caption": "Approval history lists the trips you processed, one week at a time.",
+          "instructions": [
+            "Press the **Approval history** tab.",
+            "Choose the **Week**. Weeks run Monday to Sunday.",
+            "Press **Export** to save the week as an Excel file."
+          ],
+          "image": "/user-guide/img/pastor-history.webp",
+          "link": "/approval-history/"
+        },
+        {
+          "id": "pastor-classic",
+          "title": "The original Trip Approvals page",
+          "caption": "It shows the same waiting trips in one table.",
+          "instructions": [
+            "Press **Classic view** in the side menu.",
+            "Use **Filter Service** or **Search records** to find a trip.",
+            "Press **Details**, **Approve** or **Reject** on the row."
+          ],
+          "image": "/user-guide/img/pastor-classic.webp",
+          "link": "/approvals_list/"
+        },
+        {
+          "id": "pastor-remark",
+          "title": "Write a remark",
+          "caption": "Each trip keeps one remark for each role.",
+          "instructions": [
+            "On the original page, press **Remarks** on the row.",
+            "Type your note under **Pastor's Remark**, up to 300 characters.",
+            "Press **Submit**."
+          ],
+          "image": "/user-guide/img/pastor-remark.webp",
+          "link": "/approvals_list/"
+        },
+        {
+          "id": "pastor-roster",
+          "title": "See who arrived",
+          "caption": "The roster lists the Leaders who arrived for a service.",
+          "instructions": [
+            "Press **Service roster** in the side menu.",
+            "Choose the date and the service.",
+            "Read **Arrived** and **Members** for each Leader."
+          ],
+          "image": "/user-guide/img/pastor-roster.webp",
+          "link": "/reports/roster/"
+        },
+        {
+          "id": "pastor-alerts",
+          "title": "Read your alerts",
+          "caption": "Alerts point to what needs your attention.",
+          "instructions": [
+            "Press **Alerts** in the side menu.",
+            "Press an alert to open the records behind it.",
+            "Press **Mark as read** when you are done.",
+            "Under **Notify me**, tick **Email me new alerts** if you want emails."
+          ],
+          "image": "/user-guide/img/pastor-alerts.webp",
+          "link": "/reports/alerts/"
+        },
+        {
+          "id": "pastor-overview",
+          "title": "The numbers of your campus",
+          "caption": "The overview sums up approvals, arrivals and attendance.",
+          "instructions": [
+            "Press **Overview** in the side menu.",
+            "Choose the **Service** and the **Reporting period**.",
+            "Press **See all pending** or **Open roster** to act."
+          ],
+          "image": "/user-guide/img/pastor-overview.webp",
+          "link": "/reports/?overview=1"
+        }
+      ]
+    },
+    {
+      "name": "Finance",
+      "intro": "Check the voucher and set the amount released for your campus.",
+      "steps": [
+        {
+          "id": "cashier-home",
+          "title": "Your first page",
+          "caption": "You start on the dashboard of your campus.",
+          "instructions": [
+            "Use the **Records** tab to find and read trips.",
+            "Use the **Cashier desk** tab to verify vouchers.",
+            "Press **Export records** to save the list as an Excel file."
+          ],
+          "image": "/user-guide/img/cashier-home.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "cashier-record",
+          "title": "Check a trip",
+          "caption": "View opens the trip with its proof and amounts.",
+          "instructions": [
+            "Press **View** on the row.",
+            "Check the photo under **Proof of attendance**.",
+            "Read **Subsidy amount** and **Amount released**."
+          ],
+          "image": "/user-guide/img/cashier-record.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "cashier-amount",
+          "title": "Change the amount released",
+          "caption": "You can do this until the voucher is verified.",
+          "instructions": [
+            "Open the trip, then press **Amount**.",
+            "Read the suggested amount. It is 50% of the subsidy.",
+            "Type the **Amount (PHP)**.",
+            "Say why under **Remarks** if it changed, then save."
+          ],
+          "note": "Check the figure before you save.",
+          "image": "/user-guide/img/cashier-amount.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "cashier-remarks",
+          "title": "Read the remarks",
+          "caption": "The Remarks tab shows the note of each role.",
+          "instructions": [
+            "Open a trip and press the **Remarks** tab.",
+            "Read the notes of the **Pastor**, **Cashier** and **Accounting**.",
+            "Press **Close**."
+          ],
+          "image": "/user-guide/img/cashier-remarks.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "cashier-desk",
+          "title": "Open the cashier desk",
+          "caption": "The desk is your working table.",
+          "instructions": [
+            "Press **Classic view** in the side menu.",
+            "Use **Search** to find a Leader or a voucher.",
+            "Set **Start Date** and **End Date**, then press **Export** to save a period."
+          ],
+          "image": "/user-guide/img/cashier-desk.webp",
+          "link": "/?classic=1"
+        },
+        {
+          "id": "cashier-actions",
+          "title": "Open the buttons of a trip",
+          "caption": "Each row opens to show its buttons.",
+          "instructions": [
+            "Press the arrow at the start of the row.",
+            "Choose **View**, **Remarks**, **Amount** or **Verify**."
+          ],
+          "note": "A red mark under **Completed** means the voucher is not verified yet. A green mark means it is.",
+          "image": "/user-guide/img/cashier-actions.webp",
+          "link": "/?classic=1"
+        },
+        {
+          "id": "cashier-verify",
+          "title": "Verify the voucher",
+          "caption": "Verifying marks the trip as completed.",
+          "instructions": [
+            "Ask the Leader for the voucher code.",
+            "Press **Verify** on the trip.",
+            "Type the 7 characters, then press **Verify Voucher**."
+          ],
+          "note": "**Important:** type small and capital letters exactly as in the **Voucher** column, or the code is refused.",
+          "image": "/user-guide/img/cashier-verify.webp",
+          "link": "/?classic=1"
+        },
+        {
+          "id": "cashier-reconcile",
+          "title": "Check your releases",
+          "caption": "Reconcile compares each release with the 50% due.",
+          "instructions": [
+            "Press **Reconcile** in the side menu.",
+            "Press **Matched**, **Above entitlement** or **Below entitlement** to filter.",
+            "Press **View** or **Remarks** on a row."
+          ],
+          "image": "/user-guide/img/cashier-reconcile.webp",
+          "link": "/reports/reconcile/"
+        },
+        {
+          "id": "cashier-payouts",
+          "title": "Payouts of your campus",
+          "caption": "Subsidy payouts shows the amounts for each day.",
+          "instructions": [
+            "Press **Subsidy payouts** in the side menu.",
+            "Choose the **Service** and the **Reporting period**.",
+            "Press an amount to open its records."
+          ],
+          "note": "The large figure is the amount released. The small one is the subsidy amount.",
+          "image": "/user-guide/img/cashier-payouts.webp",
+          "link": "/reports/payouts/"
+        },
+        {
+          "id": "cashier-fares",
+          "title": "Look up a fare",
+          "caption": "You can read the Fare matrix but not change it.",
+          "instructions": [
+            "Press **Fare matrix** in the side menu.",
+            "Search for a city, or choose a **City** or **Vehicle**."
+          ],
+          "image": "/user-guide/img/cashier-fares.webp",
+          "link": "/reports/fares/"
+        }
+      ]
+    },
+    {
+      "name": "Leader",
+      "intro": "Keep your member list, book each trip and show your voucher.",
+      "steps": [
+        {
+          "id": "leader-menu",
+          "title": "Your menu",
+          "caption": "The menu is on the left side of every page.",
+          "instructions": [
+            "Press the arrow at the top left to open the menu.",
+            "Press **Trip** to book a trip.",
+            "Press **CarGO Members** for your member list.",
+            "Press **Vouchers** or **Trip History** to follow your trips."
+          ],
+          "image": "/user-guide/img/leader-menu.webp",
+          "link": "/trip/"
+        },
+        {
+          "id": "leader-members",
+          "title": "Your member list",
+          "caption": "Add your members before your first trip.",
+          "instructions": [
+            "Press **CarGO Members** in the menu.",
+            "Press **Add Member** to add one person.",
+            "Or send your invite link to your group."
+          ],
+          "image": "/user-guide/img/leader-members.webp",
+          "link": "/attendees/"
+        },
+        {
+          "id": "leader-add-member",
+          "title": "Add a member yourself",
+          "caption": "Only the first and last name are needed.",
+          "instructions": [
+            "Press **Add Member**.",
+            "Type the **First name** and **Last name**.",
+            "Add the **COP ID**, mobile number and email if you have them.",
+            "Press **Add Member** to save."
+          ],
+          "note": "A COP ID can be used only once.",
+          "image": "/user-guide/img/leader-add-member.webp",
+          "link": "/attendees/"
+        },
+        {
+          "id": "leader-invite",
+          "title": "Invite members by link or QR code",
+          "caption": "Your members add their own details.",
+          "instructions": [
+            "Press **Copy link** and send it in Viber or Messenger.",
+            "Or press **Show QR code** and let them scan it."
+          ],
+          "note": "**Generate a new link** switches off the old link and its QR code.",
+          "image": "/user-guide/img/leader-invite.webp",
+          "link": "/attendees/"
+        },
+        {
+          "id": "leader-invite-form",
+          "title": "What your member sees",
+          "caption": "The link opens a short form. No account is needed.",
+          "instructions": [
+            "The member types their name, mobile number and email.",
+            "They can press **Add another person** for family or friends.",
+            "They press **Submit**. You approve them after that."
+          ],
+          "image": "/user-guide/img/leader-invite-form.webp",
+          "link": "/attendees/"
+        },
+        {
+          "id": "leader-invitees",
+          "title": "Approve people who used your link",
+          "caption": "They wait under Pending invitees.",
+          "instructions": [
+            "Open **CarGO Members** and go down to **Pending invitees**.",
+            "Check the name and the mobile number.",
+            "Press **Approve** or **Decline**.",
+            "Press **Approve all** to add everyone."
+          ],
+          "image": "/user-guide/img/leader-invitees.webp",
+          "link": "/attendees/"
+        },
+        {
+          "id": "leader-edit-member",
+          "title": "Change or remove a member",
+          "caption": "Each member has a card.",
+          "instructions": [
+            "Go down to the card of the member.",
+            "Press **Edit** to change the mobile number or email, then **Save**.",
+            "Press **Delete** to remove the member."
+          ],
+          "note": "**Careful:** Delete removes the member at once.",
+          "image": "/user-guide/img/leader-edit-member.webp",
+          "link": "/attendees/"
+        },
+        {
+          "id": "leader-riders",
+          "title": "Choose who is riding",
+          "caption": "Your saved members are listed on the Trip page.",
+          "instructions": [
+            "Press **Trip** in the menu.",
+            "Tick every member who rides with you.",
+            "Check the list under **In this trip**. Press the red bin to take someone out."
+          ],
+          "image": "/user-guide/img/leader-riders.webp",
+          "link": "/trip/"
+        },
+        {
+          "id": "leader-trip-details",
+          "title": "Fill in the trip",
+          "caption": "Fields with a red star are required.",
+          "instructions": [
+            "Choose the **Origin** and the **Campus**.",
+            "Choose today's **Service Schedule**.",
+            "Choose the **Subsidy type**.",
+            "Type the **Plate number**, for example ABC 123.",
+            "Choose the **Vehicle type** and type the **Capacity**."
+          ],
+          "note": "A schedule can only be booked on its own day.",
+          "image": "/user-guide/img/leader-trip-details.webp",
+          "link": "/trip/"
+        },
+        {
+          "id": "leader-photo",
+          "title": "Add the photo and send",
+          "caption": "A trip needs at least one member and one photo or receipt.",
+          "instructions": [
+            "Press **Choose Files** and pick your photo.",
+            "Check that the photo shows under the button.",
+            "Press **Complete Entry**."
+          ],
+          "note": "**Important:** send it at least 15 minutes before the service. A later entry gets no subsidy.",
+          "image": "/user-guide/img/leader-photo.webp",
+          "link": "/trip/"
+        },
+        {
+          "id": "leader-trip-saved",
+          "title": "Check that it was saved",
+          "caption": "The page shows Trip saved and your reference number.",
+          "instructions": [
+            "Read the green message at the top.",
+            "Check the details of the trip.",
+            "Show this page to your Campus Pastor."
+          ],
+          "image": "/user-guide/img/leader-trip-saved.webp",
+          "link": "/history/"
+        },
+        {
+          "id": "leader-trip-error",
+          "title": "If the trip was not saved",
+          "caption": "A red box gives the reason.",
+          "instructions": [
+            "Read the reason and correct the entry.",
+            "Press **Complete Entry** again.",
+            "Still not saved? Press **Copy details for IT support**, then **Report an issue**, and paste them."
+          ],
+          "image": "/user-guide/img/leader-trip-error.webp",
+          "link": "/trip/"
+        },
+        {
+          "id": "leader-vouchers",
+          "title": "Show your voucher",
+          "caption": "You get a code when your Pastor approves the trip.",
+          "instructions": [
+            "Press **Vouchers** in the menu.",
+            "Find the trip by its service and arrival time.",
+            "Show the 7-character code to the Cashier."
+          ],
+          "note": "No voucher shows while a trip is waiting or was rejected.",
+          "image": "/user-guide/img/leader-vouchers.webp",
+          "link": "/vouchers/"
+        },
+        {
+          "id": "leader-history",
+          "title": "Your past trips",
+          "caption": "Every trip is listed, newest first.",
+          "instructions": [
+            "Press **Trip History** in the menu.",
+            "Read **Voucher**. It says **Unreleased** until the Cashier has released it.",
+            "Press **View** to open a trip."
+          ],
+          "image": "/user-guide/img/leader-history.webp",
+          "link": "/history/"
+        },
+        {
+          "id": "leader-confirmation",
+          "title": "Follow one trip",
+          "caption": "The confirmation shows where the trip stands.",
+          "instructions": [
+            "Read the coloured label under the title.",
+            "Go down to **Campus Pastor**, **Cashier** and **Voucher**.",
+            "Press **Back to Trip History**."
+          ],
+          "image": "/user-guide/img/leader-confirmation.webp",
+          "link": "/history/"
+        }
+      ]
+    },
+    {
+      "name": "Accountant",
+      "intro": "Review trips of all campuses and check what was released.",
+      "steps": [
+        {
+          "id": "accounting-home",
+          "title": "Your first page",
+          "caption": "You start on the overview of all campuses.",
+          "instructions": [
+            "Choose the **Campus**, **Service** and **Reporting period**.",
+            "Read **Where the subsidy went**.",
+            "Press **View** on a tile to open its report.",
+            "Press **Export** to save an Excel file."
+          ],
+          "image": "/user-guide/img/accounting-home.webp",
+          "link": "/reports/"
+        },
+        {
+          "id": "accounting-advice",
+          "title": "Act on the advice",
+          "caption": "Recommended for you is lower on the overview.",
+          "instructions": [
+            "Go down to **Recommended for you**.",
+            "Read a card and press its link to open the records.",
+            "Press **Helpful** or **Not relevant**."
+          ],
+          "image": "/user-guide/img/accounting-advice.webp",
+          "link": "/reports/"
+        },
+        {
+          "id": "accounting-campuses",
+          "title": "Compare campuses",
+          "caption": "Campus reports counts trips, attendees and payouts.",
+          "instructions": [
+            "Press **Campus reports** in the side menu.",
+            "Press a column heading to sort.",
+            "Press a campus to see its services and Leaders."
+          ],
+          "note": "Only approved trips are counted.",
+          "image": "/user-guide/img/accounting-campuses.webp",
+          "link": "/reports/campuses/"
+        },
+        {
+          "id": "accounting-payouts",
+          "title": "Subsidy payouts",
+          "caption": "See the subsidy and the amount released for each day.",
+          "instructions": [
+            "Press **Subsidy payouts**.",
+            "Read **Subsidy paid** and **Unpaid subsidy**.",
+            "Press an amount to open its records."
+          ],
+          "image": "/user-guide/img/accounting-payouts.webp",
+          "link": "/reports/payouts/"
+        },
+        {
+          "id": "accounting-leaders",
+          "title": "Leader attendance",
+          "caption": "See how often Leaders use CarGO.",
+          "instructions": [
+            "Press **Leader attendance**.",
+            "Read **Regular**, **Occasional** and **Logged once**.",
+            "Press **By leader** for the list."
+          ],
+          "image": "/user-guide/img/accounting-leaders.webp",
+          "link": "/reports/leaders/"
+        },
+        {
+          "id": "accounting-vehicles",
+          "title": "Vehicle bookings",
+          "caption": "See which vehicles each campus used.",
+          "instructions": [
+            "Press **Vehicle bookings**.",
+            "Read **How campuses get there**.",
+            "Press a number in the table to open its records."
+          ],
+          "image": "/user-guide/img/accounting-vehicles.webp",
+          "link": "/reports/vehicles/"
+        },
+        {
+          "id": "accounting-records",
+          "title": "Find any trip",
+          "caption": "This page lists every trip.",
+          "instructions": [
+            "Press **Cashier / Pastor records**.",
+            "Search, or choose a **Campus**, **Service** or **Period**.",
+            "Press **View** or **Remarks** on a row.",
+            "Press **Export records** to save the list."
+          ],
+          "image": "/user-guide/img/accounting-records.webp",
+          "link": "/reports/records/"
+        },
+        {
+          "id": "accounting-reconcile",
+          "title": "Reconcile",
+          "caption": "Compare each release with the 50% due.",
+          "instructions": [
+            "Press **Reconcile**.",
+            "Press **Matched**, **Above entitlement** or **Below entitlement** to filter.",
+            "Read **Difference** and **Status**.",
+            "Press **Export** to save the list."
+          ],
+          "image": "/user-guide/img/accounting-reconcile.webp",
+          "link": "/reports/reconcile/"
+        },
+        {
+          "id": "accounting-definitions",
+          "title": "What a figure means",
+          "caption": "Data definitions explains each number.",
+          "instructions": [
+            "Press **Data definitions** at the bottom of the side menu.",
+            "Find the name of the figure and read its meaning."
+          ],
+          "image": "/user-guide/img/accounting-definitions.webp",
+          "link": "/reports/definitions/"
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "intro": "Manage accounts, fares, permissions and the system.",
+      "steps": [
+        {
+          "id": "admin-home",
+          "title": "Your first page",
+          "caption": "You start on the overview. The side menu holds the admin pages.",
+          "instructions": [
+            "Use **Workspace** for the reports.",
+            "Use **Just for you** for the admin pages.",
+            "Scroll the side menu to see the lower pages."
+          ],
+          "note": "What an Admin can open depends on **User permissions**. The System Admin always has every page.",
+          "image": "/user-guide/img/admin-home.webp",
+          "link": "/reports/"
+        },
+        {
+          "id": "admin-password",
+          "title": "Confirm your password",
+          "caption": "Pages that change important data ask for your password.",
+          "instructions": [
+            "Type your **Password**.",
+            "Press **Confirm**."
+          ],
+          "note": "You are not asked again for 15 minutes. Deleting asks every time.",
+          "image": "/user-guide/img/admin-password.webp",
+          "link": "/reports/manage/"
+        },
+        {
+          "id": "admin-manage",
+          "title": "Manage data",
+          "caption": "All lists of CarGO are here.",
+          "instructions": [
+            "Press **Manage data** in the side menu.",
+            "Choose a list, such as **User accounts** or **Vehicles**.",
+            "Search for a row, then press **View**.",
+            "Press **Add** for a new row."
+          ],
+          "note": "Every change is written to the audit log.",
+          "image": "/user-guide/img/admin-manage.webp",
+          "link": "/reports/manage/"
+        },
+        {
+          "id": "admin-add-user",
+          "title": "Add an account",
+          "caption": "Use this for every role except new Leaders, who sign up themselves.",
+          "instructions": [
+            "Open **User accounts** and press **Add**.",
+            "Type the **Email** and the name.",
+            "Choose the **Type** (the role) and the **Campus**.",
+            "Tick **Active** and type a password, then press **Save**."
+          ],
+          "note": "For a Leader, also tick **Is active leader**.",
+          "image": "/user-guide/img/admin-add-user.webp",
+          "link": "/reports/manage/"
+        },
+        {
+          "id": "admin-change-row",
+          "title": "Change or delete a row",
+          "caption": "View opens the row in a window.",
+          "instructions": [
+            "Press **View** on the row.",
+            "Change what you need and press **Save**.",
+            "Or press **Delete** and follow the warning."
+          ],
+          "note": "**Careful:** deleting an account also deletes its trips. To keep them, untick **Active** instead.",
+          "image": "/user-guide/img/admin-change-row.webp",
+          "link": "/reports/manage/"
+        },
+        {
+          "id": "admin-fares",
+          "title": "Fare matrix",
+          "caption": "Fares are set for each city, campus and vehicle.",
+          "instructions": [
+            "Press **Fare matrix** in the side menu.",
+            "Find the fare with the search or the filters.",
+            "Press **Edit** on the row.",
+            "Press **Add or delete fares** for a new one."
+          ],
+          "note": "The subsidy is 50% of the fare.",
+          "image": "/user-guide/img/admin-fares.webp",
+          "link": "/reports/fares/"
+        },
+        {
+          "id": "admin-edit-fare",
+          "title": "Change a fare",
+          "caption": "Only people allowed to edit fares see the Edit button.",
+          "instructions": [
+            "Press **Edit** on the fare.",
+            "Type the new **Peso price**.",
+            "Press **Save**."
+          ],
+          "image": "/user-guide/img/admin-edit-fare.webp",
+          "link": "/reports/fares/"
+        },
+        {
+          "id": "admin-permissions",
+          "title": "What each role may do",
+          "caption": "The Role matrix decides who can do what.",
+          "instructions": [
+            "Press **User permissions** in the side menu.",
+            "Tick or untick a permission under a role.",
+            "The change is saved at once."
+          ],
+          "image": "/user-guide/img/admin-permissions.webp",
+          "link": "/reports/settings/"
+        },
+        {
+          "id": "admin-person",
+          "title": "One person's permissions",
+          "caption": "You can give one person more or less than their role.",
+          "instructions": [
+            "Go down to **People** and search for the person.",
+            "Press **View**.",
+            "Under **User matrix**, change **This person**.",
+            "Press **Edit account details** to change the account."
+          ],
+          "image": "/user-guide/img/admin-person.webp",
+          "link": "/reports/settings/"
+        },
+        {
+          "id": "admin-issues",
+          "title": "Reported issues",
+          "caption": "Problems that people report arrive here.",
+          "instructions": [
+            "Press **Issues** in the side menu.",
+            "Press a row to open it.",
+            "Set the **Status** and **Assigned to**.",
+            "Write a reply and press **Add message**."
+          ],
+          "image": "/user-guide/img/admin-issues.webp",
+          "link": "/reports/issues/"
+        },
+        {
+          "id": "admin-audit",
+          "title": "Audit log",
+          "caption": "See who did what and when.",
+          "instructions": [
+            "Press **Audit log** in the side menu.",
+            "Search, or choose an **Action** or a person.",
+            "Press **View** on a row for the details."
+          ],
+          "image": "/user-guide/img/admin-audit.webp",
+          "link": "/reports/audit/"
+        },
+        {
+          "id": "admin-health",
+          "title": "System health",
+          "caption": "See if CarGO and its checks are working.",
+          "instructions": [
+            "Press **System health** in the side menu.",
+            "Look for **Problem** under **Status**.",
+            "Press **Run checks again** after a fix."
+          ],
+          "image": "/user-guide/img/admin-health.webp",
+          "link": "/reports/health/"
+        },
+        {
+          "id": "admin-signins",
+          "title": "Sign-ins",
+          "caption": "See who signed in and who keeps failing.",
+          "instructions": [
+            "Press **Sign-ins** in the side menu.",
+            "Read the totals and the graph.",
+            "Go down to **People** to find one person."
+          ],
+          "image": "/user-guide/img/admin-signins.webp",
+          "link": "/reports/signins/"
+        },
+        {
+          "id": "admin-backups",
+          "title": "Backups",
+          "caption": "CarGO makes a backup every hour.",
+          "instructions": [
+            "Press **Backups** in the side menu.",
+            "Press **Back up now** before a big change.",
+            "Press **Restore** only when you must go back."
+          ],
+          "note": "**Careful:** Restore replaces the live data with the chosen backup.",
+          "image": "/user-guide/img/admin-backups.webp",
+          "link": "/reports/backups/"
+        },
+        {
+          "id": "admin-alerts",
+          "title": "Send alerts to Teams",
+          "caption": "CarGO can post its alerts in a Teams channel.",
+          "instructions": [
+            "Press **Alerts** and go down to **Send alerts to Microsoft Teams**.",
+            "Paste the webhook link of the channel.",
+            "Set the **Send times**, for example 08:00, 12:00.",
+            "Press **Save**, then **Send test message**."
+          ],
+          "image": "/user-guide/img/admin-alerts.webp",
+          "link": "/reports/alerts/"
+        },
+        {
+          "id": "admin-email",
+          "title": "Weekly report email",
+          "caption": "CarGO writes the weekly report for you.",
+          "instructions": [
+            "Press **Management email** in the side menu.",
+            "Choose the **Week** and type **To** and **Cc**.",
+            "Read the preview. Press **Edit email** to change it.",
+            "Press **Send with Brevo**."
+          ],
+          "note": "The email goes out at once.",
+          "image": "/user-guide/img/admin-email.webp",
+          "link": "/reports/email/"
+        }
+      ]
+    },
+    {
+      "name": "Management",
+      "intro": "Watch trips, arrivals and issues of all campuses.",
+      "steps": [
+        {
+          "id": "management-home",
+          "title": "Your first page",
+          "caption": "You start on the overview of all campuses.",
+          "instructions": [
+            "Read **Trip Approvals** and **Arrivals** at the top.",
+            "Choose the **Campus**, **Service** and **Reporting period**.",
+            "Press **View** on a tile to open its report.",
+            "Press **Export** to save an Excel file."
+          ],
+          "image": "/user-guide/img/management-home.webp",
+          "link": "/reports/"
+        },
+        {
+          "id": "management-approvals",
+          "title": "Trips waiting for approval",
+          "caption": "See where trips are waiting. Pastors make the decision.",
+          "instructions": [
+            "Press **Trip Approvals** in the side menu.",
+            "Read **Where they are waiting**.",
+            "Follow up with the Pastor of that campus."
+          ],
+          "image": "/user-guide/img/management-approvals.webp",
+          "link": "/reports/approvals/"
+        },
+        {
+          "id": "management-liveboard",
+          "title": "Live board",
+          "caption": "See today's vehicles as they arrive.",
+          "instructions": [
+            "Press **Live board** in the side menu.",
+            "Press a campus card to see only that campus.",
+            "Read the **Status** of each arrival."
+          ],
+          "note": "The page checks for new trips every 30 seconds.",
+          "image": "/user-guide/img/management-liveboard.webp",
+          "link": "/reports/liveboard/"
+        },
+        {
+          "id": "management-roster",
+          "title": "Service roster",
+          "caption": "See the Leaders and who arrived.",
+          "instructions": [
+            "Press **Service roster** in the side menu.",
+            "Choose the date and the service.",
+            "Filter by Leader, campus or service."
+          ],
+          "image": "/user-guide/img/management-roster.webp",
+          "link": "/reports/roster/"
+        },
+        {
+          "id": "management-campuses",
+          "title": "Compare campuses",
+          "caption": "Campus reports counts trips, attendees and payouts.",
+          "instructions": [
+            "Press **Campus reports** in the side menu.",
+            "Press a column heading to sort.",
+            "Press a campus to see its services and Leaders."
+          ],
+          "image": "/user-guide/img/management-campuses.webp",
+          "link": "/reports/campuses/"
+        },
+        {
+          "id": "management-leaders",
+          "title": "Leader attendance",
+          "caption": "See which Leaders bring members.",
+          "instructions": [
+            "Press **Leader attendance** in the side menu.",
+            "Read **Regular**, **Occasional** and **Logged once**.",
+            "Press **By leader** for the list."
+          ],
+          "image": "/user-guide/img/management-leaders.webp",
+          "link": "/reports/leaders/"
+        },
+        {
+          "id": "management-issues",
+          "title": "Reported issues",
+          "caption": "Problems to solve are listed here.",
+          "instructions": [
+            "Press **Issues** in the side menu.",
+            "Use **Search issues** to find one.",
+            "Press a row to open it."
+          ],
+          "image": "/user-guide/img/management-issues.webp",
+          "link": "/reports/issues/"
+        },
+        {
+          "id": "management-log-issue",
+          "title": "Add an issue",
+          "caption": "Log a problem that someone told you about.",
+          "instructions": [
+            "Press **Log an issue**.",
+            "Type the **Subject** and choose the **Campus**.",
+            "Type the **Details**, then press **Log issue**."
+          ],
+          "image": "/user-guide/img/management-log-issue.webp",
+          "link": "/reports/issues/"
+        },
+        {
+          "id": "management-follow-issue",
+          "title": "Follow up an issue",
+          "caption": "Keep the status up to date.",
+          "instructions": [
+            "Open the issue.",
+            "Choose the **Status** and **Assigned to**.",
+            "Write a note and press **Add message**."
+          ],
+          "image": "/user-guide/img/management-follow-issue.webp",
+          "link": "/reports/issues/"
+        },
+        {
+          "id": "management-alerts",
+          "title": "Alerts",
+          "caption": "Alerts point to what needs attention.",
+          "instructions": [
+            "Press **Alerts** in the side menu.",
+            "Press an alert to open the records behind it.",
+            "Press **Mark as read** when you are done."
+          ],
+          "image": "/user-guide/img/management-alerts.webp",
+          "link": "/reports/alerts/"
+        }
+      ]
+    }
+  ]
+}

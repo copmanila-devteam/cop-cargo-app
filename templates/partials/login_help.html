@@ -5,14 +5,44 @@
 
     <div data-login-help-step="start">
         <p class="text-muted mb-3">Choose what fits you.</p>
-        <p class="mb-3"><a class="fw-semibold text-success" href="/static/user-guide/index.html">Open the user guide with pictures</a></p>
         <div class="login-help-choices">
+            <button type="button" class="login-help-choice" data-login-help-go="howto">Show me how to use CarGO (with pictures)</button>
             <button type="button" class="login-help-choice" data-login-help-go="password">I forgot my password</button>
             <button type="button" class="login-help-choice" data-login-help-go="leader">I am a Leader and I cannot sign in</button>
             <button type="button" class="login-help-choice" data-login-help-go="staff">I am a Pastor, Cashier or staff and I cannot sign in</button>
             <button type="button" class="login-help-choice" data-login-help-go="new">I do not have an account yet</button>
             <button type="button" class="login-help-choice" data-login-help-report>Something else is wrong (Report an issue)</button>
         </div>
+    </div>
+
+    {# The general steps of the user guide. Role steps are only in the guide inside CarGO, after signing in. #}
+    <div data-login-help-step="howto" hidden>
+        <h3 class="h6 fw-bold mt-3">How to use CarGO</h3>
+        <div class="login-help-wizard" id="login-help-wizard">
+            <p class="login-help-wizard-count" id="login-help-wizard-count">Loading the steps...</p>
+            <strong class="login-help-wizard-title" id="login-help-wizard-title"></strong>
+            <div class="login-help-wizard-body">
+            <div class="login-help-picture" id="login-help-picture" hidden>
+                <img id="login-help-wizard-image" alt="" title="Press to zoom in">
+                <button type="button" class="login-help-zoom-in" id="login-help-zoom-in" title="Zoom in" aria-label="Zoom in on the picture"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.3 15.3 20.5 20.5M10.5 7.8v5.4M7.8 10.5h5.4"/></svg></button>
+            </div>
+            <div class="login-help-wizard-text">
+                <p class="mb-2" id="login-help-wizard-caption"></p>
+                <ol class="login-help-steps mb-0" id="login-help-wizard-instructions"></ol>
+                <p class="login-help-wizard-tip" id="login-help-wizard-tip" hidden></p>
+            </div>
+            </div>
+            {# Zoom in: the picture as large as the screen allows, on a dark background. Close returns to the step. #}
+            <div class="login-help-zoom" id="login-help-zoom" hidden role="dialog" aria-modal="true" aria-label="Picture zoomed in">
+                <button type="button" class="login-help-zoom-close" id="login-help-zoom-close">Close &times;</button>
+                <img id="login-help-zoom-image" alt="">
+            </div>
+            <div class="login-help-wizard-buttons">
+                <button type="button" class="btn btn-outline-success" id="login-help-wizard-previous" disabled>Previous</button>
+                <button type="button" class="btn btn-success" id="login-help-wizard-next">Next</button>
+            </div>
+        </div>
+        <p class="text-muted small mt-2 mb-0" id="login-help-wizard-note">After you sign in, press the book button at the top of any page for the steps of your own role.</p>
     </div>
 
     <div data-login-help-step="password" hidden>
@@ -71,6 +101,49 @@
     .login-help-steps { padding-left: 1.3rem; }
     .login-help-steps li { margin-bottom: 8px; line-height: 1.45; }
 </style>
+<style>
+    .login-help-wizard-count { margin: 0 0 4px; color: #63716b; font-size: 13px; font-weight: 600; }
+    .login-help-picture { position: relative; margin-bottom: 12px; padding: 8px; background: #f3f6f4; border-radius: 8px; }
+    .login-help-picture[hidden] { display: none; }
+    .login-help-picture img { display: block; max-width: 100%; max-height: 30vh; max-height: 30dvh; margin: 0 auto; object-fit: contain; cursor: zoom-in; }
+    .login-help-wizard-title { display: block; margin-bottom: 8px; font-size: 18px; }
+    .login-help-wizard-tip { margin: 8px 0 0; padding: 8px 12px; background: #e6f3ed; border-radius: 8px; }
+    .login-help-wizard-tip[hidden] { display: none; }
+    .login-help-steps li::marker { color: #0a7d5a; font-weight: 700; }
+    .login-help-wizard-body { display: flex; flex-direction: column-reverse; gap: 10px; margin-bottom: 10px; }
+    .login-help-picture { margin-bottom: 0; }
+    @media (min-width: 768px) {
+        .login-help-dialog.is-picture-guide { max-width: 52rem; }
+        .login-help-wizard-body { flex-direction: row; gap: 20px; }
+        .login-help-wizard-body > * { flex: 1 1 50%; min-width: 0; }
+        .login-help-wizard-body .login-help-picture img { max-height: 52vh; }
+    }
+    @media (max-width: 575.98px) {
+        /* On a phone the picture guide uses the whole screen; the picture takes the room that is left. */
+        .login-help-dialog.is-picture-guide[open] { display: flex; flex-direction: column; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0.75rem 1rem; border-radius: 0; }
+        .is-picture-guide #login-help-title, .is-picture-guide [data-login-help-step="howto"] > h3 { display: none; }
+        .is-picture-guide [data-login-help-step="howto"]:not([hidden]), .is-picture-guide .login-help-wizard { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+        .is-picture-guide .login-help-wizard-body { flex: 1 1 auto; justify-content: flex-end; min-height: 0; }
+        .is-picture-guide .login-help-picture { flex: 1 1 auto; min-height: 7rem; display: flex; }
+        .is-picture-guide .login-help-picture[hidden] { display: none; }
+        .is-picture-guide .login-help-picture img { flex: 1 1 auto; min-width: 0; min-height: 0; width: 100%; height: 100%; max-height: none; }
+        .is-picture-guide .login-help-steps li { margin-bottom: 4px; line-height: 1.35; }
+        .is-picture-guide > .mt-4 { margin-top: 0.5rem !important; }
+    }
+    .login-help-zoom-in { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 2px solid #0a7d5a; border-radius: 50%; background: #fff; color: #0a7d5a; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); cursor: pointer; }
+    .login-help-zoom-in:hover { background: #e6f3ed; }
+    .login-help-zoom-in:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+    .login-help-zoom { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 4.5rem 0.5rem 0.5rem; background: rgba(0, 0, 0, 0.92); }
+    .login-help-zoom[hidden] { display: none; }
+    .login-help-zoom img { max-width: 100%; max-height: 100%; margin: 0; border: 0; border-radius: 8px; background: #fff; object-fit: contain; cursor: default; }
+    .login-help-zoom.is-wide-picture { justify-content: flex-start; overflow-x: auto; }
+    .login-help-zoom.is-wide-picture img { max-width: none; height: 75vh; }
+    .login-help-zoom-close { position: fixed; top: 12px; right: 12px; min-height: 52px; padding: 8px 22px; font: 700 18px/1 Inter, system-ui, sans-serif; border: 2px solid #fff; border-radius: 8px; background: #fff; color: #15211c; cursor: pointer; }
+    .login-help-zoom-close:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+    .login-help-wizard-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .login-help-wizard-buttons .btn, #login-help-back, #login-help-close { font-weight: 700; }
+</style>
+<script src="{% static 'user-guide/guide-step.js' %}?v={{ app_version }}"></script>
 <script>
 (function () {
     'use strict';
@@ -82,14 +155,85 @@
     function showStep(stepName) {
         steps.forEach(function (step) { step.hidden = step.getAttribute('data-login-help-step') !== stepName; });
         backButton.hidden = stepName === 'start';
+        // The picture guide needs more room than the other help steps.
+        dialog.classList.toggle('is-picture-guide', stepName === 'howto');
     }
 
     document.getElementById('login-help-open').addEventListener('click', function () { showStep('start'); dialog.showModal(); });
     document.getElementById('login-help-close').addEventListener('click', function () { dialog.close(); });
     backButton.addEventListener('click', function () { showStep('start'); });
     dialog.querySelectorAll('[data-login-help-go]').forEach(function (choice) {
-        choice.addEventListener('click', function () { showStep(choice.getAttribute('data-login-help-go')); });
+        choice.addEventListener('click', function () {
+            const stepName = choice.getAttribute('data-login-help-go');
+            if (stepName === 'howto') loadGeneralGuideSteps();
+            showStep(stepName);
+        });
     });
+
+    /** "How to use CarGO": a wizard of the general steps, one step and picture at a time. */
+    let generalSteps = [];
+    let shownGeneralStepIndex = 0;
+    const wizardCount = document.getElementById('login-help-wizard-count');
+    const wizardTitle = document.getElementById('login-help-wizard-title');
+    const wizardCaption = document.getElementById('login-help-wizard-caption');
+    const wizardInstructions = document.getElementById('login-help-wizard-instructions');
+    const wizardTip = document.getElementById('login-help-wizard-tip');
+    const wizardImage = document.getElementById('login-help-wizard-image');
+    const wizardPrevious = document.getElementById('login-help-wizard-previous');
+    const wizardNext = document.getElementById('login-help-wizard-next');
+
+    function showGeneralStep(stepIndex) {
+        shownGeneralStepIndex = stepIndex;
+        const step = generalSteps[stepIndex];
+        wizardCount.textContent = 'Step ' + (stepIndex + 1) + ' of ' + generalSteps.length;
+        wizardTitle.textContent = step.title;
+        window.CargoGuideStep.showStepText(step, wizardCaption, wizardInstructions, wizardTip);
+        dialog.scrollTop = 0;
+        wizardImage.src = step.image;
+        wizardImage.alt = step.title;
+        document.getElementById('login-help-picture').hidden = false;
+        document.getElementById('login-help-wizard-note').hidden = stepIndex !== 0;
+        wizardPrevious.disabled = stepIndex === 0;
+        wizardNext.textContent = stepIndex === generalSteps.length - 1 ? 'Done' : 'Next';
+    }
+
+    const zoomView = document.getElementById('login-help-zoom');
+    const zoomImage = document.getElementById('login-help-zoom-image');
+    const zoomInButton = document.getElementById('login-help-zoom-in');
+    const zoomCloseButton = document.getElementById('login-help-zoom-close');
+    function openZoomView() {
+        zoomImage.src = wizardImage.src;
+        zoomImage.alt = wizardImage.alt;
+        zoomView.hidden = false;
+        window.CargoGuideStep.fitZoomedPicture(zoomView, zoomImage);
+        zoomCloseButton.focus();
+    }
+    function closeZoomView() {
+        zoomView.hidden = true;
+        zoomInButton.focus();
+    }
+    zoomInButton.addEventListener('click', openZoomView);
+    wizardImage.addEventListener('click', openZoomView);
+    zoomCloseButton.addEventListener('click', closeZoomView);
+    zoomView.addEventListener('click', function (clickEvent) { if (clickEvent.target === zoomView) closeZoomView(); });
+    // Escape closes the zoomed picture first, not the whole help window.
+    dialog.addEventListener('cancel', function (cancelEvent) {
+        if (!zoomView.hidden) { cancelEvent.preventDefault(); closeZoomView(); }
+    });
+
+    wizardPrevious.addEventListener('click', function () { if (shownGeneralStepIndex > 0) showGeneralStep(shownGeneralStepIndex - 1); });
+    wizardNext.addEventListener('click', function () {
+        if (shownGeneralStepIndex < generalSteps.length - 1) showGeneralStep(shownGeneralStepIndex + 1);
+        else showStep('start');
+    });
+
+    function loadGeneralGuideSteps() {
+        if (generalSteps.length) { showGeneralStep(0); return; }
+        fetch('/user-guide/general.json').then(function (response) { return response.json(); }).then(function (guideData) {
+            generalSteps = guideData.roles.flatMap(function (role) { return role.steps; });
+            if (generalSteps.length) showGeneralStep(0);
+        }).catch(function () { wizardCount.textContent = 'The steps could not be loaded. Check your connection and try again.'; });
+    }
     // Report a problem lives in its own dialog (partials/report_problem.html): close this one and press its button.
     dialog.querySelectorAll('[data-login-help-report]').forEach(function (reportButton) {
         reportButton.addEventListener('click', function () {

@@ -1,0 +1,54 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>CarGO user guide</title>
+  <link rel="stylesheet" href="{% static 'user-guide/guide.css' %}?v={{ app_version }}">
+</head>
+<body>
+{% include 'partials/cargo_loader.html' %}
+  <main class="guide-page">
+    <a id="guide-back" class="guide-back" href="/">&larr; Back to CarGO</a>
+    <h1>CarGO user guide</h1>
+    <p>These are the steps for your account. Press Show on any step to see a picture and what to do, one by one.</p>
+    <button id="save-guide-offline" type="button" class="guide-save-button">Save guide for offline use</button>
+    <p id="guide-save-status" role="status" aria-live="polite"></p>
+    <nav id="guide-roles" class="guide-roles" aria-label="Sections"></nav>
+    <section id="guide-steps" aria-live="polite"></section>
+  </main>
+
+  <div id="guide-modal" class="guide-modal" hidden role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="guide-modal-body">
+      <h2 id="guide-modal-title" class="guide-modal-title" tabindex="-1"></h2>
+      <div id="guide-modal-scroll" class="guide-modal-scroll">
+        <div class="guide-picture">
+          <img id="guide-modal-image" alt="" title="Press to zoom in">
+          <button type="button" id="guide-zoom-in" class="guide-zoom-in" title="Zoom in" aria-label="Zoom in on the picture"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.3 15.3 20.5 20.5M10.5 7.8v5.4M7.8 10.5h5.4"/></svg></button>
+        </div>
+        <div class="guide-text">
+          <p id="guide-modal-caption" class="guide-caption"></p>
+          <ol id="guide-modal-instructions" class="guide-instructions"></ol>
+          <p id="guide-modal-note" class="guide-note" hidden></p>
+        </div>
+      </div>
+      <div class="guide-modal-buttons">
+        <button type="button" id="guide-previous-step">Back</button>
+        <button type="button" id="guide-next-step">Next</button>
+        <a id="guide-show-me" class="guide-show-me" href="/" hidden>Show me</a>
+        <button type="button" id="guide-close-step" class="guide-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  {# Zoom in: the picture as large as the screen allows, on a dark background. Close returns to the step. #}
+  <div id="guide-zoom" class="guide-zoom" hidden role="dialog" aria-modal="true" aria-label="Picture zoomed in">
+    <button type="button" id="guide-zoom-close" class="guide-zoom-close">Close &times;</button>
+    <img id="guide-zoom-image" alt="">
+  </div>
+
+  <script src="{% static 'user-guide/guide-step.js' %}?v={{ app_version }}"></script>
+  <script src="{% static 'user-guide/guide.js' %}?v={{ app_version }}"></script>
+</body>
+</html>

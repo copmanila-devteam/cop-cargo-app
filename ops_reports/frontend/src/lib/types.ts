@@ -46,7 +46,7 @@ export interface ApiResponse {
   /** Pending and rejected bookings in the same range (approved ones are in `records`). */
   approvals?: ApprovalItem[];
   /** Who is signed in (sent by the portal API). can_settings = may open Settings & permissions (Admin only). */
-  viewer?: { email: string; name?: string; type: string; role: string; can_settings: boolean; permissions?: string[]; campus?: string; csrf?: string; logout_url?: string;
+  viewer?: { email: string; name?: string; type: string; role: string; can_settings: boolean; permissions?: string[]; campus?: string; csrf?: string; logout_url?: string; it_request_form_url?: string;
     /** The original Pastor and Cashier pages this person may open. Two entries: they can switch between them. */
     role_views?: { key: string; label: string; url: string }[] };
 }

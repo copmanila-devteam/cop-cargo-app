@@ -53,7 +53,7 @@ function IssueDialog({ issueId, list, onClose, onChanged }: { issueId: number; l
   };
   const issue = detail?.issue;
   return (
-    <div className="modal-back" onClick={onClose}>
+    <div className="modal-back as-side" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-label="Issue details" onClick={event => event.stopPropagation()}>
         <header className="modal-head">
           <div><h3>{issue?.subject ?? 'Loading…'}</h3>{issue ? <p className="sub">{[issue.campus, `Opened ${issue.created_at}`, issue.raised_by && `by ${issue.raised_by}`].filter(Boolean).join(' · ')}</p> : null}</div>
@@ -70,7 +70,7 @@ function IssueDialog({ issueId, list, onClose, onChanged }: { issueId: number; l
             {issue.page_url ? <p><b>Page</b> <span className="issue-report-value">{issue.page_url}</span></p> : null}
             {issue.browser ? <p><b>Browser</b> <span className="issue-report-value">{issue.browser}</span></p> : null}
             {issue.has_screenshot ? <a href={`/reports/api/issues/${issue.id}/screenshot/`} target="_blank" rel="noopener noreferrer" title="Open the screenshot in a new tab">
-              <img src={`/reports/api/issues/${issue.id}/screenshot/`} alt="Screenshot sent with the report" /></a> : null}
+              <img data-full-screen src={`/reports/api/issues/${issue.id}/screenshot/`} alt="Screenshot sent with the report" /></a> : null}
           </div> : null}
           {detail ? (detail.messages.length
             ? <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>{detail.messages.map(message => <li key={message.id}><b>{message.author}</b> <span className="sub">{message.created_at}</span><br /><span className="issue-message-body">{message.body}</span></li>)}</ol>

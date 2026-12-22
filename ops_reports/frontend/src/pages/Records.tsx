@@ -9,8 +9,6 @@ import { VIEWER, approveBooking, approveLeader, fetchPendingBookings, fetchPendi
 import { DebouncedInput } from '../components/DebouncedInput';
 import { ALL_ROWS } from '../lib/useTable';
 import { canFilterByCampus, canSeeAmounts, recordsLabel, recordsTabsFor, roleFromViewer, type RecordsTab } from '../lib/roles';
-import { currentExportWeek, exportWeeksOf } from '../lib/exportWeeks';
-import { todayOf } from '../lib/liveBoard';
 import { pLabel, selectableWeeks } from '../lib/dataset';
 import { isoWeek } from '../lib/email';
 import type { Flag, RecordFilter, Trip } from '../lib/types';
@@ -32,28 +30,6 @@ const CHIP_LABEL: Record<keyof RecordFilter, (value: string) => string> = {
   leader: value => 'Leader: ' + value, campus: value => 'Campus: ' + value, vehicle: value => 'Vehicle: ' + value,
   service: value => value + ' service', flag: value => FLAG_LABEL[value],
 };
-
-/** Weeks the portal's Export offers, "Week 1" to "Week 52", exactly as in the original Approval history page. */
-
-/** The Pastor's Export, the same Week choice and Export button as the original Approval history page.
- *  It posts to the same portal address, so the browser downloads the identical Excel file. */
-function WeekExportForm() {
-  const { dataset } = useReports();
-  const today = todayOf(dataset);
-  // Opens on the calendar week that holds today (Monday to Sunday, the same CW as the Period filter); each week shows its dates
-  const exportWeeks = exportWeeksOf(today);
-  return (
-    <form className="export-form" method="POST" action="/approval-history/">
-      <input type="hidden" name="csrfmiddlewaretoken" value={VIEWER?.csrf || ''} />
-      <label>Week
-        <Combobox name="week" defaultValue={currentExportWeek(today).name}>
-          {exportWeeks.map(week => <option key={week.name} value={week.name}>{week.label}</option>)}
-        </Combobox>
-      </label>
-      <button type="submit" className="btn-export">Export</button>
-    </form>
-  );
-}
 
 function RecordsTable() {
   const { dataset, ui, setUi, settings, scope } = useReports();
@@ -89,7 +65,7 @@ function RecordsTable() {
       <DrillContext noun={matchingTrips.length === 1 ? 'record' : 'records'} count={matchingTrips.length} amount={money ? matchingTrips.reduce((total, trip) => total + trip.releasedAmount, 0) : undefined} />
       <div className="card strip sum">
         <div><span>Source entries</span><b>{num(dataset.rows.length)}</b><em>{num(matchingTrips.length)} match the filters</em></div>
-        <div><span>This page only · {pageTrips.length} records</span><b style={{ fontSize: 16 }}>{pageTrips.length ? (ds2[0] === ds2[ds2.length - 1] ? dateLabel(ds2[0]) : dShort(ds2[0]) + '–' + dateLabel(ds2[ds2.length - 1])) : '–'}</b></div>
+        <div><span>This page only · {pageTrips.length} records</span><b className="date-range" style={{ fontSize: 16 }}>{pageTrips.length ? (ds2[0] === ds2[ds2.length - 1] ? dateLabel(ds2[0]) : dShort(ds2[0]) + '–' + dateLabel(ds2[ds2.length - 1])) : '–'}</b></div>
         {money ? <><div><span>Subsidy · page subtotal</span><b>{peso2(totals.requested)}</b></div>
         <div><span>Released · page subtotal</span><b style={{ color: 'var(--accent)' }}>{peso2(totals.released)}</b></div></> : null}
         <div><span>Booking approvals · {pLabel(dataset, ui.period)}</span><b>{num(approvalTotals.approved)}</b>
@@ -98,9 +74,8 @@ function RecordsTable() {
       <div className="card flush">
         <div className="hd"><div><h2>{recordsLabel(VIEWER)}</h2><p className="sub">{pageTrips.length} visible source records · Original values retained · All amounts in PHP</p></div>
           <span className="sub">Arrival · {ui.sort.k === 'timestamp' && ui.sort.d < 0 ? 'Newest first' : 'Custom sort'}</span></div>
-        {roleFromViewer(VIEWER) === 'pastor' ? <WeekExportForm /> : null}
         <div className="filters" style={{ padding: '0 22px 16px' }}>
-          <label>Search records<DebouncedInput type="search" placeholder="Search leader, origin or voucher" value={ui.q} style={{ minWidth: 240 }} onValue={typedText => setUi({ q: typedText, page: 1 })} /></label>
+          <label>Search records<DebouncedInput type="search" placeholder="Search leader, origin or voucher" value={ui.q} style={{ minWidth: 'min(240px, 100%)' }} onValue={typedText => setUi({ q: typedText, page: 1 })} /></label>
           {canFilterByCampus(VIEWER) ? <label>Campus<Combobox value={ui.f.campus ?? ui.campus} onChange={event => setUi(state => ({ campus: event.target.value, f: { ...state.f, campus: undefined }, page: 1 }))}>
             <option value="All">All campuses</option>{dataset.campuses.map(campus => <option key={campus}>{campus}</option>)}</Combobox></label> : null}
           <label>Service<Combobox value={ui.service} onChange={event => setUi({ service: event.target.value, page: 1 })}>
@@ -146,7 +121,7 @@ function RecordsTable() {
                 <td className="c">{trip.isCompleted ? <span className="ck" title="Marked completed in the portal">✓</span> : <span className="ck no" title="Not marked completed">–</span>}</td>
                 <td className="l">{trip.voucherCode || <span className="na">None</span>}</td>
                 <td className="l"><span className="acts">
-                  <button className="a-view" onClick={event => { event.stopPropagation(); open(trip.id, 'view'); }}>View</button>
+                  <button className="a-view" onClick={event => { event.stopPropagation(); open(trip.id, 'view'); }}>Expand</button>
                   <button className={`a-rem ${remarkCountOf(trip) ? '' : 'none'}`} onClick={event => { event.stopPropagation(); open(trip.id, 'rem'); }}>Remarks <i>{remarkCountOf(trip)}</i></button>
                 </span></td>
               </tr>
@@ -256,14 +231,15 @@ function PendingBookingsTab() {
         <p className="sub">{payload ? `${payload.stats.pending} waiting · ${payload.stats.approved} approved · ${payload.stats.total} bookings in all` : 'Bookings waiting for your decision'}</p></div>
         <button className="btn ghost" onClick={reload} disabled={isLoading}>{isLoading ? 'Loading…' : 'Refresh'}</button></div>
       <div className="filters" style={{ padding: '0 22px 16px' }}>
-        <label>Search<DebouncedInput type="search" placeholder="Search leader or campus" value={searchTerm} style={{ minWidth: 240 }} onValue={setSearchTerm} /></label>
+        <label>Search<DebouncedInput type="search" placeholder="Search leader or campus" value={searchTerm} style={{ minWidth: 'min(240px, 100%)' }} onValue={setSearchTerm} /></label>
         <label>Service<Combobox value={serviceFilter} onChange={event => setServiceFilter(event.target.value)}>
           <option value="">All services</option><option value="regular">Regular service</option><option value="special">Special event</option></Combobox></label>
       </div>
       {errorMessage ? <div className="empty" role="alert">{errorMessage}</div> : bookings.length ? (
         <div className="scroll"><table><thead><tr><th>#</th><th className="l">Leader</th><th className="l">Date & time arrived</th><th className="l">Campus</th><th className="l">Service</th><th className="l">Vehicle</th><th>Passengers</th><th className="l">Actions</th></tr></thead><tbody>
           {bookings.map((booking, index) => (
-            <tr key={booking.id}>
+            <tr key={booking.id} className="row" tabIndex={0} role="button" onClick={() => setViewedBooking(booking)}
+              onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); setViewedBooking(booking); } }}>
               <td style={{ color: 'var(--muted)' }}>{index + 1}</td>
               <td className="l"><b>{booking.leader_first_name} {booking.leader_last_name}</b></td>
               <td className="l">{booking.time_arrived ?? booking.date}</td>
@@ -272,21 +248,21 @@ function PendingBookingsTab() {
               <td className="l">{booking.vehicle ?? '–'}</td>
               <td>{booking.users_count}</td>
               <td className="l"><span className="acts">
-                <button className="a-view" onClick={() => setViewedBooking(booking)}>View</button>
-                <button className="a-rem" onClick={() => askToDecide(booking, false)}>Approve</button>
-                <button className="a-rem danger" onClick={() => askToDecide(booking, true)}>Reject</button>
+                <button className="a-view" onClick={event => { event.stopPropagation(); setViewedBooking(booking); }}>Expand</button>
+                <button className="a-rem" onClick={event => { event.stopPropagation(); askToDecide(booking, false); }}>Approve</button>
+                <button className="a-rem danger" onClick={event => { event.stopPropagation(); askToDecide(booking, true); }}>Reject</button>
               </span></td>
             </tr>))}
         </tbody></table></div>
       ) : <div className="empty">{isLoading ? 'Loading pending approvals…' : 'Nothing is waiting for approval.'}</div>}
       {viewedBooking ? (
-        <div className="modal-back" onClick={() => setViewedBooking(null)}>
+        <div className="modal-back as-side" onClick={() => setViewedBooking(null)}>
           <div className="modal" role="dialog" aria-modal="true" aria-label="Booking details" onClick={event => event.stopPropagation()}>
             <header className="modal-head"><div><h3>{viewedBooking.leader_first_name} {viewedBooking.leader_last_name}</h3><p className="sub">{viewedBooking.campus} · {viewedBooking.time_arrived ?? viewedBooking.date}</p></div>
               <button className="btn ghost" onClick={() => setViewedBooking(null)}>Close</button></header>
             <div className="modal-body">
               <p style={{ margin: 0 }}>{[viewedBooking.start_location && `From ${viewedBooking.start_location}`, viewedBooking.vehicle && `${viewedBooking.vehicle}${viewedBooking.plate_num ? ` (${viewedBooking.plate_num})` : ''}`, viewedBooking.subsidy_type, viewedBooking.remarks].filter(Boolean).join(' · ') || 'No further details.'}</p>
-              {viewedBooking.images.length ? <div className="modal-thumbs">{viewedBooking.images.map(imageUrl => <a key={imageUrl} href={imageUrl} target="_blank" rel="noreferrer"><img src={imageUrl} alt="Proof of attendance" style={{ width: 120, height: 90, objectFit: 'cover', borderRadius: 6 }} /></a>)}</div> : <p className="sub" style={{ margin: 0 }}>No proof photos uploaded.</p>}
+              {viewedBooking.images.length ? <div className="modal-thumbs">{viewedBooking.images.map(imageUrl => <a key={imageUrl} href={imageUrl} target="_blank" rel="noreferrer"><img data-full-screen src={imageUrl} alt="Proof of attendance" style={{ width: 120, height: 90, objectFit: 'cover', borderRadius: 6 }} /></a>)}</div> : <p className="sub" style={{ margin: 0 }}>No proof photos uploaded.</p>}
               <div className="modal-people"><h4>Passengers ({viewedBooking.users_count})</h4>
                 <ol>{viewedBooking.users.map(passenger => <li key={passenger.id}><span>{passenger.full_name}</span><span style={{ color: 'var(--muted)' }}>{passenger.cop_id}</span></li>)}</ol></div>
             </div>

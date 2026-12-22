@@ -23,6 +23,7 @@ a{color:var(--accent);text-decoration:none}
 .nav a{padding:9px 10px;border-radius:8px;color:var(--muted);font-weight:500;font-size:13px}
 .nav a:hover{background:var(--bg)}
 .nav a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav a:hover,.nav a.on:hover{background:var(--accent);color:#fff}
 .nav hr{border:0;border-top:1px solid var(--line);margin:10px 0;width:100%}
 .demo{margin-top:auto;background:var(--bg);border-radius:10px;padding:12px;font-size:12px;color:var(--muted)}
 .demo b{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:12px;letter-spacing:.06em;padding:2px 8px;border-radius:99px;margin-bottom:6px}
@@ -51,6 +52,8 @@ select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]),.c
 .vs{color:var(--muted);font-size:12px;padding-bottom:10px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;min-width:0}
 .card.flush{padding:0}
+/* 1.24.83: a box whose content is wider than the screen scrolls sideways. Not while a dropdown list is open, so the list is never cut off. */
+main .card:not(:has(.combobox-list)),.modal-body,.detail-panel-facts,.side-panel-body{overflow-x:auto}
 .card .hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
 .card.flush .hd{padding:20px 22px 0}
 .grid{display:grid;gap:14px}
@@ -263,6 +266,12 @@ svg .bar{cursor:pointer} svg .bar rect.h{fill:transparent} svg .bar:hover rect.h
 .modal-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 22px;background:var(--surface);border-bottom:1px solid var(--line,#e5e5e5)}
 .modal-body{padding:16px 22px 22px;display:flex;flex-direction:column;gap:16px}
 .modal-head h3{margin:0}
+/* 1.24.77: viewing a record is a sidebar on a computer and a pop-up window on a phone. */
+@media (min-width:781px){
+  .modal-back.as-side{grid-template-rows:100%;place-items:stretch end;padding:0;background:rgba(21,33,28,.28)}
+  .modal-back.as-side>.modal{width:min(560px,100%)!important;height:100%;max-height:100%;border-radius:0;box-shadow:-12px 0 40px rgba(21,33,28,.18)}
+  .modal-back.as-side>.modal>*{flex-shrink:0}
+}
 .modal-head p{margin:2px 0 0}
 .modal-main{display:block;background:var(--bg);border-radius:10px;overflow:hidden;aspect-ratio:4/3}
 .modal-main img{width:100%;height:100%;object-fit:contain;display:block}
@@ -424,7 +433,8 @@ main{gap:20px}
 .alert-open .alert-when{font-size:12px}
 .nav .badge{margin-left:8px;min-width:18px;padding:0 6px;border-radius:99px;background:#c0392b;color:#fff;font-size:12px;line-height:18px;display:inline-block;text-align:center}
 .card.stat.on{border-color:var(--accent);background:var(--accent-soft)}
-.search{padding:9px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;max-width:360px}
+.search{padding:9px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;max-width:min(360px,100%);min-width:0;box-sizing:border-box}
+main input,main select{max-width:100%;box-sizing:border-box}
 .filters{display:flex;gap:8px}.filters select,.filters .combobox>input[role=combobox]{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
 
 /* feedback inside the recommendation cards */
@@ -784,7 +794,7 @@ table[data-rd="on"] th,table[data-rd="on"] td{text-align:left}
 table[data-rd="on"] tr[data-rd-row]>td:first-child{font-weight:600}
 table[data-rd="on"] thead tr:last-child::after{content:"Action";display:table-cell;width:1%;padding:12px 16px;text-align:center;font-size:12px;font-weight:600;color:var(--label);background:var(--bg);border-block:1px solid var(--line)}
 table[data-rd="on"] tfoot tr::after{content:"";display:table-cell}
-table[data-rd="on"] tr[data-rd-row]::after{content:"View";display:table-cell;vertical-align:middle;width:1%;min-width:64px;padding:0 24px;text-align:center;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line);outline:1px solid var(--line);outline-offset:-9px;border-radius:16px}
+table[data-rd="on"] tr[data-rd-row]::after{content:"Expand";display:table-cell;vertical-align:middle;width:1%;min-width:64px;padding:0 24px;text-align:center;font-size:13px;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line);outline:1px solid var(--line);outline-offset:-9px;border-radius:16px}
 @media (max-width:780px){
   /* Each row is a card: what it says on the left, View on the right. Tables inside <CardTables> keep one line per column. */
   .row-details table[data-rd-cards="on"],.row-details table[data-rd-cards="on"] tbody,.row-details table[data-rd-cards="on"] tfoot{display:block;width:100%}
@@ -910,3 +920,156 @@ th:first-child,td:first-child{padding-left:22px}
 .api-blocks i.warn{background:#d98b00}
 .api-blocks i.fail{background:#c0392b}
 @media (max-width:780px){.api-row{grid-template-columns:minmax(0,1fr) 70px}.api-row .api-blocks{grid-column:1/-1;order:3}}
+
+/* Server settings (1.24.72) */
+.server-settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.server-settings label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--label)}
+.server-settings input{width:100%;min-width:0;box-sizing:border-box;color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:9px 12px;font-size:13px;font-weight:400}
+@media (max-width:780px){.server-settings input{font-size:16px}}
+.server-settings small{font-weight:400;color:var(--muted)}
+
+/* 1.24.84: phone layout. No table column or card may sit off the side of the screen. */
+@media (max-width:780px){
+  .row-details .scroll:has(table[data-cards="on"]){overflow:visible}
+  table[data-cards="on"],table[data-cards="on"] tbody,table[data-cards="on"] tfoot{display:block;width:100%;min-width:0}
+  table[data-cards="on"] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  table[data-cards="on"] tbody tr,table[data-cards="on"] tfoot tr{display:block;margin:0 12px 12px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  table[data-cards="on"] tr>td,table[data-cards="on"] tr>th{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;position:static;width:auto;max-width:none;min-height:36px;padding:8px 0;border:0;background:none;text-align:right;white-space:normal;overflow-wrap:anywhere}
+  table[data-cards="on"] tr>*+*{border-top:1px solid var(--line)}
+  table[data-cards="on"] tr>[data-label]::before{content:attr(data-label);flex:0 0 38%;max-width:38%;text-align:left;font-size:12px;font-weight:600;color:var(--muted)}
+  table[data-cards="on"] tr>[data-label=""]::before{content:none}
+  table[data-cards="on"] tr>[colspan]{display:block;text-align:left}
+  table[data-cards="on"] .go{white-space:normal;text-align:right}
+  .card.strip{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .carousel,.carousel.strip{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr);overflow-x:visible;scroll-snap-type:none}
+  .car-nav{display:none}
+  table[data-cards="on"] tbody tr,table[data-cards="on"] tfoot tr{margin:0 12px 16px;padding:8px 14px}
+  table[data-cards="on"] tr>td,table[data-cards="on"] tr>th{min-height:44px;padding:10px 0;line-height:1.5}
+  table[data-cards="on"] tr>[data-label]::before{font-size:13px}
+  .row-details table[data-rd-cards="on"] tbody tr{margin:12px;padding:14px;row-gap:4px}
+  .row-details table[data-rd-cards="on"] tbody td{line-height:1.5}
+  .row-details table[data-rd-cards="on"] tbody td[data-label]:not([data-label=""]):not(:first-child)::before{font-size:13px}
+  .row-details table[data-rd-cards="on"] tbody tr[data-rd-row]::after{width:auto}
+  .row-details table[data-rd-cards="on"] .go{white-space:normal;text-align:left}
+  .strip.sum b{font-size:20px;overflow-wrap:anywhere}
+  main p,main .sub,main h1,main h2,main h3{overflow-wrap:anywhere}
+  main p,main .sub{font-size:13px;line-height:1.6}
+  main button:not(.go):not(.linkish),main select,main input:not([type=checkbox]):not([type=radio]){min-height:44px}
+}
+
+/* 1.24.88: the menu item of the open page is green with white text. */
+.nav a.on{background:var(--accent);color:#fff}
+
+/* 1.24.88: week cards read as a table, with the change in its own column. */
+.card.wk dl{gap:0}
+.card.wk dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 88px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.card.wk dd{display:contents}
+.card.wk dd>b,.card.wk dd>span{text-align:right}
+.card.wk .wk-head dt,.card.wk .wk-head span{font-size:12px;font-weight:600;color:var(--label)}
+
+/* 1.24.88: more room inside cards and boxes. */
+.card{padding:24px}
+.card.flush{padding:0}
+.card.flush .hd{padding:24px 24px 0}
+.card.kpi,.card.stat,.card.wk,.card.rec,.card.jump,.approvals-panel{padding:20px 22px}
+.grid{gap:20px}
+@media (max-width:780px){.card,.card.kpi,.card.stat,.card.wk,.card.rec,.card.jump,.approvals-panel{padding:18px}.card.flush{padding:0}}
+
+/* 1.24.89: phone menu rail, a line between icons and a stronger one between sections. */
+@media (max-width:780px){
+  .app .side.collapsed .nav a+a::before{content:"";position:absolute;left:10px;right:10px;top:-2px;height:1px;background:var(--line)}
+  .app .side.collapsed .nav hr{display:block;border-top:2px solid var(--muted);opacity:.45;margin:8px 0}
+}
+
+/* 1.24.89: phone cards. The View cell was 1% wide, so its words broke one letter per line. */
+@media (max-width:780px){
+  table.named-table td.end{width:auto}
+  table.named-table tr>[data-label]::before{flex:0 0 auto;max-width:60%;overflow-wrap:normal}
+  .card.flush .hd .filters{flex:1 1 100%;min-width:0}
+  .card.flush .hd .filters input[type=search]{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+}
+
+/* 1.24.90: one rule for page header buttons. The Export form wraps its button, so the form takes no box of its own. */
+.top-actions{display:flex;gap:10px;flex-wrap:wrap}
+.top>form,.top-actions>form{display:contents}
+.pager>span:has(.combobox){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.pager .combobox{width:88px;flex:none;margin:0}
+.pager .combobox>input[role=combobox]{min-width:0!important}
+@media (max-width:780px){
+  .top-actions{flex-direction:column;width:100%}
+  .top>.btn,.top>form>.btn,.top-actions>.btn,.top-actions>form>.btn{width:100%;min-width:0;min-height:44px;padding:10px 16px}
+  .tabs[role=tablist]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;border-bottom:0}
+  .tabs[role=tablist] button{min-width:0;white-space:normal;padding:8px 10px;text-align:center}
+  .tabs[role=tablist]>*:last-child:nth-child(odd){grid-column:1/-1}
+  main tr.tot,main tr.tot>td{background:transparent!important}
+}
+/* 1.24.91: text sized to its box on phones. Fields keep 16px so iOS does not zoom; touch heights are unchanged. */
+.voucher-verifier{display:flex;flex-direction:column;gap:10px}
+.strip.sum b{white-space:nowrap;overflow-wrap:normal}
+@media (max-width:780px){
+  main .btn,.modal .btn,#drawer .btn,main .acts button,.tabs button,.seg button{font-size:13px;line-height:1.25;padding-left:12px;padding-right:12px}
+  .strip.sum b{font-size:clamp(14px,4.2vw,20px);letter-spacing:-.01em}
+  .strip.sum span{letter-spacing:.02em}
+  input::placeholder,textarea::placeholder,.combobox>input[role=combobox]::placeholder{font-size:13px}
+}
+/* 1.24.92: on phones the service bars read like the table cards: name left, value right, bars across the full width. */
+@media (max-width:780px){
+  .sv button{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name value" "bars bars";gap:6px 12px;padding:10px 0;border-radius:0;min-height:44px}
+  .sv button+button{border-top:1px solid var(--line)}
+  .sv button>span:first-child{grid-area:name;font-weight:600}
+  .sv .bars{grid-area:bars}
+  .sv .v{grid-area:value}
+  .sv .v b,.sv .v em{display:inline-block;margin-left:8px}
+}
+/* 1.24.96: drill-downs on phones. */
+@media (max-width:780px){
+  /* Campus drill-down: a compact two-column card per level, indented so services and leaders read as children. */
+  table.drill-table[data-cards="on"] tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;padding:8px 12px;margin:0 12px 10px}
+  table.drill-table[data-cards="on"] tbody tr>td{display:block;min-height:0;padding:6px 0;border:0;text-align:left}
+  table.drill-table[data-cards="on"] tbody tr>td::before{display:block;max-width:none;font-size:12px}
+  table.drill-table[data-cards="on"] tbody tr>td:first-child{grid-column:1/-1;padding-left:0;font-size:14px;font-weight:600}
+  table.drill-table[data-cards="on"] tbody tr>td:first-child::before{content:none}
+  table.drill-table[data-cards="on"] tbody tr>td:empty{display:none}
+  table.drill-table[data-cards="on"] tbody tr>td[colspan]{grid-column:1/-1}
+  table.drill-table[data-cards="on"] tbody tr.drill-row.depth-1{margin-left:24px;border-left:3px solid var(--accent)}
+  table.drill-table[data-cards="on"] tbody tr.drill-row.depth-2{margin-left:36px;border-left:3px solid var(--line)}
+  /* Compact row cards: the Expand button sits under the text, so names are not broken into pieces. */
+  .row-details table[data-rd-cards="on"] tbody tr{grid-template-columns:minmax(0,1fr)}
+  .row-details table[data-rd-cards="on"] tbody tr[data-rd-row]::after{grid-column:1;grid-row:auto;width:100%;margin-top:6px}
+  /* Where the subsidy went: text takes the full width, with the amount and share on the line below. */
+  .disb .row,.disb .row.sub{grid-template-columns:28px auto minmax(0,1fr);column-gap:10px;row-gap:4px;text-align:left}
+  .disb .row .k{grid-column:1;grid-row:1}
+  .disb .row>div{grid-column:2/-1;grid-row:1}
+  .disb .row strong{grid-column:2;grid-row:2}
+  .disb .row .pc{display:block;grid-column:3;grid-row:2;text-align:right}
+  .disb .row.sub{margin-left:8px}
+  .disb .sub-wrap .row.sub{width:calc(100% - 8px)}
+  .disb-list{margin-left:8px;border:0;overflow:visible;background:transparent}
+  .disb-open .btn{width:100%}
+  .row-details table[data-rd-cards="on"] tbody tr[data-rd-row]::after{box-sizing:border-box;min-width:0}
+  /* The first cell of a row card is its title, so it needs no column name. A row number keeps its name. */
+  .card-tables tbody tr>td:first-child:not([data-label="#"]),table[data-cards="on"] tbody tr>td:first-child:not([data-label="#"]){justify-content:flex-start;text-align:left;font-size:14px;font-weight:700}
+  .card-tables tbody tr>td:first-child:not([data-label="#"])::before,table[data-cards="on"] tbody tr>td:first-child:not([data-label="#"])::before{content:none}
+  /* A value that wraps to its own line stays on the right, under the other values. */
+  .card-tables td[data-label]:not([data-label=""]),table[data-cards="on"] tr>td[data-label]:not([data-label=""]){justify-content:flex-end}
+  .card-tables td[data-label]::before,table[data-cards="on"] tr>[data-label]::before{margin-right:auto}
+  .card-tables tbody td[data-label]:not([data-label=""]):not(:first-child):empty::after,table[data-cards="on"] tbody td[data-label]:not([data-label=""]):not(:first-child):empty::after{content:"\2013";color:var(--muted)}
+  /* Row cards keep clear of the edge of the section that holds them. */
+  .card table[data-cards="on"]>tbody,.card table[data-rd-cards="on"]>tbody,.card-tables table>tbody{padding-top:12px}
+  .strip.sum b.date-range{white-space:normal}
+}
+/* 1.24.96: a section heading that only repeats the page title is left for screen readers. */
+h2.title-echo{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.modal-body label{display:grid;gap:6px}
+/* 1.24.96: a tapped or open row card is tinted as one card, not cell by cell. */
+@media (max-width:780px){
+  main table[data-cards="on"] tbody tr>td,main table[data-rd-cards="on"] tbody tr>td{background:transparent!important}
+  main table[data-cards="on"] tbody tr.drill-open,main table[data-rd-cards="on"] tbody tr[data-rd-row]:active{background:var(--accent-soft)}
+}
+/* 1.24.98: on a phone a carousel shows two cards; the rest open full screen. */
+.car-all{width:100%;min-height:44px;margin-top:10px}
+.car-full{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg)}
+.car-full>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.car-full>header h3{margin:0;font-size:16px}
+.car-full>header .btn{min-height:44px}
+.car-full-body{flex:1;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:12px;padding:16px}

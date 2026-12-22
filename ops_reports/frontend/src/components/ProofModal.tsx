@@ -26,7 +26,7 @@ export function ProofModal({ leader, subtitle, photos, passengers, onClose }: Pr
 
   const shown = photos[active];
   return (
-    <div className="modal-back" onClick={onClose}>
+    <div className="modal-back as-side" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="proof-title" tabIndex={-1} ref={dialog} onClick={event => event.stopPropagation()}>
         <header className="modal-head">
           <div>
@@ -39,8 +39,8 @@ export function ProofModal({ leader, subtitle, photos, passengers, onClose }: Pr
         <div className="modal-body">
         {photos.length ? (
           <div>
-            <a className="modal-main" href={shown} target="_blank" rel="noreferrer" aria-label="Open this photo full size">
-              <img src={shown} alt={`Photo ${active + 1} of ${photos.length}`} />
+            <a className="modal-main" href={shown} target="_blank" rel="noreferrer" aria-label="Open this photo full screen">
+              <img data-full-screen src={shown} alt={`Photo ${active + 1} of ${photos.length}`} />
             </a>
             {photos.length > 1 ? (
               <div className="modal-thumbs">

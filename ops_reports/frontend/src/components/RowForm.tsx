@@ -44,7 +44,7 @@ export function RowForm({ table, row, onSaved, onCancel, onDelete, readOnly = fa
     } catch (error) { setErrorText((error as Error).message); } finally { setIsSaving(false); }
   };
   return (
-    <div className="modal-back" onClick={onCancel}>
+    <div className={row ? 'modal-back as-side' : 'modal-back'} onClick={onCancel}>
       <div className="modal" style={{ width: 'min(640px,100%)' }} role="dialog" aria-modal="true" aria-label={row ? 'Change row' : 'Add row'} onClick={event => event.stopPropagation()}>
         <header className="modal-head"><h3>{!row ? 'Add' : readOnly ? 'View' : 'View or change'} · {table.label}{row ? ` · ${rowNameOf(table, row)}` : ''}</h3></header>
         <div className="modal-body">

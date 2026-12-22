@@ -38,9 +38,9 @@ export const productNameFor = (viewer: ApiResponse['viewer'] | null | undefined)
 export const accountSubtitleFor = (viewer: ApiResponse['viewer'] | null | undefined) =>
   assignedCampusOf(viewer) || (roleFromViewer(viewer) === 'management' ? 'Operations Admin' : viewer?.role ?? '');
 
-/** Name of the records page: "<Campus> records" for Pastor and Cashier, "Cashier records" for everyone else. */
+/** Name of the approvals page: "<Campus> approvals" for Pastor and Cashier, "Cashier approvals" for everyone else. */
 export const recordsLabel = (viewer: ApiResponse['viewer'] | null | undefined) =>
-  assignedCampusOf(viewer) ? `${assignedCampusOf(viewer)} records` : roleFromViewer(viewer) === 'pastor' ? 'Pastor records' : 'Cashier records';
+  assignedCampusOf(viewer) ? `${assignedCampusOf(viewer)} approvals` : roleFromViewer(viewer) === 'pastor' ? 'Pastor approvals' : 'Cashier approvals';
 
 /** Pastor and Cashier open on their own records. */
 export const opensOnRecords = (viewer: ApiResponse['viewer'] | null | undefined) => {
@@ -49,7 +49,8 @@ export const opensOnRecords = (viewer: ApiResponse['viewer'] | null | undefined)
 };
 
 /** Pastors do not see subsidy amounts (the API also withholds them). Cashier, Accounting, Operations Admin and Admin do. */
-export const canSeeAmounts = (viewer: ApiResponse['viewer'] | null | undefined) => roleFromViewer(viewer) !== 'pastor';
+export const canSeeAmounts = (viewer: ApiResponse['viewer'] | null | undefined) =>
+  roleFromViewer(viewer) !== 'pastor' || (viewer?.permissions ?? []).includes('release_vouchers');
 
 /** Accounting, Operations Admin and Admin are not gated to a campus: they can pick any campus and drill down.
  *  Cashier and Pastor are tied to their own campus (the server enforces it), so they get no campus filter. */

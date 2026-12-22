@@ -41,8 +41,8 @@ const NAV_ICON_PATHS: Record<View, string> = {
 
 /** One short word shown under each icon when the menu is narrow, so no icon has to be guessed. */
 const NAV_SHORT_WORDS: Record<View, string> = {
-  overview: 'Home', approvals: 'Approve', alerts: 'Alerts', reconcile: 'Check', roster: 'Roster', liveboard: 'Live',
-  issues: 'Issues', campuses: 'Campus', payouts: 'Payouts', leaders: 'Leaders', vehicles: 'Vehicles', records: 'Records',
+  overview: 'Home', approvals: 'Trips', alerts: 'Alerts', reconcile: 'Check', roster: 'Roster', liveboard: 'Live',
+  issues: 'Issues', campuses: 'Campus', payouts: 'Payouts', leaders: 'Leaders', vehicles: 'Vehicles', records: 'Approvals',
   fares: 'Fares', audit: 'Audit', health: 'Health', serverlogs: 'Logs', signins: 'Sign-ins', backups: 'Backups',
   settings: 'Settings', email: 'Email', definitions: 'Terms', releases: 'News', manage: 'Manage', reportissue: 'Help',
 };

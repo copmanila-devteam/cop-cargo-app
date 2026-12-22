@@ -32,7 +32,7 @@ function TierList({ rows, tier }: { rows: Trip[]; tier: Tier }) {
             <td>{peso(trip.subsidyAmount)}</td><td>{peso(trip.releasedAmount)}</td><td className="w">{peso(shortfallOf(trip))}</td></tr>))}
       </tbody></table></div>
       {table.pager}
-      <div className="disb-open"><button className="btn ghost" onClick={() => go('records', { flag: tier === 'late' ? 'lateunpaid' : tier })}>Open in Cashier records</button></div>
+      <div className="disb-open"><button className="btn ghost" onClick={() => go('records', { flag: tier === 'late' ? 'lateunpaid' : tier })}>Open in Approvals</button></div>
     </div>
   );
 }

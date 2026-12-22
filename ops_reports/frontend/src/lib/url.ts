@@ -55,4 +55,6 @@ export function stateFromLocation(loc: Pick<Location, 'search'> = window.locatio
 }
 
 /** 'Report an issue' opens the IT request form (also set as IT_REQUEST_FORM_URL in settings.py for the classic pages). */
-export const IT_REQUEST_FORM_URL = 'https://cop-shortly.replit.app/form-it-request';
+export let IT_REQUEST_FORM_URL = 'https://cop-shortly.replit.app/form-it-request';
+/** The portal sends the address saved on the Settings page. */
+export const setItRequestFormAddress = (address: string | undefined) => { if (address) IT_REQUEST_FORM_URL = address; };

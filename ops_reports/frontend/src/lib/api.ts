@@ -1,3 +1,4 @@
+import { setItRequestFormAddress } from './url';
 import { requestPasswordConfirmation } from './reauth';
 import { completePreferences } from './notificationPreferences';
 import type { ApiResponse, InsightsResponse } from './types';
@@ -6,7 +7,7 @@ import type { ApiResponse, InsightsResponse } from './types';
 export let VIEWER: ApiResponse['viewer'] | null = null;
 
 /** Cached records carry the viewer too: without it a page first draws as if for a different role. */
-export const rememberViewer = (viewer: ApiResponse['viewer'] | undefined) => { VIEWER = viewer ?? null; };
+export const rememberViewer = (viewer: ApiResponse['viewer'] | undefined) => { VIEWER = viewer ?? null; setItRequestFormAddress(viewer?.it_request_form_url); };
 
 /** Override at build time with VITE_API_URL if the endpoint lives elsewhere. */
 export const API_URL: string = import.meta.env.VITE_API_URL ?? '/reports/api/records/';
@@ -24,7 +25,7 @@ export async function fetchRecords(params: { start?: string; end?: string } = {}
   if (!res.ok) throw new Error(`The CarGo API returned ${res.status}.`);
   const body = (await res.json()) as ApiResponse;
   if (!Array.isArray(body?.records)) throw new Error('The CarGo API response has no "records" list.');
-  VIEWER = body.viewer ?? null;
+  rememberViewer(body.viewer);
   return body;
 }
 
@@ -238,6 +239,17 @@ const MAINTENANCE_URL = API_URL.replace(/records\/?$/, 'maintenance/');
 export const fetchMaintenance = () => sendPortalJson<MaintenanceState | SetupNeeded>(MAINTENANCE_URL);
 export const saveMaintenance = (changes: { is_enabled: boolean; message: string; expected_back: string }) => sendPortalJson<MaintenanceState | SetupNeeded>(MAINTENANCE_URL, changes);
 
+/* ---------- Server settings (System Admin) ---------- */
+
+export interface ServerSettingRow { key: string; label: string; help: string; kind: 'number' | 'text'; value: string; server_value: string; is_changed: boolean }
+export interface BrevoKeyStatus { is_set: boolean; source: 'page' | 'server' | ''; ends_with: string }
+export interface ServerSettings { can_change: boolean; brevo: BrevoKeyStatus | null; settings: ServerSettingRow[] }
+const SERVER_SETTINGS_URL = API_URL.replace(/records\/?$/, 'server-settings/');
+export const fetchServerSettings = () => sendPortalJson<ServerSettings>(SERVER_SETTINGS_URL);
+export const saveServerSettings = (values: Record<string, string>) => sendPortalJson<ServerSettings>(SERVER_SETTINGS_URL, { values });
+export const saveBrevoKey = (apiKey: string) => sendPortalJson<ServerSettings>(`${SERVER_SETTINGS_URL}brevo-key/`, { api_key: apiKey });
+export const sendBrevoTestEmail = () => sendPortalJson<{ sent_to: string }>(`${SERVER_SETTINGS_URL}brevo-test/`, {});
+
 /* ---------- User permissions matrix and Manage data (password re-confirmation applies) ---------- */
 
 const API_ROOT = API_URL.replace(/records\/?$/, '');
@@ -345,3 +357,18 @@ export interface ReportEmailPayload {
 }
 const REPORT_EMAIL_URL = API_URL.replace(/records\/?$/, 'report-email/send/');
 export const sendReportEmail = (payload: ReportEmailPayload) => sendPortalJson<{ ok: boolean; message: string }>(REPORT_EMAIL_URL, payload);
+
+/** Marks one trip completed when the typed code matches its voucher. */
+export async function verifyVoucher(cashierId: number, voucherCode: string): Promise<ActionResult> {
+  try {
+    const response = await fetch(`/verify_voucher/${cashierId}/`, {
+      method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': VIEWER?.csrf || '', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ voucher_code: voucherCode }),
+    });
+    const body = await response.json().catch(() => ({}));
+    const succeeded = response.ok && body.status === 'success';
+    return { ok: succeeded, message: body.message || (succeeded ? 'Voucher verified.' : `The portal returned ${response.status}.`) };
+  } catch {
+    return { ok: false, message: 'Could not reach the portal. Check your connection and try again.' };
+  }
+}

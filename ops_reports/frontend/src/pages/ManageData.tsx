@@ -57,14 +57,14 @@ function ManageList({ table, onChanged, onSearchAll }: { table: ManageTable; onC
           <tr key={row.id}>
             <td className="l">#{row.id}</td>
             {shownFields.map((field, fieldIndex) => <td key={field.name} className="l">{field.kind === 'bool' ? (row.values[field.name] ? 'Yes' : 'No') : fieldIndex === 0 ? <b>{row.text[field.name]}</b> : row.text[field.name]}</td>)}
-            <td className="l end"><button type="button" className="btn ghost" aria-label={`View ${rowNameOf(table, row)}`} onClick={() => setEditing(row)}>View</button></td>
+            <td className="l end"><button type="button" className="btn ghost" aria-label={`Expand ${rowNameOf(table, row)}`} onClick={() => setEditing(row)}>Expand</button></td>
           </tr>))}
       </tbody></table></div>
       <ul className="named-cards" aria-label={table.label}>
         {tableView.items.map(row => (
           <li key={row.id}>
             <div><b>{rowNameOf(table, row)}</b><small>{shownFields.slice(1, 4).map(field => (field.kind === 'bool' ? (row.values[field.name] ? 'Yes' : 'No') : row.text[field.name])).filter(Boolean).join(' · ')}</small></div>
-            <button type="button" className="btn ghost" aria-label={`View ${rowNameOf(table, row)}`} onClick={() => setEditing(row)}>View</button>
+            <button type="button" className="btn ghost" aria-label={`Expand ${rowNameOf(table, row)}`} onClick={() => setEditing(row)}>Expand</button>
           </li>))}
       </ul>
       {tableView.pager}

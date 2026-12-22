@@ -57,6 +57,8 @@ export function markRowDetailTables(container: HTMLElement) {
     setFlag(table, 'data-rd', takesPart, 'on');
     // <CardTables> has its own phone layout (one line per column); every other table gets the compact card.
     setFlag(table, 'data-rd-cards', takesPart && !table.closest('.card-tables'), 'on');
+    // 1.24.84: a table without the compact card (its rows already open something, or it opted out) still shows as cards on a phone.
+    setFlag(table, 'data-cards', !takesPart && !table.closest('.card-tables, .mail-paper'), 'on');
     if (!takesPart) return;
     const columnNames = columnNamesOf(table);
     const rows = bodyRowsOf(table, columnNames.length);

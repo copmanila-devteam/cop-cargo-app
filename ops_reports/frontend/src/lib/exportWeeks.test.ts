@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { calendarWeekYearOf, currentExportWeek, exportWeeksOf, firstWeekMondayOf, weeksInCalendarYear } from './exportWeeks';
+import { calendarWeekYearOf, currentExportWeek, exportRangeOf, exportWeeksOf, firstWeekMondayOf, weeksInCalendarYear } from './exportWeeks';
 
 describe('export weeks', () => {
+  it('turns the selected period or dates into the days to export', () => {
+    expect(exportRangeOf('2026', 'w2026-12-14')).toEqual({ start: '2026-12-14', end: '2026-12-20' });
+    expect(exportRangeOf('2026', 'm1')).toEqual({ start: '2026-02-01', end: '2026-02-28' });
+    expect(exportRangeOf('2026', 'm11')).toEqual({ start: '2026-12-01', end: '2026-12-31' });
+    expect(exportRangeOf('2026', 'all')).toEqual({ start: '2026-01-01', end: '2026-12-31' });
+    expect(exportRangeOf('2026', 'all', '2026-03-05')).toEqual({ start: '2026-03-05', end: '2026-12-31' });
+  });
   it('starts week 1 on the Monday of the week that holds 4 January', () => {
     expect(firstWeekMondayOf(2026)).toBe('2025-12-29');
     expect(firstWeekMondayOf(2025)).toBe('2024-12-30');

@@ -65,7 +65,7 @@ export function PermissionsPanel({ children }: { children?: ReactNode }) {
               <td className="l"><b>{listedPerson.name}</b></td><td className="l">{listedPerson.email}</td><td className="l">{listedPerson.details.role_name}</td><td className="l">{listedPerson.campus || '–'}</td>
               <td className="l">{listedPerson.details.is_active ? 'Active' : <span className="pill w">Turned off</span>}</td>
               <td className="l">{personalChangeCount(listedPerson) ? <span className="pill">{personalChangeCount(listedPerson)} changed</span> : 'Follows the role'}</td>
-              <td className="l end"><button type="button" className="btn ghost view-person" aria-label={`View ${listedPerson.name}`} onClick={() => setPersonId(listedPerson.id)}>View</button></td></tr>))}
+              <td className="l end"><button type="button" className="btn ghost view-person" aria-label={`Expand ${listedPerson.name}`} onClick={() => setPersonId(listedPerson.id)}>Expand</button></td></tr>))}
         </tbody></table></div> : <div className="empty" style={{ padding: 16 }}>No one matches that search.</div>}
         <div className="people-foot"><span className="sub">Showing {shownPeople.length} of {people.length}{people.length !== matrix.people.length ? ` (${matrix.people.length} accounts in all)` : ''}</span>
           {shownPeople.length < people.length ? <button type="button" className="btn ghost" onClick={() => setShownPeopleCount(count => count + PEOPLE_PAGE_SIZE)}>Show {Math.min(PEOPLE_PAGE_SIZE, people.length - shownPeople.length)} more</button> : null}</div>

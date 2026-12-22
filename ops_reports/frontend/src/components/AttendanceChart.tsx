@@ -27,6 +27,7 @@ export function AttendanceChart() {
   const bandWidth = Math.min(60, (CHART_WIDTH - PAD_LEFT - PAD_RIGHT) / Math.max(1, bucketCount - 1));
 
   return (
+    <>
     <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} width="100%" role="img" aria-label={`Attendees over ${pLabel(dataset, ui.period)}`}>
       {grid.map(value => (
         <g key={value}>
@@ -48,5 +49,7 @@ export function AttendanceChart() {
         </g>
       ))}
     </svg>
+    <button type="button" className="full-screen-button" data-full-screen="previous">Full screen</button>
+    </>
   );
 }

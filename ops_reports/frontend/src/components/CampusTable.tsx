@@ -86,7 +86,7 @@ export function CampusTable() {
           </Fragment>
         ))}
         <tr className="drill-row depth-1"><td colSpan={columnCount}>
-          <button className="go" onClick={() => go('records', { campus })}>All {campus} records ›</button>
+          <button className="go" onClick={() => go('records', { campus })}>All {campus} records</button>
         </td></tr>
       </>
     );
@@ -97,7 +97,7 @@ export function CampusTable() {
       <div className="hd"><div><h2>Campus performance</h2><p className="sub">{rows.length} {rows.length === 1 ? 'campus' : 'campuses'} · click a heading to sort · click a campus to see its services, then a service to see its leaders</p></div>
         <div className="hd-act">{table.search}<button className="go up" onClick={() => go('campuses')}>Explore campuses</button></div></div>
       {waitingNote ? <p className="sub" style={{ margin: '0 16px 8px' }}>Only approved bookings are counted here. Waiting for approval, not counted yet: {waitingNote}.</p> : null}
-      <div className="scroll"><table><thead><tr>
+      <div className="scroll"><table className="drill-table"><thead><tr>
         <Th k="campus">Campus</Th><Th k="trips" first={-1}>Groups / trips</Th><Th k="att" first={-1}>Attendees</Th>{money ? <><Th k="paidN" first={-1}>Paid count</Th>
         <Th k="released" first={-1}>Released</Th><Th k="unpaidN" first={-1}>Unpaid count</Th><Th k="unpaidAmt" first={-1}>Unpaid amount</Th></> : null}
         <th title={comparison.wl}>Attendees WoW</th>{weekly ? null : <th title={comparison.ml}>Attendees MoM</th>}{money ? <Th k="rate" first={-1}>Payment rate</Th> : null}

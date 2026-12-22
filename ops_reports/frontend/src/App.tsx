@@ -1,4 +1,4 @@
-import { DataNotice } from './components/DataNotice';
+import { ExportButton } from './components/ExportButton';
 import { Filters } from './components/Filters';
 import { RecordDrawer } from './components/RecordDrawer';
 import { PageErrorBoundary } from './components/PageErrorBoundary';
@@ -19,6 +19,7 @@ import { downloadXlsx } from './lib/xlsxio';
 import { useTableRows } from './pages/Records';
 import { ROUTES, allowedView, groupHeadingOf, navItems } from './routes';
 import { useReports } from './state/ReportsContext';
+import { TitleEcho } from './components/TitleEcho';
 
 export function App() {
   const { dataset, ui, go, scope, settings, source } = useReports();
@@ -48,27 +49,26 @@ export function App() {
   return (
     <div className="app">
       <Sidebar active={value} isAdmin={isAdmin} newTripCount={liveUpdates.newTrips} />
-      <main>
-        <DataNotice />
+      <main><TitleEcho>
         {value === 'records' ? <>
           <div className="top"><div>{crumb}<p className="sub">Source records · {pLabel(dataset, ui.period)}</p></div><UserGuideButton /></div>
           <div className="top">
-            <div><h1>{value === 'records' ? recordsLabel(VIEWER).replace('records', 'dashboard') : page.title}</h1><p className="sub">Review arrivals, release amounts and keep each record's documentation in reach.</p></div>
-            <div style={{ display: 'flex', gap: 10 }}><button className="btn ghost" onClick={() => go('overview')}>← Operations overview</button>{oldView ? <a className="btn ghost" href={oldView.url}>{oldView.label}</a> : null}{canSeeAmounts(VIEWER) ? <button className="btn" onClick={exportXlsx}>Export records</button> : null}</div>
+            <div><h1>{value === 'records' ? recordsLabel(VIEWER) : page.title}</h1><p className="sub">Review arrivals, release amounts and keep each record's documentation in reach.</p></div>
+            <div className="top-actions"><button className="btn ghost" onClick={() => go('overview')}>← Operations overview</button>{oldView ? <a className="btn ghost" href={oldView.url}>{oldView.label}</a> : null}{canSeeAmounts(VIEWER) ? <ExportButton className="btn" label="Export records" onExportView={exportXlsx} /> : null}</div>
           </div>
         </> : <>
           <div className="top">{crumb}<span className="top-tools"><span className="tag">{source === 'api' ? 'Live' : 'Cashier export'} · {dShort(dataset.dmin)}–{dateLabel(dataset.dmax)}</span><UserGuideButton /></span></div>
           <div className="top">
             <div><h1>{page.title}</h1>
               <p className="sub">{pLabel(dataset, ui.period)} snapshot · {source === 'api' ? 'Loaded' : 'Exported'} {dateLabel(dataset.exported)} · {reporting} reporting</p></div>
-            {page.reportTools && canSeeAmounts(VIEWER) ? <button className="btn big" onClick={exportXlsx}>Export</button> : null}
+            {page.reportTools && canSeeAmounts(VIEWER) ? <ExportButton className="btn big" label="Export" onExportView={exportXlsx} /> : null}
           </div>
           {page.reportTools ? <Filters /> : null}
         </>}
         {/* The key gives every page its own boundary, so leaving a failed page clears the message. */}
         <RowDetails><PageErrorBoundary key={value}><Page /></PageErrorBoundary></RowDetails>
         <AppFooter />
-      </main>
+      </TitleEcho></main>
       {alertPopup || liveUpdates.toastText ? (
         <div className="toasts">
           {alertPopup ? <div className="toast" role="status"><span>{alertPopup.text}</span>

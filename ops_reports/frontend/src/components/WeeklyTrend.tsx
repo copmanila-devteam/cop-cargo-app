@@ -26,8 +26,10 @@ export function WeeklyTrend() {
           <button key={week.weekStart} className="card wk" onClick={() => go('records', {}, { d0: week.weekStart, d1: new Date(Date.parse(week.weekStart) + 6 * 864e5).toISOString().slice(0, 10) })}>
             <div className="l"><b>Week {isoWeek(week.weekStart)}</b>{index === weeks.length - 1 ? <span className="pill">Latest</span> : null}</div>
             <div className="sub">{wkLabel(week.weekStart)}</div>
-            <dl>{rows.map(metricRow => (
-              <div key={metricRow.label}><dt>{metricRow.label}</dt><dd><b>{metricRow.fmt(metricRow.get(week.a))}</b><Delta current={metricRow.get(week.a)} previous={metricRow.get(week.prev)} tag="WoW" options={{ bad: metricRow.bad }} /></dd></div>))}
+            <dl>
+              <div className="wk-head"><dt>Measure</dt><dd><span>Value</span><span>WoW</span></dd></div>
+              {rows.map(metricRow => (
+              <div key={metricRow.label}><dt>{metricRow.label}</dt><dd><b>{metricRow.fmt(metricRow.get(week.a))}</b><span><Delta current={metricRow.get(week.a)} previous={metricRow.get(week.prev)} tag="" options={{ bad: metricRow.bad }} /></span></dd></div>))}
             </dl>
           </button>))}
       </div>

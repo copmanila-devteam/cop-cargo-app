@@ -5,6 +5,7 @@ import { useReports } from '../state/ReportsContext';
 import { dateLabel, peso, peso2, timeLabel } from '../lib/format';
 import { VIEWER } from '../lib/api';
 import { canSeeAmounts, roleFromViewer } from '../lib/roles';
+import { VoucherVerifier } from './VoucherVerifier';
 import { AmountEditor } from './AmountEditor';
 import { remarkCountOf } from '../lib/metrics';
 import type { RoleRemark, RoleRemarks } from '../lib/types';
@@ -33,8 +34,11 @@ export function RecordDrawer() {
     { who: 'Pastor', code: 'PTR' }, { who: 'Cashier', code: 'FI' }, { who: 'Accounting', code: 'ACNT' },
   ];
   const remarkCount = remarkCountOf(openTrip);
-  // Finance only, and only until the voucher is verified. The server checks the same rules.
-  const canAdjustAmount = roleFromViewer(VIEWER) === 'cashier' && (VIEWER?.permissions ?? []).includes('release_vouchers') && !openTrip.isCompleted && openTrip.cashierId > 0;
+  // Finance, or a Pastor who was also given voucher releases, and only until the voucher is verified. The server checks the same rules.
+  const canAdjustAmount = ['cashier', 'pastor'].includes(roleFromViewer(VIEWER)) && (VIEWER?.permissions ?? []).includes('release_vouchers') && !openTrip.isCompleted && openTrip.cashierId > 0;
+  // A voucher is issued when a trip is approved and stays pending until someone allowed to release it verifies the code.
+  const hasVoucher = !['', 'N/A'].includes(openTrip.voucherCode);
+  const canVerifyVoucher = (VIEWER?.permissions ?? []).includes('release_vouchers') && hasVoucher && !openTrip.isCompleted && openTrip.cashierId > 0;
   const Box = ({ who, remark }: { who: string; remark: RoleRemark | null }) => (
     <div className="rmk"><div className="rh"><b>{who}</b>{remark ? <span className="sub">{remark.by} · {dateLabel(remark.at.slice(0, 10))} {timeLabel(remark.at)}</span> : null}</div>
       {remark ? <p>{remark.text}</p> : <p className="na">No {who} remark yet</p>}</div>
@@ -84,6 +88,7 @@ export function RecordDrawer() {
             </div>
             <div>
               {canSeeAmounts(VIEWER) ? (openTrip.releasedAmount ? <span className="pill">{peso(openTrip.releasedAmount)} released</span> : <span className="pill w">Nothing released</span>) : null}{' '}
+              {hasVoucher ? <span className={openTrip.isCompleted ? 'pill' : 'pill w'}>{openTrip.isCompleted ? 'Voucher verified' : 'Voucher pending'}</span> : null}{' '}
               {openTrip.lateMinutes != null ? <span className="pill w">Late remark · {openTrip.lateMinutes} mins</span> : null}
             </div>
             <div className="arr">
@@ -96,6 +101,7 @@ export function RecordDrawer() {
               <dt>Vehicle</dt><dd>{openTrip.vehicle}</dd><dt>Plate number</dt><dd>{openTrip.plate || NOT_RECORDED}</dd><dt>Subsidy type</dt><dd>{openTrip.subsidyType || NOT_RECORDED}</dd>
               {canSeeAmounts(VIEWER) ? <><dt>Subsidy amount</dt><dd>{peso2(openTrip.subsidyAmount)}</dd><dt>Amount released</dt><dd>{peso2(openTrip.releasedAmount)}</dd></> : null}
             </dl>
+            {canVerifyVoucher ? <VoucherVerifier key={`voucher-${openTrip.cashierId}`} trip={openTrip} onVerified={reload} /> : null}
             {canAdjustAmount ? <AmountEditor key={openTrip.cashierId} trip={openTrip} onSaved={reload} /> : null}
           </>
         )}

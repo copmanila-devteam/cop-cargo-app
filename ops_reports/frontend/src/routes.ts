@@ -73,7 +73,7 @@ export const ROUTES: Record<View, PageConfig> = {
   payouts:     { title: 'Subsidy payouts', label: 'Subsidy payouts', component: Payouts, nav: 'workspace', reportTools: true, underReports: true, roles: ['cashier', 'accounting', 'management', 'admin'] },
   leaders:     { title: 'Leader attendance', label: 'Leader attendance', component: Leaders, nav: 'workspace', reportTools: true, underReports: true },
   vehicles:    { title: 'Vehicle bookings', label: 'Vehicle bookings', component: Vehicles, nav: 'workspace', reportTools: true, underReports: true },
-  records:     { title: 'Cashier dashboard', label: 'Cashier / Pastor records', component: Records, nav: 'workspace', portalFor: ['pastor', 'cashier'] },
+  records:     { title: 'Approvals', label: 'Approvals', component: Records, nav: 'workspace', portalFor: ['pastor', 'cashier'] },
   fares:       { title: 'Fare matrix', label: 'Fare matrix', component: Fares, nav: 'foryou', anyPermission: ['edit_fares', 'view_fares'] },
   audit:       { title: 'Audit log', label: 'Audit log', component: AuditLog, nav: 'foryou', anyPermission: ['view_audit'] },
   health:      { title: 'System health', label: 'System health', component: SystemHealth, nav: 'foryou', anyPermission: ['view_audit'] },

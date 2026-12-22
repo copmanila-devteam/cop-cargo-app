@@ -38,6 +38,7 @@ function DailyChart({ graph, recentDays }: { graph: SignInGraph; recentDays: num
             {index % DAY_LABEL_EVERY === 0 ? <text x={bar.x + bar.width / 2} y={PLOT_HEIGHT + 16} textAnchor="middle" className="axis-text">{shortDay(bar.day)}</text> : null}
           </g>))}
       </svg>
+      <button type="button" className="full-screen-button" data-full-screen="previous">Full screen</button>
       <div className="chart-legend"><span><i className="swatch signed-in" />Signed in · {num(signedInTotal)}</span><span><i className="swatch failed" />Failed · {num(failedTotal)}</span></div>
       <details className="chart-numbers"><summary>Show the numbers</summary>
         <div className="scroll"><table data-row-details="off"><thead><tr><th className="l">Day</th><th>Signed in</th><th>Failed</th></tr></thead><tbody>

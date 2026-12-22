@@ -46,7 +46,7 @@ export function Reconcile() {
               <td>{dateLabel(trip.date)}</td><td><b>{trip.driverName || '(No name)'}</b></td><td>{peso(trip.subsidyAmount)}</td><td>{peso(entitledOf(trip))}</td>
               <td>{peso(trip.releasedAmount)}</td><td><b>{rateLabel(trip)}</b></td><td className={status === 'below' ? 'w' : ''}>{peso(trip.releasedAmount - entitledOf(trip))}</td><td>{LABEL[status]}{trip.lateMinutes !== null ? <><br /><span className="pill w">{trip.remarks}</span></> : null}</td>
               <td className="l"><span className="acts">
-                <button className="a-view" onClick={event => { event.stopPropagation(); openRecord(trip.id, 'view'); }}>View</button>
+                <button className="a-view" onClick={event => { event.stopPropagation(); openRecord(trip.id, 'view'); }}>Expand</button>
                 <button className={`a-rem ${remarkCountOf(trip) ? '' : 'none'}`} onClick={event => { event.stopPropagation(); openRecord(trip.id, 'rem'); }}>Remarks <i>{remarkCountOf(trip)}</i></button>
               </span></td></tr>))}
         </tbody></table></div>

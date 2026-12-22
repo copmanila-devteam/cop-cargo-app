@@ -2,6 +2,7 @@ import { Combobox } from '../components/Combobox';
 import { PermissionsPanel } from '../components/PermissionsPanel';
 import { useReports } from '../state/ReportsContext';
 import { MaintenancePanel } from '../components/MaintenancePanel';
+import { ServerSettingsPanel } from '../components/ServerSettingsPanel';
 import { MON, dateLabel, num, wkLabel } from '../lib/format';
 import { currentWeekMonday, selectableWeeks } from '../lib/dataset';
 import type { UnpaidRule } from '../lib/types';
@@ -15,6 +16,7 @@ export function Settings() {
       <PermissionsPanel>
       <div className="hd" style={{ marginTop: 8 }}><div><h2>Reporting &amp; system settings</h2><p className="sub">Reporting rules apply to every page; maintenance mode is for the System Admin.</p></div></div>
       <MaintenancePanel />
+      <ServerSettingsPanel />
       <div className="grid g2">
         <div className="card">
           <div className="hd"><div><h2>Reporting settings</h2><p className="sub">These change the figures across every page.</p></div></div>

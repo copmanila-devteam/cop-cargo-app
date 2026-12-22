@@ -1,4 +1,5 @@
 import { addDays, mondayIndex, utc, wkLabel } from './format';
+import type { Period } from './types';
 
 /** The portal's Approval history and its Excel export use calendar weeks: Monday to Sunday, numbered like the CW in the
  *  Period filter (ISO 8601: week 1 holds the first Thursday of the year). This mirrors cashier/calendar_weeks.py. */
@@ -18,6 +19,21 @@ export const firstWeekMondayOf = (year: number) => mondayOf(`${year}-01-04`);
 /** 52 or 53. */
 export const weeksInCalendarYear = (year: number) =>
   Math.round((utc(firstWeekMondayOf(year + 1)).getTime() - utc(firstWeekMondayOf(year)).getTime()) / (DAYS_IN_A_WEEK * 864e5));
+
+/** The first and last day the Pastor's Export covers: the chosen dates when set, else the selected period. */
+export function exportRangeOf(year: string, period: Period, fromDate = '', toDate = ''): { start: string; end: string } {
+  const yearStart = `${year}-01-01`;
+  const yearEnd = `${year}-12-31`;
+  if (fromDate || toDate) return { start: fromDate || yearStart, end: toDate || yearEnd };
+  if (period[0] === 'w') return { start: period.slice(1), end: addDays(period.slice(1), DAYS_IN_A_WEEK - 1) };
+  if (period[0] === 'm') {
+    const monthNumber = Number(period.slice(1)) + 1;
+    const start = `${year}-${String(monthNumber).padStart(2, '0')}-01`;
+    const nextMonthStart = monthNumber === 12 ? `${Number(year) + 1}-01-01` : `${year}-${String(monthNumber + 1).padStart(2, '0')}-01`;
+    return { start, end: addDays(nextMonthStart, -1) };
+  }
+  return { start: yearStart, end: yearEnd };
+}
 
 /** Every calendar week of the year that holds `today`, each with its Monday and Sunday. The name is what the portal expects. */
 export function exportWeeksOf(today: string): ExportWeek[] {

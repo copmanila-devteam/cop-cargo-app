@@ -95,7 +95,7 @@
         <h5>Photos ([[ hasImages ? selectedRow.images.length : 0 ]])</h5>
         <div v-if="hasImages">
             <div class="photo-item" v-for="(img, idx) in selectedRow.images" :key="idx">
-                <q-img :src="img.url" class="img-fluid rounded voucher-preview"
+                <q-img data-full-screen :src="img.url" class="img-fluid rounded voucher-preview"
                      @click="openImage(img.url)">
                     <div class="absolute-bottom text-subtitle1 text-center">
           [[ formatDateTime(img.uploaded_at) ]]

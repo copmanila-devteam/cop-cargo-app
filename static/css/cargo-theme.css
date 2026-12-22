@@ -109,3 +109,20 @@ select:not([class]), textarea:not([class]) { padding: .375rem .75rem; }
 .cargo-combobox-choice.is-highlighted, .cargo-combobox-choice:hover { background: var(--cargo-accent-soft); color: var(--cargo-accent-dark); }
 .cargo-combobox-choice[aria-selected="true"] { font-weight: 600; }
 .cargo-combobox-empty { padding: 10px 12px; color: var(--cargo-muted); }
+
+/* 1.24.84: phones get room to breathe, and long text or wide controls never leave their box. */
+@media (max-width: 767.98px) {
+  a[href^="mailto:"] { overflow-wrap: anywhere; }
+  .dataTables_wrapper .dataTables_length select { min-width: 76px; min-height: 44px; }
+  form .row > button.col-md-6 { width: calc(100% - 24px); }
+  #campuses, #serviceType { display: block; width: 100%; max-width: 100%; min-height: 44px; margin: 4px 0 12px; }
+  /* Entry details read top to bottom, and the dashboard title wraps above its counter. */
+  .detail-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .header-top { flex-wrap: wrap !important; gap: 12px; }
+  /* The sign-up message waits while a window is open, so it never covers the window's title or fields. */
+  body.modal-open #claims-toast-box { display: none; }
+}
+
+/* 1.24.88: more room inside cards. */
+.card-body { padding: 1.5rem; }
+.card-header, .card-footer { padding: 1rem 1.5rem; }

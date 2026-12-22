@@ -17,7 +17,14 @@
     function columnNamesOf(table) {
         const headerRows = table.tHead ? table.tHead.rows : [];
         if (!headerRows.length) return [];
-        return Array.prototype.map.call(headerRows[headerRows.length - 1].cells, function (headerCell) { return headerCell.textContent.trim(); });
+        return Array.prototype.map.call(headerRows[headerRows.length - 1].cells, columnNameOf);
+    }
+
+    /** A header's words without its icons (the Accounting table puts a sort-arrow icon, written as text, in each one). */
+    function columnNameOf(headerCell) {
+        const headerCopy = headerCell.cloneNode(true);
+        headerCopy.querySelectorAll('i, .q-icon, .material-icons').forEach(function (icon) { icon.remove(); });
+        return headerCopy.textContent.trim();
     }
 
     function labelTable(table) {

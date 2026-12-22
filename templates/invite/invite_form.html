@@ -56,10 +56,10 @@
             </div>
         </div>
 
-                    {# 1.24.20: other people on the same sign-up. They share the mobile number and email above. #}
+                    {# 1.24.20: other people on the same sign-up. Each may leave their own mobile number and email. #}
                     <div class="mt-4" id="extra-people">
                         <h2 class="h6 fw-bold mb-1">Coming with family or friends?</h2>
-                        <p class="text-muted small mb-2">Add them here instead of filling in this form again. They will share any mobile number or email you gave.</p>
+                        <p class="text-muted small mb-2">Add them here instead of filling in this form again. Each person can have their own mobile number and email (optional).</p>
                         <div id="extra-people-rows"></div>
                         <button type="button" class="btn btn-outline-success" id="extra-people-add">Add another person</button>
                         <p class="text-muted small mt-2 mb-0" id="extra-people-limit" hidden>That is the most people one sign-up can carry. Send this one, then add the rest.</p>
@@ -84,7 +84,9 @@
                     const MAX_EXTRA_PEOPLE = 9;
                     const PERSON_FIELDS = [
                         { name: 'first_name', label: 'First name', isRequired: true }, { name: 'middle_name', label: 'Middle name (Optional)', isRequired: false },
-                        { name: 'last_name', label: 'Last name', isRequired: true }, { name: 'cop_id', label: 'COP ID (Optional)', isRequired: false },
+                        { name: 'last_name', label: 'Last name', isRequired: true }, { name: 'cop_id', label: 'COP ID (Optional)', isRequired: false, inputMode: 'numeric', maxLength: 6 },
+                        { name: 'mobile', label: 'Mobile number (Optional)', isRequired: false, type: 'tel', inputMode: 'tel', maxLength: 20 },
+                        { name: 'email', label: 'Email (Optional)', isRequired: false, type: 'email', inputMode: 'email', maxLength: 254 },
                     ];
                     const rowsBox = document.getElementById('extra-people-rows');
                     const addButton = document.getElementById('extra-people-add');
@@ -97,7 +99,7 @@
                             const person = {};
                             PERSON_FIELDS.forEach(function (field) { person[field.name] = personRow.querySelector('[data-person-field="' + field.name + '"]').value.trim(); });
                             return person;
-                        }).filter(function (person) { return person.first_name || person.middle_name || person.last_name || person.cop_id; });
+                        }).filter(function (person) { return PERSON_FIELDS.some(function (field) { return person[field.name]; }); });
                     }
 
                     function showLimit() {
@@ -132,8 +134,9 @@
                             input.className = 'form-control';
                             input.id = label.htmlFor;
                             input.setAttribute('data-person-field', field.name);
-                            input.maxLength = field.name === 'cop_id' ? 6 : 200;
-                            if (field.name === 'cop_id') input.inputMode = 'numeric';
+                            input.type = field.type || 'text';
+                            input.maxLength = field.maxLength || 200;
+                            if (field.inputMode) input.inputMode = field.inputMode;
                             input.value = (person && person[field.name]) || '';
                             column.append(label, input);
                             fieldGrid.appendChild(column);

@@ -22,6 +22,7 @@
     <link rel="icon" type="image/webp" href="{% static 'img/cargo-logo-favicon.webp' %}">
     <link rel="stylesheet" href="{% static 'css/cargo-theme.css' %}">
     <link rel="stylesheet" href="{% static 'css/leader-sidebar.css' %}">
+    <link rel="stylesheet" href="{% static 'css/toast.css' %}">
     <script>
         // Before the page is drawn: apply the remembered menu choice so the page does not jump. A phone always starts on icons.
         (function () {
@@ -109,6 +110,8 @@
 
     {% include 'partials/site_footer.html' with show_links=True %}
 
-    </body>
+    <link rel="stylesheet" href="{% static 'css/media-viewer.css' %}">
+    <script src="{% static 'js/media-viewer.js' %}" defer></script>
+</body>
 
 </html>

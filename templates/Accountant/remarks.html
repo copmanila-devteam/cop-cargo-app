@@ -17,9 +17,9 @@
       [[ roleRemarks[r.code] ? formatDateTime(roleRemarks[r.code].timestamp) + ' by ' + roleRemarks[r.code].user_name : 'N/A' ]]
     </small>
     <q-input v-model="roleDrafts[r.code]" type="textarea" outlined autogrow maxlength="300"
-             :readonly="r.code !== currentUserRole"
+             :readonly="r.code !== currentUserRole || !canRemark"
              :disable="loadingRemarks || savingRemarks"
-             :bg-color="r.code === currentUserRole ? 'white' : 'grey-2'"></q-input>
+             :bg-color="r.code === currentUserRole && canRemark ? 'white' : 'grey-2'"></q-input>
   </q-card-section>
 
   <q-card-actions align="right">

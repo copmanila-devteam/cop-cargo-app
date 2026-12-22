@@ -35,3 +35,14 @@
   .cargo-table-cards-page .header-actions .btn, .cargo-table-cards-page .refresh-btn, .cargo-table-cards-page .logout-btn, .cargo-table-cards-page .cargo-action { min-height: 44px; }
   .cargo-table-cards-page #header-selections { display: flex; flex-wrap: wrap; gap: 8px; }
 }
+
+/* 1.24.84: more room inside each card, and text large enough to read. */
+@media (max-width: 767.98px) {
+  table.cargo-table-cards tbody tr { margin-bottom: 16px; padding: 10px 16px; }
+  table.cargo-table-cards tbody td { min-height: 44px; padding: 10px 0 !important; font-size: 14px; line-height: 1.5; }
+  table.cargo-table-cards tbody td { height: auto !important; position: relative !important; left: auto !important; }
+  table.cargo-table-cards tbody td::before { position: static; height: auto; background: none; }
+  .cargo-table-cards-page .dataTables_wrapper .dataTables_filter input { width: 100% !important; }
+  /* The Accounting table filters sit one under the other, all the same width. */
+  .cargo-table-cards-page .q-table__top > * { width: 100%; margin: 0 0 8px !important; }
+}

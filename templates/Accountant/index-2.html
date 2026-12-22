@@ -189,7 +189,8 @@
                 { code: 'FI', title: 'Cashier' },
                 { code: 'ACNT', title: 'Accountant' },
             ]
-            const canRemark = remarkRoles.some(role => role.code === currentUserRole)
+            // Accounting is view only.
+            const canRemark = currentUserRole !== 'ACNT' && remarkRoles.some(role => role.code === currentUserRole)
             const roleRemarks = ref({})
             const roleDrafts = ref({ PTR: '', FI: '', ACNT: '' })
 

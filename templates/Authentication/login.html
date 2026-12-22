@@ -120,17 +120,6 @@
 
             </div>
 
-            {% if latest_release %}
-            <a class="release-banner" href="{% url 'release-notes' %}">
-                <span><strong>New in {{ latest_release.version }}</strong> &middot; {{ latest_release.title }}</span>
-                <span class="release-banner-action">See</span>
-            </a>
-            <style>
-                .release-banner { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: #e6f3ed; border: 1px solid #0a7d5a; border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; color: #075c42; font-size: 14px; text-decoration: none; }
-                .release-banner:hover, .release-banner:focus-visible { background: #d6ebe1; color: #075c42; }
-                .release-banner-action { font-weight: 600; white-space: nowrap; }
-            </style>
-            {% endif %}
              {% if form.non_field_errors %}
 
                 <div class="alert alert-danger py-2 small border-0 mb-4" role="alert">
@@ -152,7 +141,7 @@
 
                 <div class="mb-3">
 
-                    {{form.username.label}}
+                    <label for="{{ form.username.id_for_label }}">Email</label>
 
                     {{form.username}}
 
@@ -174,7 +163,7 @@
 
                 <div class="mb-3">
 
-                    {{form.password.label}}
+                    <label for="{{ form.password.id_for_label }}">Password</label>
 
                     <div class="password-wrapper">
 
@@ -200,10 +189,12 @@
 
                 </div>
 
-                {# 1.24.40: the two main actions side by side. Create Account is a link, so it never sends the password. #}
+                {# 1.24.101: one solid Sign in button, then "or", then Create account. Create account is a link, so it never sends the password. #}
+                <p class="sign-in-forgot"><a href="{% url 'password_reset' %}">Forgot password?</a></p>
                 <div class="sign-in-actions">
-                    <button type="submit" class="btn btn-success py-2 fw-semibold">Login</button>
-                    <a href="{% url 'register' %}" class="btn btn-outline-success py-2 fw-semibold">Create Account</a>
+                    <button type="submit" class="btn btn-success fw-semibold">Sign in</button>
+                    <div class="sign-in-or"><span>or</span></div>
+                    <a href="{% url 'register' %}" class="btn btn-outline-success fw-semibold">Create account</a>
                 </div>
             </form>
 
@@ -215,10 +206,22 @@
                 {% include 'partials/login_help.html' %}
                 {% include 'partials/report_problem.html' with anonymous=True opener_hidden=True %}
             </div>
+            <p class="sign-in-version">CarGO v{{ app_version }}</p>
             <style>
-                .sign-in-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-                .sign-in-actions .btn { display: flex; align-items: center; justify-content: center; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
-                .sign-in-more { display: grid; gap: 8px; margin-top: 16px; }
+                .sign-in-forgot { margin: -4px 0 16px; text-align: right; }
+                .sign-in-forgot a { display: inline-block; padding: 8px 0; font-size: 14px; font-weight: 600; text-decoration: none; }
+                .sign-in-actions { display: grid; gap: 16px; }
+                .sign-in-actions .btn { display: flex; align-items: center; justify-content: center; min-height: 48px; }
+                .sign-in-or { display: flex; align-items: center; gap: 12px; color: #63716b; font-size: 13px; }
+                .sign-in-or::before, .sign-in-or::after { content: ""; flex: 1; border-top: 1px solid #e2e8e4; }
+                /* Need help and Download app are quiet links in one row. */
+                .sign-in-more { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 8px; margin-top: 20px; padding-top: 8px; border-top: 1px solid #e2e8e4; }
+                .sign-in-more > .login-help-open, .sign-in-more > .install-app-button { width: auto !important; min-height: 44px; padding: 8px 4px; border: 0 !important; background: none !important; color: #0a7d5a !important; font-size: 14px; text-decoration: none; }
+                .sign-in-more > .login-help-open { order: 1; }
+                .sign-in-more > .install-app-button { order: 2; }
+                .sign-in-more > .install-app-button[hidden] { display: none !important; }
+                .sign-in-more > .install-app-button:not([hidden])::before { content: "\00b7"; margin-right: 12px; color: #63716b; }
+                .sign-in-version { margin: 8px 0 0; text-align: center; font-size: 13px; color: #63716b; }
             </style>
 
         </div>

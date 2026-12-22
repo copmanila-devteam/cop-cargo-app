@@ -273,7 +273,7 @@
                         ${details.images.map((imgUrl, index) => `
                             <div class="image-gallery-item">
                                 <a href="${imgUrl}" target="_blank">
-                                    <img src="${imgUrl}" alt="Voucher ${index + 1}">
+                                    <img data-full-screen src="${imgUrl}" alt="Voucher ${index + 1}">
                                     <span class="image-counter">${index + 1}/${details.images.length}</span>
                                 </a>
                             </div>

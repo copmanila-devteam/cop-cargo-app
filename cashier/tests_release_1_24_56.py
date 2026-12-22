@@ -35,7 +35,7 @@ class StaticUserGuideTests(SimpleTestCase):
 
     def test_service_worker_keeps_the_guide_cache(self):
         worker = (Path(settings.BASE_DIR) / "static" / "js" / "service-worker.js").read_text(encoding="utf-8")
-        self.assertIn("const GUIDE_CACHE = 'cargo-guide-v2';", worker)
+        self.assertIn("const GUIDE_CACHE = 'cargo-guide-v4';", worker)
         self.assertIn("GUIDE_CACHE]", worker)
 
 

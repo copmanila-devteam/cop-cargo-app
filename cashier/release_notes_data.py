@@ -3,6 +3,26 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.104',
+        'date': date(2026, 12, 22),
+        'title': 'Phone pictures in the user guide',
+        'changes': [
+            "User guide pictures are retaken from the current screens.",
+            "On a phone, the Pastor, Cashier, Accountant, Admin and Management guides now show phone screens instead of computer screens.",
+            "If you saved the guide for offline use, save it again.",
+        ],
+    },
+    {
+        'version': '1.24.103',
+        'date': date(2026, 12, 22),
+        'title': 'Why each step matters',
+        'changes': [
+            "Every user guide step now says why it matters, with a short example.",
+            "The user guide has a Questions tab for your role, with a search box. Sign-in help has Common questions.",
+            "The guide greets you by name, with your role and campus. Guide wording matches the current screens. If you saved the guide for offline use, save it again.",
+        ]
+    },
+    {
         'version': '1.24.102',
         'date': date(2026, 12, 22),
         'title': 'Report window closes after sending',

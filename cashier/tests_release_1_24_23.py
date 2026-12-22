@@ -25,7 +25,8 @@ class SignInHelpTests(TestCase):
     def test_guide_asks_one_question_with_four_choices(self):
         choices = re.findall(r'data-login-help-go="([a-z]+)">([^<]+)<', self.guide)
         # 1.24.62 adds "howto" first: the general user guide steps with pictures.
-        self.assertEqual([name for name, _text in choices], ["howto", "password", "leader", "staff", "new"])
+        # 1.24.102 adds "questions": the common sign-in questions.
+        self.assertEqual([name for name, _text in choices], ["howto", "questions", "password", "leader", "staff", "new"])
         for name, _text in choices:
             self.assertIn(f'data-login-help-step="{name}" hidden', self.guide)
         self.assertIn('data-login-help-step="start"', self.guide)

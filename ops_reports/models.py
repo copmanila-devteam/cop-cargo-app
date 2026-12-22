@@ -325,3 +325,14 @@ class ApiCheckResult(models.Model):
 
     def __str__(self):
         return f"{self.check_name} {self.status} {self.checked_at:%Y-%m-%d %H:%M:%S}"
+
+
+class ServerSetting(models.Model):
+    """1.24.72: a value the System Admin changed on the Settings page. Without a row, settings.py (.env) applies."""
+    key = models.CharField(max_length=60, primary_key=True)
+    value = models.CharField(max_length=300)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    def __str__(self):
+        return self.key

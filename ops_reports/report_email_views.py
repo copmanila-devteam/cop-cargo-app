@@ -29,6 +29,7 @@ from django.views.decorators.http import require_POST
 
 from Account.brevo_email import send_notification_email
 
+from .brevo_key import brevo_api_key
 from .audit import record_audit
 from .permissions import has_permission
 
@@ -146,8 +147,8 @@ def safe_file_name(raw_name):
 def send_report_email_api(request):
     if not has_permission(request.user, "send_report_email"):
         return JsonResponse({"error": "You are not allowed to send the report email."}, status=403)
-    if not getattr(settings, "BREVO_API_KEY", ""):
-        return JsonResponse({"error": "Brevo is not set up on the server (BREVO_API_KEY is missing)."}, status=503)
+    if not brevo_api_key():
+        return JsonResponse({"error": "Brevo is not set up. Add the key in Settings, or BREVO_API_KEY in the .env file."}, status=503)
     body = read_json_body(request)
     if body is None:
         return JsonResponse({"error": "Send the email as JSON."}, status=400)

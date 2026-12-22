@@ -17,11 +17,13 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_http_methods
 from datetime import datetime, timedelta, date
+from ops_reports.server_settings import setting_value
 from .forms import InviteClaimForm, CashierEntryForm, PassengerForm, ReportFilterForm, ReportDateRangeFilterForm, area_priority, campus_is
 from .models import LeaderInvite, InviteClaim, Cashier, Attendees, Matrix, ServiceSchedule, CashierImage, Voucher, CargoDetails, LeadersAttendees, Campus, Event
 from Account.auth import Usertype
 from .release_notes_data import RELEASES
-from .calendar_weeks import calendar_week_range, week_number_from_name
+from .voucher_visibility import visible_voucher_code
+from .calendar_weeks import calendar_week_range, export_period_title, week_number_from_name
 from .access import access_denied_page, may_open_role_page, wrong_role_response
 from Account.models import UserType
 from django.contrib.auth.decorators import login_required
@@ -83,8 +85,7 @@ def page_503_view(request):
 def report_issue_page(request):
     """Leaders report a problem inside CarGO (it reaches the System Admin). Every other role goes to the IT request form."""
     if request.user.type != 'LE':
-        from django.conf import settings as django_settings
-        return redirect(django_settings.IT_REQUEST_FORM_URL)
+        return redirect(setting_value("IT_REQUEST_FORM_URL"))
     from ops_reports.issues_views import REPORT_CATEGORIES
 
     return render(request, 'report_issue.html', {'categories': REPORT_CATEGORIES})
@@ -463,7 +464,7 @@ def extra_people_forms(request, invite, main_form):
         person_form = InviteClaimForm({
             'cop_id': str(person.get('cop_id') or '').strip(), 'first_name': str(person.get('first_name') or '').strip(),
             'middle_name': str(person.get('middle_name') or '').strip(), 'last_name': str(person.get('last_name') or '').strip(),
-            'mobile': main_person['mobile'], 'email': main_person['email'],
+            'mobile': str(person.get('mobile') or '').strip(), 'email': str(person.get('email') or '').strip(),
         }, invite=invite)
         if not person_form.is_valid():
             field_name, messages = next(iter(person_form.errors.items()))
@@ -490,6 +491,20 @@ def outline_invalid_fields(form):
             attributes = form.fields[field_name].widget.attrs
             if 'is-invalid' not in attributes.get('class', ''):
                 attributes['class'] = f"{attributes.get('class', '')} is-invalid".strip()
+
+
+OTHER_CAMPUS_REFUSAL = 'This record belongs to another campus.'
+ALL_CAMPUS_ROLES = ('ACNT', 'ADMIN', 'MGMT')
+MAIN_CAMPUS_NAMES = ('Campus Main', 'Main Campus')  # both spellings are in use
+
+
+def may_act_on_campus(user, campus_id):
+    """1.24.76: the same campus limits as the lists. A Campus Pastor is always limited to their own campus."""
+    if user.is_superuser or user.type in ALL_CAMPUS_ROLES:
+        return True
+    if user.type != 'PTR' and user.campus is not None and user.campus.name in MAIN_CAMPUS_NAMES:
+        return True
+    return campus_id is not None and campus_id == user.campus_id
 
 
 def _is_active_leader(user):
@@ -1075,6 +1090,9 @@ def reject_cashier(request, id):
 
         cashier = Cashier.objects.get(id=id)
 
+        if not may_act_on_campus(request.user, cashier.campus_id):
+            return JsonResponse({'success': False, 'message': OTHER_CAMPUS_REFUSAL}, status=403)
+
         cashier.rejected = True
 
         if cashier.approved_by is None:
@@ -1166,6 +1184,9 @@ def verify_voucher(request, cashier_id):
 
 
         cashier = Cashier.objects.get(id=cashier_id)
+
+        if not may_act_on_campus(request.user, cashier.campus_id):
+            return JsonResponse({'status': 'error', 'message': OTHER_CAMPUS_REFUSAL}, status=403)
 
         voucher = Voucher.objects.filter(cashier=cashier, voucher_code__iexact=voucher_input).first()
 
@@ -1372,6 +1393,7 @@ class CashierView(LoginRequiredMixin, View):
             # Evaluate queryset once
             cashiers = list(base_qs)
 
+            viewer_may_verify = has_permission(self.request.user, 'release_vouchers')
             # Bulk fetch vouchers — no more N+1
             cashier_ids = [cashier_row.id for cashier_row in cashiers]
             voucher_map = {
@@ -1412,7 +1434,7 @@ class CashierView(LoginRequiredMixin, View):
                     'subsidy_amount': float(cashier.subsidy_amount),
                     'date_time_arrived': data_date_time_arrived.strftime('%B %d, %Y %I:%M:%S %p'),
                     'amount_released': float(cashier.amount_released),
-                    'voucher': voucher_map.get(cashier.id, 'N/A'),
+                    'voucher': visible_voucher_code(voucher_map.get(cashier.id, 'N/A'), cashier.completed, viewer_may_verify),
                     'is_late': is_late,
                     'remarks': cashier.remarks,
                     'service_schedule': str(cashier.service_schedule) if cashier.service_schedule else None,
@@ -1516,7 +1538,7 @@ class CashierView(LoginRequiredMixin, View):
 
                 'rejected': cashier.rejected,
 
-                'voucher': voucher,
+                'voucher': visible_voucher_code(voucher, cashier.completed, has_permission(self.request.user, 'release_vouchers')),
 
                 'remarks': cashier.remarks,
 
@@ -1676,6 +1698,7 @@ class AccountingView(LoginRequiredMixin, View):
             # Evaluate queryset once
             cashiers = list(base_qs)
 
+            viewer_may_verify = has_permission(self.request.user, 'release_vouchers')
             # Bulk fetch vouchers — no more N+1
             cashier_ids = [cashier_row.id for cashier_row in cashiers]
             voucher_map = {
@@ -1716,7 +1739,7 @@ class AccountingView(LoginRequiredMixin, View):
                     'subsidy_amount': float(cashier.subsidy_amount),
                     'date_time_arrived': data_date_time_arrived.strftime('%B %d, %Y %I:%M:%S %p'),
                     'amount_released': float(cashier.amount_released),
-                    'voucher': voucher_map.get(cashier.id, 'N/A'),
+                    'voucher': visible_voucher_code(voucher_map.get(cashier.id, 'N/A'), cashier.completed, viewer_may_verify),
                     'is_late': is_late,
                     'remarks': cashier.remarks,
                     'service_schedule': str(cashier.service_schedule) if cashier.service_schedule else None,
@@ -1820,7 +1843,7 @@ class AccountingView(LoginRequiredMixin, View):
 
                 'rejected': cashier.rejected,
 
-                'voucher': voucher,
+                'voucher': visible_voucher_code(voucher, cashier.completed, has_permission(self.request.user, 'release_vouchers')),
 
                 'remarks': cashier.remarks,
 
@@ -1858,9 +1881,15 @@ class AccountingView(LoginRequiredMixin, View):
 @login_required
 @require_POST
 def update_remarks(request, pk):
+    # 1.24.76: only the people who release money may rewrite a trip's remarks
+    if not has_permission(request.user, 'release_vouchers'):
+        return JsonResponse({'status': 'error', 'message': 'You are not allowed to change remarks.'}, status=403)
     try:
         # 1. Get the entry
         entry = get_object_or_404(Cashier, pk=pk)
+
+        if not may_act_on_campus(request.user, entry.campus_id):
+            return JsonResponse({'status': 'error', 'message': OTHER_CAMPUS_REFUSAL}, status=403)
 
         # 2. Parse JSON data
         data = json.loads(request.body)
@@ -1886,6 +1915,9 @@ def update_amount(request, pk):
     try:
         # 1. Get the entry
         entry = get_object_or_404(Cashier, pk=pk)
+
+        if not may_act_on_campus(request.user, entry.campus_id):
+            return JsonResponse({'status': 'error', 'message': OTHER_CAMPUS_REFUSAL}, status=403)
         if entry.rejected or entry.approved_by is None:
             return JsonResponse({'status': 'error', 'message': 'Only approved trips can have an amount released.'}, status=400)
         if entry.completed:
@@ -2121,6 +2153,9 @@ def approve_cashier(request, cashier_id):
             return JsonResponse({'status':'error', 'message':'Data not found'})
 
 
+        if not may_act_on_campus(request.user, cashier.campus_id):
+            return JsonResponse({'status': 'error', 'error': OTHER_CAMPUS_REFUSAL, 'message': OTHER_CAMPUS_REFUSAL}, status=403)
+
         if cashier.approved_by:
 
             return JsonResponse({
@@ -2188,7 +2223,8 @@ def cashier_attendees(request, cashier_id):
         cashier = get_object_or_404(Cashier, id=cashier_id)
 
         # Passenger names/contacts: staff roles, or the leader who made this booking
-        if request.user.type not in ['PTR', 'FI', 'ACNT'] and cashier.leader_id != request.user.id:
+        is_campus_staff = request.user.type in ['PTR', 'FI', 'ACNT'] and may_act_on_campus(request.user, cashier.campus_id)
+        if not is_campus_staff and cashier.leader_id != request.user.id:
             return JsonResponse({'error': 'Not found.'}, status=404)
 
         # Get all attendees for this cashier
@@ -2333,22 +2369,32 @@ class ReportsView(LoginRequiredMixin, TemplateView):
             form = ReportFilterForm()
             return render(request, self.template_name, {'form': form})
 
+    def _get_requested_date_range(self, submitted):
+        """The first and last day Operations Intelligence sends for its selected period; None when a week is sent."""
+        try:
+            start_date = date.fromisoformat(submitted.get('start_date', ''))
+            end_date = date.fromisoformat(submitted.get('end_date', ''))
+        except ValueError:
+            return None
+        return (start_date, end_date) if start_date <= end_date else None
+
     def post(self, request, *args, **kwargs):
+        requested_range = self._get_requested_date_range(request.POST)
         form = ReportFilterForm(request.POST)
 
-        if form.is_valid():
-            week = form.cleaned_data.get('week')
-            start_date, end_date = self._get_date_range_from_week(str(week))
+        if requested_range or form.is_valid():
+            if requested_range:
+                start_date, end_date = requested_range
+            else:
+                week = form.cleaned_data.get('week')
+                start_date, end_date = self._get_date_range_from_week(str(week))
 
             user = self.request.user
-            year = datetime.now().year
 
             response = HttpResponse(
                 content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             )
-            response['Content-Disposition'] = (
-                f'attachment; filename="Cargo Report {year} - {week}.xlsx"'
-            )
+            response['Content-Disposition'] = f'attachment; filename="Cargo Report {export_period_title(start_date, end_date)}.xlsx"'
 
             cashier_data = (
                 Cashier.objects.filter(
@@ -2377,14 +2423,14 @@ class ReportsView(LoginRequiredMixin, TemplateView):
             role_remarks = latest_role_remarks_for(cashier_data)
             for row_num, cashier in enumerate(cashier_data, start=2):
                 num_members = CargoDetails.objects.filter(cashier=cashier).count()
-                time_arrived = cashier.time_arrived.astimezone()
+                time_arrived = cashier.time_arrived.astimezone() if cashier.time_arrived else None
                 worksheet.append([
                     f'{cashier.leader.first_name} {cashier.leader.last_name}',
-                    cashier.start_location.name,
+                    getattr(cashier.start_location, 'name', ''),
                     cashier.campus.name,
                     str(cashier.service_schedule),
-                    time_arrived.strftime('%B %d, %Y %I:%M %p'),
-                    cashier.vehicle.name,
+                    time_arrived.strftime('%B %d, %Y %I:%M %p') if time_arrived else '',
+                    getattr(cashier.vehicle, 'name', ''),
                     num_members,
                     cashier.subsidy_amount,
                     cashier.amount_released,
@@ -2405,7 +2451,9 @@ class ReportsView(LoginRequiredMixin, TemplateView):
                 showColumnStripes=False
             )
             tab.tableStyleInfo = style
-            worksheet.add_table(tab)
+            # Excel rejects a table that has a header row and nothing under it.
+            if worksheet.max_row > 1:
+                worksheet.add_table(tab)
             workbook.save(response)
             return response
 
@@ -2466,6 +2514,8 @@ class AccountApproval(LoginRequiredMixin,TemplateView):
 
 
             account_data = UserType.objects.filter(Q(date_approved__gte=start_date) & Q(date_approved__lte=end_date),is_active_leader=True, date_approved__isnull=False).order_by('-date_approved')
+            if not may_act_on_campus(user, None):  # 1.24.76: only all-campus people export every campus
+                account_data = account_data.filter(campus_id=user.campus_id)
 
             workbook = openpyxl.Workbook()
 
@@ -2611,6 +2661,9 @@ def approve_leader(request, leader_id):
         # Only leader accounts can be approved here, not other pastors/finance/accountants
         leader_account = UserType.objects.get(id=leader_id, type='LE')
 
+        if not may_act_on_campus(request.user, leader_account.campus_id):
+            return JsonResponse({'error': OTHER_CAMPUS_REFUSAL}, status=403)
+
         leader_account.is_active_leader = True
         leader_account.date_approved = timezone.now()
         leader_account.save()
@@ -2641,6 +2694,9 @@ def reject_leader(request, id):
     try:
         # Only leader accounts can be deactivated here
         account = UserType.objects.get(id=id, type='LE')
+
+        if not may_act_on_campus(request.user, account.campus_id):
+            return JsonResponse({'success': False, 'message': OTHER_CAMPUS_REFUSAL}, status=403)
         account.is_active = False
         account.is_active_leader = False
         account.save()

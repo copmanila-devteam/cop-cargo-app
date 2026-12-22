@@ -16,6 +16,7 @@ import time
 from django.conf import settings
 from django.db import close_old_connections
 
+from .server_settings import setting_value
 from .backup_tools import BACKUP_FOLDER, BackupError, make_database_backup, record_backup_file, screenshot_archive_for, sync_backup_records
 
 logger = logging.getLogger(__name__)
@@ -28,7 +29,7 @@ _start_guard = threading.Lock()
 
 
 def backup_interval_seconds():
-    return max(1, int(getattr(settings, "BACKUP_INTERVAL_MINUTES", 60))) * 60
+    return max(1, int(setting_value("BACKUP_INTERVAL_MINUTES"))) * 60
 
 
 def newest_automatic_backup_age_seconds(now=None):
@@ -46,7 +47,7 @@ def backup_is_due(now=None):
 
 
 def prune_automatic_backups():
-    keep = max(1, int(getattr(settings, "BACKUP_KEEP_HOURLY", 72)))
+    keep = max(1, int(setting_value("BACKUP_KEEP_HOURLY")))
     files = sorted((backup_path for backup_path in BACKUP_FOLDER.glob(f"db.{BACKUP_KIND}.*") if backup_path.is_file()), key=lambda backup_path: backup_path.stat().st_mtime, reverse=True)
     for old_file in files[keep:]:
         try:
@@ -116,7 +117,7 @@ def run_endpoint_checks_job():
 
 def api_check_seconds():
     """1.24.69: how often the APIs are checked while nobody is looking. API_CHECK_SECONDS=0 switches it off."""
-    seconds = int(getattr(settings, "API_CHECK_SECONDS", 30))
+    seconds = int(setting_value("API_CHECK_SECONDS"))
     return max(10, seconds) if seconds > 0 else 0
 
 
@@ -126,10 +127,11 @@ def run_api_checks_forever(stop_event=None):
     from .api_checks import run_api_checks_if_due
 
     while not (stop_event and stop_event.is_set()):
-        time.sleep(api_check_seconds())
+        time.sleep(api_check_seconds() or 30)  # while off, look again in 30 seconds
         close_old_connections()
         try:
-            run_api_checks_if_due(api_check_seconds())
+            if api_check_seconds():
+                run_api_checks_if_due(api_check_seconds())
         except (OperationalError, ProgrammingError):
             pass  # the database update has not run yet
         except Exception:
@@ -137,12 +139,12 @@ def run_api_checks_forever(stop_event=None):
 
 
 def run_jobs_forever(stop_event=None):
-    alert_every = max(1, int(getattr(settings, "ALERT_CHECK_MINUTES", 5))) * 60
     last_alert_run = 0.0
     while not (stop_event and stop_event.is_set()):
         close_old_connections()
         try:
             run_backup_if_due()
+            alert_every = max(1, int(setting_value("ALERT_CHECK_MINUTES"))) * 60  # read each time, so a change applies
             if time.time() - last_alert_run >= alert_every:
                 last_alert_run = time.time()
                 run_endpoint_checks_job()  # before the alerts, so an address that just stopped answering is in them
@@ -162,6 +164,5 @@ def start_background_jobs():
             return False
         _started = True
     threading.Thread(target=run_jobs_forever, name="ops-reports-jobs", daemon=True).start()
-    if api_check_seconds():
-        threading.Thread(target=run_api_checks_forever, name="ops-reports-api-checks", daemon=True).start()
+    threading.Thread(target=run_api_checks_forever, name="ops-reports-api-checks", daemon=True).start()
     return True

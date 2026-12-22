@@ -24,6 +24,9 @@ CONTENT_SECURITY_POLICY = '; '.join([
     "form-action 'self'",
     "frame-ancestors 'self'",
 ])
+# 1.24.84: the Accounting page is built by Vue from its own HTML, which needs 'unsafe-eval'. Only that page gets it.
+EVAL_PAGE_PREFIX = '/accounting/'
+EVAL_PAGE_CONTENT_SECURITY_POLICY = CONTENT_SECURITY_POLICY.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'")
 
 # Device features no CarGO page uses. Taking a photo through a file field still works.
 PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
@@ -37,7 +40,9 @@ class SecurityHeadersMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        response.headers.setdefault('Content-Security-Policy', CONTENT_SECURITY_POLICY)
+        needs_eval = request.path.startswith(EVAL_PAGE_PREFIX)
+        content_security_policy = EVAL_PAGE_CONTENT_SECURITY_POLICY if needs_eval else CONTENT_SECURITY_POLICY
+        response.headers.setdefault('Content-Security-Policy', content_security_policy)
         response.headers.setdefault('Permissions-Policy', PERMISSIONS_POLICY)
         return response
 

@@ -11,8 +11,11 @@ import urllib.request
 from email.utils import parseaddr
 
 from django.conf import settings
+
+from ops_reports.server_settings import setting_value
 from django.core.mail import EmailMultiAlternatives
 from django.core.mail.backends.base import BaseEmailBackend
+from django.core.mail.backends.console import EmailBackend as ConsoleEmailBackend
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +42,10 @@ def format_recipient_list(email_addresses):
 
 def build_brevo_payload(email_message):
     """Translate a Django EmailMessage into the JSON body Brevo's /smtp/email endpoint expects."""
-    sender_name, sender_email = parseaddr(email_message.from_email or settings.DEFAULT_FROM_EMAIL)
+    from_email = email_message.from_email
+    if not from_email or from_email == settings.DEFAULT_FROM_EMAIL:  # no sender of its own: use the Settings page
+        from_email = setting_value('DEFAULT_FROM_EMAIL')
+    sender_name, sender_email = parseaddr(from_email)
     sender = {'email': sender_email}
     if sender_name:
         sender['name'] = sender_name
@@ -103,9 +109,14 @@ class BrevoEmailBackend(BaseEmailBackend):
         return sent_count
 
     def send_one_message(self, email_message):
-        api_key = getattr(settings, 'BREVO_API_KEY', '')
+        from ops_reports.brevo_key import brevo_api_key
+
+        api_key = brevo_api_key()
         if not api_key:
-            raise BrevoEmailError('BREVO_API_KEY is not set. Add it to the .env file.')
+            if settings.DEBUG:  # a local computer without a key prints the email instead of sending it
+                ConsoleEmailBackend().send_messages([email_message])
+                return
+            raise BrevoEmailError('The Brevo API key is not set. Add it in Settings, or BREVO_API_KEY in the .env file.')
         if not email_message.recipients():
             return
 

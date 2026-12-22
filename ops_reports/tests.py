@@ -682,7 +682,7 @@ class PastorWeekExportTests(TestCase):
         response = self.client.post(self.EXPORT_URL, {"week": "Week 12"})
         self.assertEqual(response.status_code, 200)
         self.assertIn("spreadsheetml.sheet", response["Content-Type"])
-        self.assertIn("Week 12.xlsx", response["Content-Disposition"])
+        self.assertIn("CW12.xlsx", response["Content-Disposition"])
 
     def test_every_week_the_button_offers_is_accepted(self):
         self.client.force_login(self.make_user("ptr-weeks@example.org", "PTR"))
@@ -693,20 +693,15 @@ class PastorWeekExportTests(TestCase):
         self.client.force_login(self.make_user("acnt-export@example.org", "ACNT"))
         self.assertEqual(self.client.post(self.EXPORT_URL, {"week": "Week 1"}).status_code, 403)  # 1.24.1: no-access page
 
-    def test_react_export_form_matches_the_portal_form(self):
-        """Same address, same field names and same 52 week names as ReportFilterForm, shown to the Pastor only."""
-        import re
+    def test_react_export_form_posts_the_selected_period_to_the_portal(self):
+        """Same address as the original Approval history page, with the first and last day of the selected period, Pastor only."""
         from pathlib import Path
-        source = (Path(__file__).parent / "frontend" / "src" / "pages" / "Records.tsx").read_text(encoding="utf-8")
+        source = (Path(__file__).parent / "frontend" / "src" / "components" / "ExportButton.tsx").read_text(encoding="utf-8")
         self.assertIn('method="POST" action="/approval-history/"', source)
         self.assertIn('name="csrfmiddlewaretoken"', source)
-        self.assertIn('name="week"', source)
-        # Release 1.24.5: the week names moved to lib/exportWeeks.ts, which also gives each week its dates
-        export_weeks_source = (Path(__file__).parent / "frontend" / "src" / "lib" / "exportWeeks.ts").read_text(encoding="utf-8")
-        self.assertIn("weeksInCalendarYear(year)", export_weeks_source)  # 1.24.7: Monday-to-Sunday calendar weeks, 52 or 53 a year
-        self.assertIn("`Week ${weekNumber}`", export_weeks_source)
-        self.assertIn("value={week.name}", source)
-        self.assertIn("roleFromViewer(VIEWER) === 'pastor' ? <WeekExportForm />", source)
+        self.assertIn('name="start_date"', source)
+        self.assertIn('name="end_date"', source)
+        self.assertIn("roleFromViewer(VIEWER) !== 'pastor'", source)
 
     def test_served_page_points_at_a_bundle_that_exists(self):
         import re

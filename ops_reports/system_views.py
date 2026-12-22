@@ -21,13 +21,18 @@ from datetime import datetime, timedelta, timezone as python_timezone
 from django.contrib.auth.decorators import login_required
 from django.conf import settings
 from django.db import OperationalError, ProgrammingError, connection
+from django.core.mail import EmailMessage
 from django.db.migrations.executor import MigrationExecutor
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from Account.brevo_email import BrevoEmailBackend, BrevoEmailError
+
 from .audit import record_audit
 from .audit_display import AuditDescriber
+from .reauth import require_recent_reauth
+from .brevo_key import LONGEST_KEY, brevo_api_key, brevo_key_status, save_brevo_key
 from .backup_tools import STATUS_MISSING, BackupError, BACKUP_FOLDER, backup_kind_of, backup_path_for, make_database_backup, restore_sqlite_backup, sync_backup_records, screenshot_archive_for
 from .issues_views import local_time_text, person_name
 from .models import AuditLog, Backup, LoginAttempt, MaintenanceSetting
@@ -352,5 +357,90 @@ def api_history_api(request):
     try:
         run_api_checks_if_due(every_seconds)
         return JsonResponse({"history": api_history()})
+    except TABLE_ERRORS:
+        return JsonResponse({"error": "Run the database update first (migrate), then try again."}, status=400)
+
+
+def server_settings_answer(user):
+    from .server_settings import EDITABLE_SETTINGS, saved_values, setting_value
+
+    saved = saved_values()
+    return {"can_change": user.is_superuser, "brevo": brevo_key_status() if user.is_superuser else None, "settings": [
+        {"key": key, "label": label, "help": help_text, "kind": kind, "value": str(setting_value(key)),
+         "server_value": str(getattr(settings, key)), "is_changed": key in saved}
+        for key, (label, help_text, kind, _read) in EDITABLE_SETTINGS.items()]}
+
+
+@system_admin_only
+@require_POST
+@require_recent_reauth
+def brevo_key_api(request):
+    """1.24.73: the System Admin saves {api_key} after re-entering their password; empty text returns to .env."""
+    if not request.user.is_superuser:
+        return JsonResponse({"error": "Only the System Admin (superuser) can change the Brevo key."}, status=403)
+    body = read_json_body(request) or {}
+    new_key = str(body.get("api_key") or "").strip()
+    if new_key and (len(new_key) > LONGEST_KEY or not new_key.isascii() or not new_key.isprintable() or " " in new_key):
+        return JsonResponse({"error": "That does not look like a Brevo API key."}, status=400)
+    save_brevo_key(new_key, request.user)
+    record_audit("update_brevo_key" if new_key else "remove_brevo_key", "ServerSetting", "BREVO_API_KEY", None, None)
+    return JsonResponse(server_settings_answer(request.user))
+
+
+@system_admin_only
+@require_POST
+def brevo_test_api(request):
+    """1.24.73: sends one test email to the signed-in System Admin and reports what Brevo answered."""
+    if not request.user.is_superuser:
+        return JsonResponse({"error": "Only the System Admin (superuser) can send the test email."}, status=403)
+    if not brevo_api_key():
+        return JsonResponse({"error": "No Brevo key is set."}, status=400)
+    if not request.user.email:
+        return JsonResponse({"error": "Your account has no email address to send the test to."}, status=400)
+    test_email = EmailMessage("CarGO test email", "This test confirms that CarGO can send email through Brevo.",
+                              settings.DEFAULT_FROM_EMAIL, [request.user.email])
+    try:
+        BrevoEmailBackend().send_one_message(test_email)
+    except BrevoEmailError as error:
+        return JsonResponse({"error": str(error)[:400]}, status=502)
+    record_audit("send_test_email", "ServerSetting", "BREVO_API_KEY", None, {"to": request.user.email})
+    return JsonResponse({"sent_to": request.user.email})
+
+
+@system_admin_only
+@require_http_methods(["GET", "POST"])
+def server_settings_api(request):
+    """1.24.72: read the changeable .env values; the System Admin saves {values: {KEY: text}}. Empty text returns to .env."""
+    from .models import ServerSetting
+    from .server_settings import EDITABLE_SETTINGS
+
+    try:
+        if request.method == "GET":
+            return JsonResponse(server_settings_answer(request.user))
+        if not request.user.is_superuser:
+            return JsonResponse({"error": "Only the System Admin (superuser) can change server settings."}, status=403)
+        values = read_json_body(request).get("values")
+        if not isinstance(values, dict) or not values:
+            return JsonResponse({"error": "Nothing to save."}, status=400)
+        checked = {}
+        for key, typed in values.items():
+            if key not in EDITABLE_SETTINGS:
+                return JsonResponse({"error": f"{key} cannot be changed here."}, status=400)
+            label, _help, _kind, read = EDITABLE_SETTINGS[key]
+            text = str(typed).strip()
+            if text:
+                try:
+                    read(text)
+                except ValueError as error:
+                    return JsonResponse({"error": f"{label}: {error}"}, status=400)
+            checked[key] = text[:300]
+        before = {setting.key: setting.value for setting in ServerSetting.objects.filter(key__in=checked)}
+        for key, text in checked.items():
+            if text:
+                ServerSetting.objects.update_or_create(key=key, defaults={"value": text, "updated_by": request.user})
+            else:
+                ServerSetting.objects.filter(key=key).delete()
+        record_audit("update_server_settings", "ServerSetting", "", before, checked)
+        return JsonResponse(server_settings_answer(request.user))
     except TABLE_ERRORS:
         return JsonResponse({"error": "Run the database update first (migrate), then try again."}, status=400)

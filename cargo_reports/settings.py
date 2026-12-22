@@ -431,11 +431,8 @@ BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
 BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email'
 BREVO_TIMEOUT_SECONDS = 15
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'CarGO <no-reply@cop-cargo.com>')
-EMAIL_BACKEND = (
-    'django.core.mail.backends.console.EmailBackend'
-    if DEBUG and not BREVO_API_KEY
-    else 'Account.brevo_email.BrevoEmailBackend'
-)
+# With DEBUG on and no key (.env or Settings page), this backend prints emails instead of sending them.
+EMAIL_BACKEND = 'Account.brevo_email.BrevoEmailBackend'
 PASSWORD_RESET_TIMEOUT = 60 * 60  # reset and set-password links stay valid for 1 hour
 
 # Automatic database backups and alert emails (ops_reports/scheduler.py). Change them in .env, no code edit needed.
@@ -449,7 +446,7 @@ API_CHECK_SECONDS = int(os.environ.get('API_CHECK_SECONDS', '30'))
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://cop-cargo.com')
 
 # Shown in the footer of every page. Keep in step with the newest entry in Release Notes (ops_reports/frontend/src/data/releases.ts).
-APP_VERSION = '1.24.71'
+APP_VERSION = '1.24.101'
 # Apache logs shown read only on the Server logs page. Paths come from the server's environment.
 APACHE_LOG_FILES = {
     'access': os.environ.get('APACHE_ACCESS_LOG', '/opt/bitnami/apache/logs/access_log'),

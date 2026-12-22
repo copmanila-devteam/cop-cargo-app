@@ -9,6 +9,7 @@ import logging
 import time
 import urllib.error
 import urllib.request
+from .server_settings import setting_value
 from datetime import timedelta
 from urllib.parse import urlsplit
 
@@ -26,7 +27,7 @@ MAX_DETAIL_LENGTH = EndpointCheck._meta.get_field("last_detail").max_length
 
 
 def minutes_between_checks():
-    return max(1, int(getattr(settings, "ENDPOINT_CHECK_MINUTES", 5)))
+    return max(1, int(setting_value("ENDPOINT_CHECK_MINUTES")))
 
 
 def check_endpoint(endpoint):

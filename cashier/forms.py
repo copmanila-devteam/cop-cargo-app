@@ -438,9 +438,12 @@ class InviteClaimForm(forms.ModelForm):
         # Emmanuel Callado 2026-10-30: a family can share one mobile/email, so a shared mobile alone is fine.
         # It's a duplicate only when the same COP ID, or the same name with the same mobile, is already waiting.
         same_cop_id = cop_id is not None and pending.filter(cop_id=cop_id).exists()
-        same_person = bool('mobile' in cleaned and first_name and last_name) and pending.filter(
-            first_name__iexact=first_name, middle_name__iexact=cleaned.get('middle_name') or '',
-            last_name__iexact=last_name, mobile=mobile).exists()
+        # 1.24.75: added people no longer borrow the signer's mobile, so a missing number on either side still matches.
+        same_name = pending.filter(first_name__iexact=first_name, middle_name__iexact=cleaned.get('middle_name') or '',
+                                   last_name__iexact=last_name)
+        if mobile:
+            same_name = same_name.filter(mobile__in=[mobile, ''])
+        same_person = bool('mobile' in cleaned and first_name and last_name) and same_name.exists()
         if same_cop_id or same_person:
             self.fields_to_highlight = ['cop_id'] if same_cop_id else ['first_name', 'last_name']
             raise forms.ValidationError('This person has already been submitted. Please wait for your leader to confirm.')

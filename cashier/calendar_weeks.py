@@ -37,6 +37,15 @@ def week_number_from_name(name):
     return int(str(name).split(' ')[1])
 
 
+def export_period_title(start_date, end_date):
+    """The period part of an export's file name: '2026 - CW50', with the dates added when it is not exactly one week."""
+    year, first_week = calendar_year_and_week(start_date)
+    last_week = calendar_year_and_week(end_date)[1]
+    weeks = f'CW{first_week}' if first_week == last_week else f'CW{first_week}-CW{last_week}'
+    is_one_full_week = start_date.weekday() == MONDAY - 1 and (end_date - start_date).days == DAYS_FROM_MONDAY_TO_SUNDAY
+    return f'{year} - {weeks}' if is_one_full_week else f'{year} - {weeks} ({start_date} to {end_date})'
+
+
 def calendar_week_range(week_number, day=None):
     """Monday and Sunday of that calendar week, in the calendar-week year of `day` (today when left out)."""
     year, _current_week = calendar_year_and_week(day)

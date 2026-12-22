@@ -10,6 +10,8 @@ from .models import Cashier, RemarksList
 
 # UserType.type codes allowed to leave a remark: Pastor, Finance (cashier), Accountant
 REMARK_ROLES = ('PTR', 'FI', 'ACNT')
+# Accounting reads remarks but never writes them (1.24.97). Older Accounting remarks stay visible.
+REMARK_WRITER_ROLES = ('PTR', 'FI')
 
 
 # Excel export columns, one per remark owner. The first is the remark CarGO writes itself (for example "LATE - 12 mins").
@@ -154,7 +156,7 @@ def get_remarks(request, pk):
 @require_POST
 def submit_remark(request, pk):
     """Save the logged-in user's remark for Cashier entry `pk`."""
-    if request.user.type not in REMARK_ROLES:
+    if request.user.type not in REMARK_WRITER_ROLES:
         return JsonResponse({'status': 'error', 'message': 'You are not allowed to add remarks'}, status=403)
 
     try:

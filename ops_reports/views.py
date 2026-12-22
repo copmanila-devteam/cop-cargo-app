@@ -11,6 +11,7 @@ see only their own campus, except Accounting, Management and Admin, who see ever
 """
 import threading
 from cashier.access import role_views_for
+from cashier.voucher_visibility import visible_voucher_code
 from datetime import date, timedelta
 
 from django.conf import settings
@@ -30,6 +31,7 @@ from Account.models import UserType
 from cashier.access import access_denied_page
 from cashier.models import CargoDetails, Cashier, Matrix, RemarksList
 
+from .server_settings import setting_value
 from .data_cache import RECORDS_CACHE_SECONDS, cache_key, viewer_scope_key
 from .insights import build_insights
 from .permissions import PERMISSION_BY_CODE, has_permission
@@ -310,12 +312,16 @@ def records_api(request):
     if _hides_amounts(request.user):
         # Copies, so hiding amounts for a Pastor never changes what an Accountant gets from the same cache entry.
         records = [{**record, "subsidy_amount": 0, "amount_released": 0} for record in records]
-    return JsonResponse({"exported_at": today.isoformat(), "records": records, "approvals": cached_data["approvals"], "viewer": {**_viewer(request.user), "csrf": get_token(request), "logout_url": reverse("logout-cargo")}})
+    if has_permission(request.user, "release_vouchers"):
+        # Also copies: the cache is shared, and only people who verify have the code withheld.
+        records = [{**record, "voucher": visible_voucher_code(record["voucher"], record["completed"], True)} if record.get("voucher") else record for record in records]
+    return JsonResponse({"exported_at": today.isoformat(), "records": records, "approvals": cached_data["approvals"], "viewer": {**_viewer(request.user), "it_request_form_url": setting_value("IT_REQUEST_FORM_URL"), "csrf": get_token(request), "logout_url": reverse("logout-cargo")}})
 
 
 def _hides_amounts(user):
-    """Pastors do not see subsidy amounts; the API withholds them, not just the screens."""
-    return not user.is_superuser and getattr(user, "type", None) == "PTR"
+    """Pastors do not see subsidy amounts, unless they were also given voucher releases; the API withholds them."""
+    is_pastor = not user.is_superuser and getattr(user, "type", None) == "PTR"
+    return is_pastor and not has_permission(user, "release_vouchers")
 
 
 def _viewer(user):

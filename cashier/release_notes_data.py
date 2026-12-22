@@ -3,6 +3,14 @@ from datetime import date
 
 RELEASES = [
     {
+        'version': '1.24.105',
+        'date': date(2026, 12, 22),
+        'title': 'Server database records',
+        'changes': [
+            "Keeps the two database records made on the live server, so the update installs cleanly. No screen changes.",
+        ]
+    },
+    {
         'version': '1.24.104',
         'date': date(2026, 12, 22),
         'title': 'Phone pictures in the user guide',
